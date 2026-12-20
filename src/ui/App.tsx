@@ -1,21 +1,11 @@
-import dados from 'virtual:dados'
-import { lerResumo } from '../domain/spot.ts'
-
-const spots = dados.spots.map((s) => lerResumo(s.arquivo, s.conteudo))
+import { spotPorId } from './dados.ts'
+import { useRota } from './rota.ts'
+import { Inicio } from './telas/Inicio.tsx'
+import { VerSpot } from './telas/VerSpot.tsx'
 
 export function App() {
-  return (
-    <main>
-      <h1>Treino pré-flop</h1>
-      <ul>
-        {spots.map((s) => (
-          <li key={s.id}>
-            <strong>{s.name}</strong>
-            <br />
-            <small>{s.id}</small>
-          </li>
-        ))}
-      </ul>
-    </main>
-  )
+  const [tela, id] = useRota()
+  const spot = id ? spotPorId.get(id) : undefined
+  if (tela === 'spot' && spot) return <VerSpot key={spot.id} spot={spot} />
+  return <Inicio />
 }

@@ -1,4 +1,48 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; }
-body { margin: 0; background: #14201c; color: #f2efe6; }
-main { max-width: 480px; margin: 0 auto; padding: 16px; }
-li { margin-bottom: 12px; }
+:root {
+  color-scheme: dark;
+  --fundo: #131c19;
+  --painel: #1d2925;
+  --linha: #34443e;
+  --texto: #f3f0e7;
+  --suave: #a9b8b0;
+  --destaque: #f0c14b;
+  --sobre-destaque: #221a03;
+  --raise: #c5403d;
+  --call: #3f9e70;
+  --fold: #2b3a41;
+  --certo: #7fd6a6;
+  --erro: #ff9288;
+  font-family: system-ui, -apple-system, Roboto, sans-serif;
+  line-height: 1.4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); -webkit-tap-highlight-color: transparent; }
+main { max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 12px 12px 24px; }
+h1 { font-size: 1.35rem; margin: 4px 0 12px; line-height: 1.2; }
+h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+a { color: inherit; }
+small { color: var(--suave); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+
+.topo { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.topo h1 { margin: 0; flex: 1; font-size: 1.15rem; }
+.voltar { display: grid; place-items: center; width: 48px; height: 48px; margin-left: -12px; font-size: 1.4rem; text-decoration: none; }
+
+.lista { list-style: none; margin: 0; padding: 0; }
+.linha { display: flex; align-items: center; justify-content: space-between; min-height: 60px; gap: 12px; padding: 8px 0; text-decoration: none; border-bottom: 1px solid var(--linha); }
+.linha small { display: block; overflow-wrap: anywhere; }
+
+.grade { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; margin: 0 -6px; }
+.celula {
+  display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 2px;
+  font-size: min(2.85vw, 13.5px); font-weight: 600; line-height: 1; letter-spacing: -0.03em;
+  color: #fff; text-shadow: 0 0 2px #000a, 0 1px 1px #0008;
+}
+.celula.destaque { outline: 3px solid var(--destaque); outline-offset: 0; z-index: 1; position: relative; }
+
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.9rem; }
+.legenda li { display: flex; align-items: center; gap: 6px; }
+.legenda i { width: 14px; height: 14px; border-radius: 3px; }
+.detalhe { min-height: 3em; margin: 12px 0; }
+.fonte { color: var(--suave); font-size: 0.85rem; }

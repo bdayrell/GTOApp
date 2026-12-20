@@ -1,11 +1,13 @@
 import { join, sep } from 'node:path'
 import type { Plugin } from 'vite'
+import { lerConfig } from '../src/domain/config.ts'
+import { carregarSpots } from '../src/domain/spot.ts'
 import { lerDados } from './ler-dados.ts'
 
 const ID = 'virtual:dados'
 const RESOLVIDO = '\0' + ID
 
-/** Embute os YAML de data/ no JavaScript do site, como o módulo `virtual:dados`. */
+/** Valida e embute os YAML de data/ no JavaScript do site, como o módulo `virtual:dados`. */
 export function pluginDados(): Plugin {
   let raiz = process.cwd()
   return {
@@ -16,7 +18,11 @@ export function pluginDados(): Plugin {
     resolveId: (id) => (id === ID ? RESOLVIDO : undefined),
     load(id) {
       if (id !== RESOLVIDO) return
-      return `export default ${JSON.stringify(lerDados(raiz))}`
+      const dados = lerDados(raiz)
+      // Range errado interrompe o build (e aparece na tela no `npm run dev`).
+      lerConfig(dados.config)
+      carregarSpots(dados.spots)
+      return `export default ${JSON.stringify(dados)}`
     },
     configureServer(server) {
       const pasta = join(raiz, 'data') + sep
