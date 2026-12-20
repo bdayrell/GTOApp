@@ -1,0 +1,57 @@
+import type { Mao } from './maos.ts'
+import { acaoDominante } from './simplificacao.ts'
+import type { SpotDeTreino } from './spot-de-treino.ts'
+import { FOLGA, type IdAcao } from './spot.ts'
+
+export type Nota = 'melhor' | 'aceita' | 'erro'
+export type Gravidade = 'borda' | 'grave'
+
+export interface Avaliacao {
+  nota: Nota
+  /** Só nos erros. */
+  gravidade?: Gravidade
+  /** Acerto acima do limite de tempo. */
+  lento: boolean
+  /** Ação dominante do range nessa mão. */
+  esperada: IdAcao
+}
+
+/** Uma decisão jogada. Guarda tudo o que o relatório precisa, mesmo que o range mude depois. */
+export interface Decisao extends Avaliacao {
+  /** id e versão do spot */
+  spot: string
+  versao: number
+  mao: Mao
+  acao: IdAcao
+  ms: number
+  /** Quando foi jogada (milissegundos desde 1970). */
+  em: number
+}
+
+export const pontos = (nota: Nota): 0 | 1 => (nota === 'erro' ? 0 : 1)
+
+/** Seção 4 de docs/decisoes.md, sobre o range simplificado. */
+export function avaliar(spot: SpotDeTreino, mao: Mao, acao: IdAcao, ms: number, limiteLento: number): Avaliacao {
+  const f = spot.simples[mao]!
+  const esperada = acaoDominante(f)
+  const escolhida = f[acao] ?? 0
+
+  if (escolhida <= 0) {
+    const nivel = spot.niveis[mao] ?? Infinity
+    return { nota: 'erro', gravidade: nivel <= 2 ? 'borda' : 'grave', lento: false, esperada }
+  }
+  return {
+    nota: escolhida >= f[esperada]! - FOLGA ? 'melhor' : 'aceita',
+    lento: ms > limiteLento * 1000,
+    esperada,
+  }
+}
+
+export function decidir(
+  spot: SpotDeTreino,
+  mao: Mao,
+  acao: IdAcao,
+  { ms, em, limiteLento }: { ms: number; em: number; limiteLento: number },
+): Decisao {
+  return { spot: spot.id, versao: spot.version, mao, acao, ms, em, ...avaliar(spot, mao, acao, ms, limiteLento) }
+}

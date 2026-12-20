@@ -111,3 +111,6 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | --- | --- |
 | C1 | **Empate** (ex.: 3bet 50% / call 50%): a ação mais agressiva é a dominante para o perfil da célula e para a direção do erro. Na pontuação, as duas são **melhor** (✓✓), porque as duas têm a maior frequência. |
 | C2 | **Notação estrita**: `AJ+` é recusado por ser ambíguo (escreva `AJs+` ou `AJo+`), e intervalos que mudam a carta alta (`T9s-76s`) também. |
+| C3 | **Direção do erro em mão mista**: vale a ação dominante. Se o range folda 70% e paga 30% e você deu 3bet, o erro é *solto* (a mão é principalmente fold). |
+| C4 | **Modo difícil com vários spots**: o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. Se um dos spots escolhidos não tem borda, o app diz qual e não começa. |
+| C5 | **Mãos para estudar**: uma linha por mão e spot, com quantas vezes você errou. Mão com erro e acerto lento aparece uma vez só, como erro. |
