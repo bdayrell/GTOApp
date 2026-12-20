@@ -1,0 +1,21 @@
+import type { Placar as Dados } from '../../domain/relatorio.ts'
+import { porcento, segundos } from '../formato.ts'
+
+export function Placar({ dados }: { dados: Dados }) {
+  return (
+    <dl class="placar">
+      <div>
+        <dt>acertos</dt>
+        <dd>{porcento(dados.parcelaDeAcertos)}</dd>
+      </div>
+      <div class={dados.errosGraves > 0 ? 'alerta' : ''}>
+        <dt>{dados.errosGraves === 1 ? 'erro grave' : 'erros graves'}</dt>
+        <dd>{dados.errosGraves}</dd>
+      </div>
+      <div>
+        <dt>tempo médio</dt>
+        <dd>{segundos(dados.tempoMedioMs)}</dd>
+      </div>
+    </dl>
+  )
+}

@@ -14,6 +14,7 @@ export interface Configuracao {
 
 export interface Sessao {
   id: string
+  inicio: number
   configuracao: Configuracao
   aleatorio: Sorteador
   atual: MaoSorteada
@@ -32,6 +33,7 @@ export function comecar(configuracao: Configuracao): Sessao {
   const aleatorio = criarSorteador(novaSemente())
   return {
     id: crypto.randomUUID(),
+    inicio: Date.now(),
     configuracao,
     aleatorio,
     atual: sortearMao(configuracao.spots, configuracao.modo, aleatorio),

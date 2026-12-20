@@ -114,3 +114,6 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | C3 | **Direção do erro em mão mista**: vale a ação dominante. Se o range folda 70% e paga 30% e você deu 3bet, o erro é *solto* (a mão é principalmente fold). |
 | C4 | **Modo difícil com vários spots**: o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. Se um dos spots escolhidos não tem borda, o app diz qual e não começa. |
 | C5 | **Mãos para estudar**: uma linha por mão e spot, com quantas vezes você errou. Mão com erro e acerto lento aparece uma vez só, como erro. |
+| C6 | **Importar progresso junta, não substitui**: sessões do arquivo entram ao lado das que já existem; importar o mesmo arquivo duas vezes não duplica nada. |
+| C7 | **Mudou a `version` do range**: o progresso mostra só decisões da versão atual. As antigas continuam guardadas e o app diz quantas são. |
+| C8 | **Cada mão é salva na hora**: fechar o app no meio da sessão não perde as mãos já jogadas. |

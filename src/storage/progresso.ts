@@ -1,0 +1,102 @@
+import { z } from 'zod'
+import { TODAS_AS_MAOS } from '../domain/maos.ts'
+import type { SessaoSalva } from '../domain/progresso.ts'
+import { ACOES } from '../domain/spot.ts'
+
+/**
+ * Mudou o formato salvo? Some 1 aqui, escreva em MIGRACOES a função que leva da
+ * versão anterior para a nova e adicione um teste.
+ */
+export const VERSAO_DO_ESQUEMA = 1
+
+type Dado = Record<string, unknown>
+/** A chave é a versão de origem: MIGRACOES[1] leva da versão 1 para a 2. */
+type Migracoes = Record<number, (d: Dado) => Dado>
+const MIGRACOES: Migracoes = {}
+
+export const CHAVE = 'treino-preflop'
+export const CHAVE_ILEGIVEL = 'treino-preflop:ilegivel'
+
+export type Deposito = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+const maos = new Set(TODAS_AS_MAOS)
+const acao = z.enum(ACOES)
+const esquema = z.object({
+  schemaVersion: z.literal(VERSAO_DO_ESQUEMA),
+  sessoes: z.array(
+    z.object({
+      id: z.string().min(1),
+      inicio: z.number(),
+      decisoes: z.array(
+        z.object({
+          spot: z.string(),
+          versao: z.number(),
+          mao: z.string().refine((m) => maos.has(m)),
+          acao,
+          esperada: acao,
+          nota: z.enum(['melhor', 'aceita', 'erro']),
+          gravidade: z.enum(['borda', 'grave']).optional(),
+          lento: z.boolean(),
+          ms: z.number().min(0),
+          em: z.number(),
+        }),
+      ),
+    }),
+  ),
+})
+
+export function migrar(dado: Dado, migracoes: Migracoes = MIGRACOES, ate = VERSAO_DO_ESQUEMA): Dado {
+  let atual = dado
+  for (let v = Number(dado.schemaVersion); v < ate; v++) {
+    const passo = migracoes[v]
+    if (!passo) throw new Error(`falta a migração da versão ${v}`)
+    atual = { ...passo(atual), schemaVersion: v + 1 }
+  }
+  return atual
+}
+
+export const exportar = (sessoes: SessaoSalva[]): string =>
+  JSON.stringify({ schemaVersion: VERSAO_DO_ESQUEMA, sessoes })
+
+/** Lê um JSON exportado (de qualquer versão antiga) ou dá um erro que o usuário entende. */
+export function importar(texto: string): SessaoSalva[] {
+  const recusa = new Error('Este não é um arquivo de progresso deste app.')
+  let dado: Dado
+  try {
+    dado = JSON.parse(texto)
+  } catch {
+    throw recusa
+  }
+  if (!Number.isInteger(dado?.schemaVersion)) throw recusa
+  if ((dado.schemaVersion as number) > VERSAO_DO_ESQUEMA) {
+    throw new Error('Este progresso foi salvo por uma versão mais nova do app. Recarregue a página e tente de novo.')
+  }
+  const lido = esquema.safeParse(migrar(dado))
+  if (!lido.success) throw recusa
+  return lido.data.sessoes as SessaoSalva[]
+}
+
+export function carregar(deposito: Deposito): { sessoes: SessaoSalva[]; aviso?: string } {
+  const texto = deposito.getItem(CHAVE)
+  if (texto === null) return { sessoes: [] }
+  try {
+    return { sessoes: importar(texto) }
+  } catch {
+    // Tira do caminho sem apagar: o próximo salvamento não destrói o que havia.
+    deposito.removeItem(CHAVE)
+    deposito.setItem(CHAVE_ILEGIVEL, texto)
+    return { sessoes: [], aviso: 'Não consegui ler o progresso salvo. Guardei uma cópia e comecei do zero.' }
+  }
+}
+
+export const salvar = (deposito: Deposito, sessoes: SessaoSalva[]): void => deposito.setItem(CHAVE, exportar(sessoes))
+
+/** Une por id de sessão; se a mesma sessão está dos dois lados, fica a que tem mais mãos. */
+export function juntar(a: SessaoSalva[], b: SessaoSalva[]): SessaoSalva[] {
+  const porId = new Map(a.map((s) => [s.id, s]))
+  for (const s of b) {
+    const existente = porId.get(s.id)
+    if (!existente || s.decisoes.length > existente.decisoes.length) porId.set(s.id, s)
+  }
+  return [...porId.values()].sort((x, y) => x.inicio - y.inicio)
+}
