@@ -1,0 +1,19 @@
+id: bb-vs-utg-2.5x-100bb
+name: BB vs open do UTG
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: BB
+history:
+  - { pos: UTG, action: raise, sizeBB: 2.5 }
+actions:
+  - { id: fold }
+  - { id: call }
+  - { id: raise, sizeBB: 11, label: "3bet 11bb" }
+default: fold
+range:
+  raise: "QQ+, AKs, AKo, A5s, A4s, KQs:0.3"
+  call: "JJ-22, AQs-A6s, A3s-A2s, KJs-K9s, KQs:0.7, QJs-Q9s, JTs-J9s, T9s-T8s, 98s, 87s, 76s, 65s, 54s, AQo-ATo, KQo-KJo, QJo"
+source: "EXEMPLO gerado pelo Claude (dez/2026) só para validar o app. Não é um range verificado. Substituir por um range de fonte confiável antes de treinar."
+version: 1
+tags: [defesa-bb, vs-open, exemplo]

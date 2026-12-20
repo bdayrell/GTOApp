@@ -1,0 +1,8 @@
+# Limiares globais. Cada spot pode sobrescrever "simplify" no próprio YAML.
+# O porquê de cada valor está em docs/decisoes.md.
+simplify:
+  minFreq: 0.15   # ações abaixo disso viram 0 e somam na ação dominante
+  maxFreq: 0.85   # ação dominante a partir disso vira 100%
+hardMode:
+  defaultN: 2     # nível máximo de borda sorteado no modo difícil (1 a 3)
+slowDecisionSeconds: 5   # acerto acima disso conta como "acerto lento"

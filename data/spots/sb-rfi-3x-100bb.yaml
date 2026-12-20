@@ -1,0 +1,16 @@
+id: sb-rfi-3x-100bb
+name: Open do SB (raise ou fold)
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: SB
+history: []
+actions:
+  - { id: fold }
+  - { id: raise, sizeBB: 3, label: "Open 3bb" }
+default: fold
+range:
+  raise: "22+, A2s+, K5s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, A5o+, K9o+, QTo+, JTo, K4s-K2s:0.5"
+source: "EXEMPLO gerado pelo Claude (dez/2026) só para validar o app. Não é um range verificado. Substituir por um range de fonte confiável antes de treinar."
+version: 1
+tags: [rfi, exemplo]
