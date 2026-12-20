@@ -10,6 +10,10 @@
   --raise: #c5403d;
   --call: #3f9e70;
   --fold: #2b3a41;
+  --nivel-1: #c98a12;
+  --nivel-2: #8f6a23;
+  --nivel-3: #584a2a;
+  --nivel-4: #26332e;
   --certo: #7fd6a6;
   --erro: #ff9288;
   font-family: system-ui, -apple-system, Roboto, sans-serif;
@@ -46,3 +50,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .legenda i { width: 14px; height: 14px; border-radius: 3px; }
 .detalhe { min-height: 3em; margin: 12px 0; }
 .fonte { color: var(--suave); font-size: 0.85rem; }
+.bloco { display: block; }
+
+.opcoes { display: flex; gap: 4px; margin-bottom: 12px; padding: 4px; background: var(--painel); border-radius: 12px; }
+.opcoes button { flex: 1; min-height: 48px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--suave); }
+.opcoes button[aria-pressed='true'] { background: var(--linha); color: var(--texto); font-weight: 600; }

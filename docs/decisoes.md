@@ -102,3 +102,12 @@ Por que mudou em relação ao plano anterior: a comparação de frequência agre
 ## 8. Camada de domínio
 
 O que o plano anterior chamava de "motor" é a **camada de domínio** (`src/domain/`): código TypeScript puro com as regras do problema (notação, grade, simplificação, borda, sorteio, pontuação, relatório). Não conhece tela nem armazenamento, por isso é testável sem navegador.
+
+## 9. Detalhes definidos na construção
+
+Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Code; mude aqui se discordar.
+
+| # | Decisão |
+| --- | --- |
+| C1 | **Empate** (ex.: 3bet 50% / call 50%): a ação mais agressiva é a dominante para o perfil da célula e para a direção do erro. Na pontuação, as duas são **melhor** (✓✓), porque as duas têm a maior frequência. |
+| C2 | **Notação estrita**: `AJ+` é recusado por ser ambíguo (escreva `AJs+` ou `AJo+`), e intervalos que mudam a carta alta (`T9s-76s`) também. |
