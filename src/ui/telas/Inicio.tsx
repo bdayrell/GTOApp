@@ -6,10 +6,11 @@ import type { Configuracao, Sessao } from '../sessao.ts'
 
 interface Props {
   emAndamento: Sessao | null
+  aviso?: string | undefined
   aoComecar: (c: Configuracao) => void
 }
 
-export function Inicio({ emAndamento, aoComecar }: Props) {
+export function Inicio({ emAndamento, aviso, aoComecar }: Props) {
   const [escolhidos, setEscolhidos] = useState(() => new Set(spots.map((s) => s.id)))
   const [tipo, setTipo] = useState<ModoDeSorteio['tipo']>('facil')
   const [n, setN] = useState(config.hardMode.defaultN)
@@ -33,7 +34,13 @@ export function Inicio({ emAndamento, aoComecar }: Props) {
 
   return (
     <main class="com-rodape">
-      <h1>Treino pré-flop</h1>
+      <div class="titulo-com-acao">
+        <h1>Treino pré-flop</h1>
+        <a class="botao-leve" href="#/progresso">
+          Progresso
+        </a>
+      </div>
+      {aviso && <p class="aviso" role="alert">{aviso}</p>}
 
       {emAndamento && (
         <a class="aviso" href="#/treino">

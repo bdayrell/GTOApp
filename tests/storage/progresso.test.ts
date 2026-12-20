@@ -1,0 +1,89 @@
+import { describe, expect, test } from 'vitest'
+import type { Decisao } from '../../src/domain/pontuacao.ts'
+import type { SessaoSalva } from '../../src/domain/progresso.ts'
+import {
+  CHAVE,
+  CHAVE_ILEGIVEL,
+  VERSAO_DO_ESQUEMA,
+  carregar,
+  exportar,
+  importar,
+  juntar,
+  migrar,
+  salvar,
+  type Deposito,
+} from '../../src/storage/progresso.ts'
+
+const decisao = (mao: string, em = 1): Decisao => ({
+  spot: 'bb-vs-utg', versao: 1, mao, acao: 'fold', esperada: 'call', nota: 'erro', gravidade: 'borda', lento: false, ms: 900, em,
+})
+const sessao = (id: string, ...maos: string[]): SessaoSalva => ({ id, inicio: 1, decisoes: maos.map((m) => decisao(m)) })
+
+function deposito(inicial: Record<string, string> = {}): Deposito & { dados: Map<string, string> } {
+  const dados = new Map(Object.entries(inicial))
+  return {
+    dados,
+    getItem: (k) => dados.get(k) ?? null,
+    setItem: (k, v) => void dados.set(k, v),
+    removeItem: (k) => void dados.delete(k),
+  }
+}
+
+describe('salvar e carregar', () => {
+  test('o que foi salvo volta igual', () => {
+    const d = deposito()
+    salvar(d, [sessao('a', 'KK', 'JJ')])
+    expect(carregar(d)).toEqual({ sessoes: [sessao('a', 'KK', 'JJ')] })
+    expect(JSON.parse(d.dados.get(CHAVE)!).schemaVersion).toBe(VERSAO_DO_ESQUEMA)
+  })
+  test('primeira abertura: progresso vazio, sem aviso', () => expect(carregar(deposito())).toEqual({ sessoes: [] }))
+  test('dados ilegíveis: começa vazio, avisa, e guarda uma cópia do que havia', () => {
+    const d = deposito({ [CHAVE]: '{quebrado' })
+    const r = carregar(d)
+    expect(r.sessoes).toEqual([])
+    expect(r.aviso).toMatch(/não consegui ler/i)
+    expect(d.dados.get(CHAVE_ILEGIVEL)).toBe('{quebrado')
+  })
+})
+
+describe('exportar e importar', () => {
+  test('exportar num aparelho e importar em outro limpo traz tudo', () =>
+    expect(importar(exportar([sessao('a', 'KK')]))).toEqual([sessao('a', 'KK')]))
+  test('arquivo que não é do app é recusado', () => {
+    expect(() => importar('olá')).toThrow(/não é um arquivo de progresso/)
+    expect(() => importar('{"schemaVersion":1}')).toThrow(/não é um arquivo de progresso/)
+    expect(() => importar('[]')).toThrow(/não é um arquivo de progresso/)
+  })
+  test('mão que não existe (A10s) é recusada', () =>
+    expect(() => importar(exportar([sessao('a', 'A10s')]))).toThrow(/não é um arquivo de progresso/))
+  test('arquivo de uma versão mais nova do app pede para atualizar', () => {
+    const futuro = exportar([]).replace(`"schemaVersion":${VERSAO_DO_ESQUEMA}`, '"schemaVersion":99')
+    expect(() => importar(futuro)).toThrow(/versão mais nova/)
+  })
+})
+
+describe('juntar', () => {
+  test('sessões diferentes se somam, em ordem de data', () => {
+    const antiga = { ...sessao('velha', 'AA'), inicio: 0 }
+    expect(juntar([sessao('a', 'KK')], [antiga]).map((s) => s.id)).toEqual(['velha', 'a'])
+  })
+  test('importar o mesmo arquivo duas vezes não duplica', () =>
+    expect(juntar([sessao('a', 'KK')], [sessao('a', 'KK')])).toHaveLength(1))
+  test('mesma sessão com mais mãos de um lado: fica a mais completa', () => {
+    expect(juntar([sessao('a', 'KK')], [sessao('a', 'KK', 'JJ')])[0]!.decisoes).toHaveLength(2)
+    expect(juntar([sessao('a', 'KK', 'JJ')], [sessao('a', 'KK')])[0]!.decisoes).toHaveLength(2)
+  })
+})
+
+describe('migrações', () => {
+  const migracoes = {
+    1: (d: Record<string, unknown>) => ({ ...d, b: 1 }),
+    2: (d: Record<string, unknown>) => ({ ...d, c: 2 }),
+  }
+  test('da versão 1 para a 3 passa por todas, na ordem, sem perder dados', () =>
+    expect(migrar({ schemaVersion: 1, a: 0 }, migracoes, 3)).toEqual({ schemaVersion: 3, a: 0, b: 1, c: 2 }))
+  test('na versão atual não muda nada', () =>
+    expect(migrar({ schemaVersion: 3, a: 0 }, migracoes, 3)).toEqual({ schemaVersion: 3, a: 0 }))
+  test('falta uma migração no caminho: erro, em vez de dado estragado', () =>
+    expect(() => migrar({ schemaVersion: 1 }, {}, 2)).toThrow(/migração/))
+})

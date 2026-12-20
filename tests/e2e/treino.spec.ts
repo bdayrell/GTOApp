@@ -33,7 +33,7 @@ test('jogar 5 mãos em 360x740: botões grandes embaixo, feedback com grade, e f
     if (i < 5) await page.getByRole('button', { name: 'Próxima mão' }).click()
   }
   await page.getByRole('button', { name: 'Encerrar' }).click()
-  await expect(page.getByRole('heading', { name: 'Fim da sessão' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Fim da sessão/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
@@ -46,7 +46,7 @@ test('sessão de 10 mãos termina sozinha no relatório', async ({ page }) => {
     await jogarUmaMao(page)
     await page.getByRole('button', { name: i < 10 ? 'Próxima mão' : 'Ver relatório' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Fim da sessão' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Fim da sessão/ })).toBeVisible()
 })
 
 test('sem nenhum spot marcado, o app avisa e não começa', async ({ page }) => {
@@ -63,4 +63,14 @@ test('voltar no meio do treino não perde a sessão', async ({ page }) => {
   await page.goBack()
   await page.getByText('Continuar').click()
   await expect(page.getByRole('status')).toBeVisible()
+})
+
+test('em tela baixa (360x560), os botões continuam visíveis na decisão e no feedback', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 })
+  await page.goto('/?seed=42')
+  await page.getByRole('button', { name: 'Treinar' }).click()
+  await expect(botoes(page).first()).toBeInViewport({ ratio: 1 })
+  await jogarUmaMao(page)
+  await expect(page.getByRole('button', { name: 'Próxima mão' })).toBeInViewport({ ratio: 1 })
+  await page.screenshot({ path: 'test-results/tela-baixa.png' })
 })
