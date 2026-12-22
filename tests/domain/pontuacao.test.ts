@@ -23,20 +23,24 @@ describe('notas', () => {
 })
 
 describe('gravidade do erro', () => {
-  const pares = bbVsUtg({ raise: '22+' })
-  test('errar mão de nível 1 ou 2 é erro de borda', () => {
-    expect(pares.niveis['T7s']).toBe(2)
-    expect(avaliar(pares, 'AA', 'fold', 1000, 5).gravidade).toBe('borda')
-    expect(avaliar(pares, 'T7s', 'raise', 1000, 5).gravidade).toBe('borda')
+  const sb = bbVsUtg({ raise: 'T8s+, 99+' })
+  test('errar mão de nível 1 é erro marginal: 3bet com T7s, fold com T8s', () => {
+    expect([sb.niveis['T7s'], sb.niveis['T8s']]).toEqual([1, 1])
+    expect(avaliar(sb, 'T7s', 'raise', 1000, 5).gravidade).toBe('marginal')
+    expect(avaliar(sb, 'T8s', 'fold', 1000, 5).gravidade).toBe('marginal')
   })
-  test('errar mão de nível 3 ou mais é erro grave: 3bet com 72o', () => {
-    expect(pares.niveis['72o']).toBeGreaterThanOrEqual(3)
-    expect(avaliar(pares, '72o', 'raise', 1000, 5).gravidade).toBe('grave')
+  test('errar mão de nível 2 já é erro grosseiro: 3bet com T6s', () => {
+    expect(sb.niveis['T6s']).toBe(2)
+    expect(avaliar(sb, 'T6s', 'raise', 1000, 5).gravidade).toBe('grosseiro')
   })
-  test('range 100% fold não tem borda: jogar qualquer mão é erro grave', () =>
-    expect(avaliar(bbVsUtg({}), 'AA', 'raise', 1000, 5).gravidade).toBe('grave'))
+  test('mão sem borda é erro grosseiro: 3bet com 72o', () => {
+    expect(sb.niveis['72o']).toBeNull()
+    expect(avaliar(sb, '72o', 'raise', 1000, 5).gravidade).toBe('grosseiro')
+  })
+  test('range 100% fold não tem borda: jogar qualquer mão é erro grosseiro', () =>
+    expect(avaliar(bbVsUtg({}), 'AA', 'raise', 1000, 5).gravidade).toBe('grosseiro'))
   test('acerto não tem gravidade', () =>
-    expect(avaliar(pares, 'AA', 'raise', 1000, 5).gravidade).toBeUndefined())
+    expect(avaliar(sb, 'AA', 'raise', 1000, 5).gravidade).toBeUndefined())
 })
 
 describe('tempo, com limite de 5 segundos', () => {

@@ -8,9 +8,9 @@ export function Placar({ dados }: { dados: Dados }) {
         <dt>acertos</dt>
         <dd>{porcento(dados.parcelaDeAcertos)}</dd>
       </div>
-      <div class={dados.errosGraves > 0 ? 'alerta' : ''}>
-        <dt>{dados.errosGraves === 1 ? 'erro grave' : 'erros graves'}</dt>
-        <dd>{dados.errosGraves}</dd>
+      <div class={dados.errosGrosseiros > 0 ? 'alerta' : ''}>
+        <dt>{dados.errosGrosseiros === 1 ? 'erro grosseiro' : 'erros grosseiros'}</dt>
+        <dd>{dados.errosGrosseiros}</dd>
       </div>
       <div>
         <dt>tempo médio</dt>

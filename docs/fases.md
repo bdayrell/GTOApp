@@ -99,10 +99,42 @@ Pronto quando: uma semana de uso real seu. Anote o que incomoda; isso define a f
 
 ## Fase 3: memorização
 
-- Modo "meus erros": sorteia com peso maior erros recentes e acertos lentos (repetição espaçada).
-- Modo prova (feedback só no fim).
+Escopo definido pelo feedback da primeira semana de uso (22/12/2026). Regras em `decisoes.md` seções 4, 5, 6 e 10.
+
+**Sessão 3.1: borda por família e nomes**
+
+```
+Troque a vizinhança da borda pela vizinhança de família (seção 5), erro marginal no
+nível 1 e grosseiro do 2 em diante (D12), e os termos tight/loose/passive/aggressive
+(seção 6). Testes primeiro, com os exemplos da seção 5.
+```
+
+Pronto quando: no visualizador, "níveis de borda" do open do SB mostra T6s e T8o no nível 2.
+
+**Sessão 3.2: tela de treino**
+
+```
+Implemente a seção 10: layout fixo, painel do range, nota nos botões, avançar sozinho
+com pausa, voltar, modo prova, última configuração e as cores novas.
+Playwright em 360x740.
+```
+
+Pronto quando: uma sessão inteira no celular sem a tela trocar entre mesa e range.
+
+**Sessão 3.3: progresso**
+
+```
+Implemente na seção 6: tendência em taxa (relatório e progresso), período de 7/30 dias
+ou tudo, mapa de erros por direção e "Treinar estas mãos". Testes primeiro no domínio.
+```
+
+Pronto quando: depois de uma sessão, o app diz se você está tight ou loose em cada spot.
+
+Depois, conforme o uso:
+
 - Relatório de mistura e de erros por família de mão.
-- Mais spots: vs 3bet, SB vs BB, squeeze.
+- Repetição espaçada de verdade no lugar de "Treinar estas mãos".
+- Mais spots: vs 3bet, SB vs BB, squeeze (precisam de ranges que o usuário confie).
 - Range de referência separado, se fizer falta.
 
 ## Fase 4: além do MVP

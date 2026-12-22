@@ -5,16 +5,24 @@ import type { Grade } from './spot.ts'
 /** Nível de borda de cada mão (1 = na borda). `null` em todas quando o range não tem borda. */
 export type Niveis = Record<Mao, number | null>
 
-function vizinhas(mao: Mao): Mao[] {
+/**
+ * Vizinhas de família (seção 5 de docs/decisoes.md): mesma carta alta com kicker vizinho,
+ * mesmo espaço entre as cartas um degrau acima ou abaixo, ou par vizinho.
+ * Suited só é vizinha de suited, offsuit de offsuit e par de par.
+ */
+export function vizinhasDeFamilia(mao: Mao): Mao[] {
   const { linha, coluna } = celulaDaMao(mao)
-  const r: Mao[] = []
-  for (let l = linha - 1; l <= linha + 1; l++) {
-    for (let c = coluna - 1; c <= coluna + 1; c++) {
-      const dentro = l >= 0 && c >= 0 && l < TAMANHO && c < TAMANHO
-      if (dentro && (l !== linha || c !== coluna)) r.push(maoNaCelula(l, c))
-    }
-  }
-  return r
+  // Na grade, a carta alta da suited é a linha e a da offsuit é a coluna.
+  const candidatas: [number, number][] =
+    linha === coluna
+      ? [[linha - 1, coluna - 1], [linha + 1, coluna + 1]]
+      : linha < coluna
+        ? [[linha, coluna - 1], [linha, coluna + 1], [linha - 1, coluna - 1], [linha + 1, coluna + 1]]
+        : [[linha - 1, coluna], [linha + 1, coluna], [linha - 1, coluna - 1], [linha + 1, coluna + 1]]
+  const tipo = (l: number, c: number) => Math.sign(c - l)
+  return candidatas
+    .filter(([l, c]) => l >= 0 && c >= 0 && l < TAMANHO && c < TAMANHO && tipo(l, c) === tipo(linha, coluna))
+    .map(([l, c]) => maoNaCelula(l, c))
 }
 
 /** Seção 5 de docs/decisoes.md. Recebe a grade já simplificada. */
@@ -22,10 +30,10 @@ export function niveisDeBorda(grade: Grade): Niveis {
   const perfil = (m: Mao) => `${acaoDominante(grade[m]!)}:${ehMista(grade[m]!)}`
   const niveis: Niveis = Object.fromEntries(TODAS_AS_MAOS.map((m) => [m, null]))
 
-  let atual = TODAS_AS_MAOS.filter((m) => vizinhas(m).some((v) => perfil(v) !== perfil(m)))
+  let atual = TODAS_AS_MAOS.filter((m) => vizinhasDeFamilia(m).some((v) => perfil(v) !== perfil(m)))
   for (let nivel = 1; atual.length > 0; nivel++) {
     for (const m of atual) niveis[m] = nivel
-    atual = [...new Set(atual.flatMap(vizinhas))].filter((m) => niveis[m] === null)
+    atual = [...new Set(atual.flatMap(vizinhasDeFamilia))].filter((m) => niveis[m] === null)
   }
   return niveis
 }
