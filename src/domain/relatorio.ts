@@ -2,6 +2,7 @@ import { TODAS_AS_MAOS, type Mao } from './maos.ts'
 import type { Decisao } from './pontuacao.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 import { nomeDaAcao, type IdAcao } from './spot.ts'
+import { tendencia, type Tendencia } from './tendencia.ts'
 
 export type Direcao = 'tight' | 'loose' | 'passive' | 'aggressive'
 export type Motivo = 'grosseiro' | 'marginal' | 'lento'
@@ -21,6 +22,7 @@ export interface RelatorioDoSpot {
   erros: number
   direcoes: ErrosNaDirecao[]
   frase: string
+  tendencia: Tendencia
 }
 
 export interface MaoParaEstudar {
@@ -142,7 +144,18 @@ export function relatorioDaSessao(decisoes: Decisao[], spots: SpotDeTreino[]): R
     if (doSpot.length === 0) return []
     const { maos, acertos, erros } = placar(doSpot)
     const direcoes = direcoesDosErros(spot, doSpot.filter(ehErro))
-    return [{ spot: spot.id, nome: spot.name, maos, acertos, erros, direcoes, frase: frase(spot.name, erros, direcoes) }]
+    return [
+      {
+        spot: spot.id,
+        nome: spot.name,
+        maos,
+        acertos,
+        erros,
+        direcoes,
+        frase: frase(spot.name, erros, direcoes),
+        tendencia: tendencia(spot, doSpot),
+      },
+    ]
   })
   return { ...placar(decisoes), porSpot, estudar: maosParaEstudar(decisoes) }
 }

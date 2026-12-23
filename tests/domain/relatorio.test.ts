@@ -74,6 +74,11 @@ describe('direção do erro por spot', () => {
   })
 })
 
+test('o relatório traz a tendência de cada spot: fold com AA e JJ no BB vs UTG é tight', () => {
+  const r = relatorioDaSessao(jogar(bb, ['AA', 'fold'], ['JJ', 'fold'], ['72o', 'fold']), [bb])
+  expect(r.porSpot[0]!.tendencia).toMatchObject({ lado: 'tight', tight: { erros: 2, maos: 2 } })
+})
+
 describe('mãos para estudar', () => {
   test('erros grosseiros primeiro, depois marginais, depois acertos lentos', () => {
     const r = relatorioDaSessao(

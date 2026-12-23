@@ -22,10 +22,16 @@
   --nivel-2: #5266b0;
   --nivel-3: #343f6e;
   --nivel-4: #22273a;
-  --calor-0: #2c4a40;
-  --calor-1: #6a4a8a;
-  --calor-2: #9a5bc0;
-  --calor-3: #c77dff;
+  /* Mapa de erros por direção: -1 = 1 erro, -2 = 2 ou mais. */
+  --tight-1: #2f4a7a;
+  --tight-2: #5b8def;
+  --loose-1: #74365a;
+  --loose-2: #e0679f;
+  --passive-1: #2b5c58;
+  --passive-2: #4fc1b5;
+  --aggressive-1: #6e4a26;
+  --aggressive-2: #e8954a;
+  --sem-erro: #2a3d36;
   /* Nota: ✓✓ verde, ✓ verde-água, ✗ coral. Âmbar só para tempo. */
   --certo: #6fd49e;
   --aceita: #7fd1c7;
@@ -198,3 +204,21 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .secundario:disabled { opacity: 0.5; cursor: not-allowed; }
 .secundario:focus-within { outline: 3px solid var(--destaque); outline-offset: 2px; }
 .so-leitor { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Tendência */
+.tendencia { margin: 8px 0 4px; }
+.veredito { margin: 0 0 8px; font-weight: 700; }
+.tendencia dl { display: grid; gap: 10px; margin: 0; }
+.taxa { display: grid; grid-template-columns: 92px 1fr; align-items: center; column-gap: 10px; }
+.taxa dt { font-weight: 600; }
+.taxa dd { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; margin: 0; }
+.taxa dd small { grid-column: 1 / -1; font-size: 0.8rem; }
+.medidor { height: 8px; border-radius: 99px; background: var(--linha); overflow: hidden; }
+.medidor i { display: block; height: 100%; min-width: 2px; border-radius: 99px; }
+.taxa.tight i { background: var(--tight-2); }
+.taxa.loose i { background: var(--loose-2); }
+.taxa.passive i { background: var(--passive-2); }
+.taxa.aggressive i { background: var(--aggressive-2); }
+.frases .tendencia { padding-top: 6px; }
+.maos-para-treinar { margin: 0 0 12px; font-weight: 600; line-height: 1.6; }
+.maos-para-treinar + .secundario { width: 100%; }

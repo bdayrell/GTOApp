@@ -38,7 +38,13 @@ export function App() {
   }, [perdida, tela])
 
   if (tela === 'spot' && spot) return <VerSpot key={spot.id} spot={spot} />
-  if (tela === 'progresso' && spot) return <ProgressoNoSpot key={spot.id} spot={spot} sessoes={progresso.sessoes} />
+  if (tela === 'progresso' && spot) {
+    const treinarMaos = (maos: string[]) => {
+      iniciar({ spots: [spot], modo: { tipo: 'maos', maos }, total: 20, prova: false, avancar: prefs.avancar })
+      irPara('treino')
+    }
+    return <ProgressoNoSpot key={spot.id} spot={spot} sessoes={progresso.sessoes} aoTreinarMaos={treinarMaos} />
+  }
   if (tela === 'progresso') {
     return <Progresso sessoes={progresso.sessoes} aviso={progresso.aviso} aoImportar={progresso.acrescentar} />
   }

@@ -1,11 +1,21 @@
 import { useState } from 'preact/hooks'
 import type { Mao } from '../../domain/maos.ts'
-import { progressoDoSpot, type ProgressoDoSpot, type SessaoSalva } from '../../domain/progresso.ts'
+import {
+  maosParaTreinar,
+  porPeriodo,
+  progressoDoSpot,
+  type HistoricoDaMao,
+  type ProgressoDoSpot,
+  type SessaoSalva,
+} from '../../domain/progresso.ts'
+import type { Direcao } from '../../domain/relatorio.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { exportar, importar } from '../../storage/progresso.ts'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { Grade } from '../componentes/Grade.tsx'
+import { Opcoes } from '../componentes/Opcoes.tsx'
 import { Placar } from '../componentes/Placar.tsx'
+import { Tendencia } from '../componentes/Tendencia.tsx'
 import { Topo } from '../componentes/Topo.tsx'
 import { spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
@@ -107,6 +117,7 @@ export function Progresso({ sessoes, aviso, aoImportar }: Props) {
       <ul class="lista">
         {spots.map((spot) => {
           const p = progressoDoSpot(sessoes, spot)
+          const recente = progressoDoSpot(porPeriodo(sessoes, PERIODO_PADRAO, Date.now()), spot)
           return (
             <li key={spot.id}>
               <a class="linha" href={`#/progresso/${spot.id}`}>
@@ -115,7 +126,10 @@ export function Progresso({ sessoes, aviso, aoImportar }: Props) {
                   <small>
                     {p.placar.maos === 0
                       ? 'ainda não treinado'
-                      : `${plural(p.placar.maos, 'mão', 'mãos')} em ${plural(p.porSessao.length, 'sessão', 'sessões')}`}
+                      : `${plural(p.placar.maos, 'mão', 'mãos')} em ${plural(p.porSessao.length, 'sessão', 'sessões')}` +
+                        (recente.tendencia.lado && recente.tendencia.lado !== 'equilibrado'
+                          ? ` · 30 dias: ${recente.tendencia.lado}`
+                          : '')}
                   </small>
                 </span>
                 {p.placar.maos > 0 && <b class="parcela">{porcento(p.placar.parcelaDeAcertos)}</b>}
@@ -129,57 +143,102 @@ export function Progresso({ sessoes, aviso, aoImportar }: Props) {
   )
 }
 
-const CALOR = [
-  { cor: 'var(--calor-0)', texto: 'sem erro' },
-  { cor: 'var(--calor-1)', texto: '1 erro' },
-  { cor: 'var(--calor-2)', texto: '2 erros' },
-  { cor: 'var(--calor-3)', texto: '3 ou mais' },
+const PERIODOS = [
+  { valor: 7, texto: '7 dias' },
+  { valor: 30, texto: '30 dias' },
+  { valor: 0, texto: 'Tudo' },
 ]
+const PERIODO_PADRAO = 30
 
-export function ProgressoNoSpot({ spot, sessoes }: { spot: SpotDeTreino; sessoes: SessaoSalva[] }) {
+/** Cor do mapa de erros: a direção mais comum; tom forte com 2 erros ou mais. */
+const DIRECOES: { direcao: Direcao; texto: string }[] = [
+  { direcao: 'tight', texto: 'tight' },
+  { direcao: 'loose', texto: 'loose' },
+  { direcao: 'passive', texto: 'passive' },
+  { direcao: 'aggressive', texto: 'aggressive' },
+]
+const corDoErro = (h: HistoricoDaMao) => `var(--${h.direcao}-${h.erros >= 2 ? 2 : 1})`
+
+interface PropsDoSpot {
+  spot: SpotDeTreino
+  sessoes: SessaoSalva[]
+  aoTreinarMaos: (maos: Mao[]) => void
+}
+
+export function ProgressoNoSpot({ spot, sessoes, aoTreinarMaos }: PropsDoSpot) {
   const [mao, setMao] = useState<Mao | null>(null)
-  const p = progressoDoSpot(sessoes, spot)
+  const [periodo, setPeriodo] = useState(PERIODO_PADRAO)
+  const p = progressoDoSpot(porPeriodo(sessoes, periodo || null, Date.now()), spot)
+  const tudo = progressoDoSpot(sessoes, spot)
+  const treinar = maosParaTreinar(p)
+  const temCallERaise = spot.actions.some((a) => a.id === 'call') && spot.actions.some((a) => a.id === 'raise')
   const historico = (m: Mao) => {
     const h = p.porMao[m]
-    return h ? `${plural(h.erros, 'erro', 'erros')} em ${plural(h.vezes, 'vez', 'vezes')}` : 'ainda não jogada'
+    if (!h) return 'não jogada no período'
+    const direcoes = DIRECOES.filter((d) => h.porDirecao[d.direcao])
+      .map((d) => `${h.porDirecao[d.direcao]} ${d.texto}`)
+      .join(', ')
+    return `${plural(h.erros, 'erro', 'erros')} em ${plural(h.vezes, 'vez', 'vezes')}${direcoes ? ` (${direcoes})` : ''}`
   }
   return (
     <main>
       <Topo titulo={spot.name} voltar="#/progresso" />
-      {p.maosDeOutraVersao > 0 && (
+      {tudo.maosDeOutraVersao > 0 && (
         <p class="ajuda">
-          O range mudou: {plural(p.maosDeOutraVersao, 'mão de outra versão ficou', 'mãos de outras versões ficaram')} fora
-          da conta.
+          O range mudou: {plural(tudo.maosDeOutraVersao, 'mão de outra versão ficou', 'mãos de outras versões ficaram')}{' '}
+          fora da conta.
         </p>
       )}
+      <Opcoes rotulo="Período" valor={periodo} aoMudar={setPeriodo} opcoes={PERIODOS} />
       {p.placar.maos === 0 ? (
-        <p>Você ainda não treinou este spot.</p>
+        <p>{tudo.placar.maos === 0 ? 'Você ainda não treinou este spot.' : 'Nenhuma mão neste período.'}</p>
       ) : (
         <>
           <Placar dados={p.placar} />
+          <h2>Para que lado você erra</h2>
+          <Tendencia dados={p.tendencia} />
+
+          <h2>Treinar estas mãos</h2>
+          {treinar.length === 0 ? (
+            <p class="ajuda">Nenhum erro e nenhum acerto lento no período.</p>
+          ) : (
+            <>
+              <p class="maos-para-treinar">{treinar.join(' · ')}</p>
+              <button type="button" class="secundario" onClick={() => aoTreinarMaos(treinar)}>
+                {treinar.length === 1 ? 'Treinar esta mão' : `Treinar estas ${treinar.length} mãos`}
+              </button>
+            </>
+          )}
+
           <h2>Acertos por sessão</h2>
           <Evolucao sessoes={p.porSessao} />
-          <h2>Mapa de calor de erros</h2>
+
+          <h2>Mapa de erros</h2>
           <ul class="legenda">
-            {CALOR.map((c) => (
-              <li key={c.texto}>
-                <i style={{ background: c.cor }} />
-                {c.texto}
+            {DIRECOES.filter((d) => temCallERaise || d.direcao === 'tight' || d.direcao === 'loose').map((d) => (
+              <li key={d.direcao}>
+                <i style={{ background: `var(--${d.direcao}-2)` }} />
+                {d.texto}
               </li>
             ))}
+            <li>
+              <i style={{ background: 'var(--sem-erro)' }} />
+              sem erro
+            </li>
             <li>
               <i class="nunca" />
               não jogada
             </li>
           </ul>
+          <p class="ajuda">Tom mais forte: 2 erros ou mais.</p>
           <Grade
-            rotulo={`Mapa de calor de erros: ${spot.name}`}
+            rotulo={`Mapa de erros por direção: ${spot.name}`}
             destaque={mao}
             aoTocar={setMao}
             celula={(m) => {
               const h = p.porMao[m]
               if (!h) return { fundo: 'none', classe: 'nunca', descricao: historico(m) }
-              return { fundo: CALOR[Math.min(h.erros, 3)]!.cor, descricao: historico(m) }
+              return { fundo: h.direcao ? corDoErro(h) : 'var(--sem-erro)', descricao: historico(m) }
             }}
           />
           <div class="detalhe" aria-live="polite">

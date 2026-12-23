@@ -61,3 +61,12 @@ describe('cartas e semente', () => {
     expect(doBtn / 20_000).toBeCloseTo(0.5, 1)
   })
 })
+
+describe('treinar estas mãos', () => {
+  test('só sorteia mãos da lista, com cartas daquela mão', () => {
+    const lista = ['KK', 'A5s', 'T8o']
+    const sorteios = sortearVarias(500, { tipo: 'maos', maos: lista })
+    expect(new Set(sorteios.map((s) => s.mao))).toEqual(new Set(lista))
+    for (const s of sorteios) expect(combosDaMao(s.mao)).toContainEqual(s.cartas)
+  })
+})

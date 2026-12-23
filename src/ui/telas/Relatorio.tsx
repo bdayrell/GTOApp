@@ -5,6 +5,7 @@ import { nomeDaAcao } from '../../domain/spot.ts'
 import { Legenda, textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
 import { Placar } from '../componentes/Placar.tsx'
+import { Tendencia } from '../componentes/Tendencia.tsx'
 import { Topo } from '../componentes/Topo.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, segundos } from '../formato.ts'
@@ -74,6 +75,7 @@ export function Relatorio({ sessao, aviso, aoRepetir }: Props) {
                 {outras.length > 0 &&
                   ` · outros erros: ${outras.map((d) => `${d.quantidade} ${d.direcao}`).join(', ')}`}
               </small>
+              <Tendencia dados={s.tendencia} />
             </li>
           )
         })}
