@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { acaoAnterior, lugaresDaMesa, type Lugar } from '../../domain/mesa.ts'
-import type { Spot } from '../../domain/spot.ts'
+import { POSICOES, type Spot } from '../../domain/spot.ts'
 
 const DESCRICAO: Record<Lugar['situacao'], string> = {
   heroi: 'você',
@@ -22,6 +22,27 @@ export function Mesa({ spot, children }: { spot: Spot; children: ComponentChildr
         </div>
       ))}
       <div class="centro">
+        <p>{acaoAnterior(spot)}</p>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** Mesa em uma linha, para caber junto com o painel do range. Lugares na ordem de ação, de UTG a BB. */
+export function MesaCompacta({ spot, children }: { spot: Spot; children: ComponentChildren }) {
+  const lugares = [...lugaresDaMesa(spot)].sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos))
+  return (
+    <section class="mesa-compacta" aria-label={`Mesa: você está no ${spot.hero}`}>
+      <ol class="lugares">
+        {lugares.map((l) => (
+          <li key={l.pos} class={`lugar-c ${l.situacao}`}>
+            <b>{l.pos}</b>
+            <small>{l.situacao !== 'heroi' && l.situacao !== 'foldou' && l.apostaBB > 0 ? `${l.apostaBB}bb` : DESCRICAO[l.situacao]}</small>
+          </li>
+        ))}
+      </ol>
+      <div class="contexto">
         <p>{acaoAnterior(spot)}</p>
         {children}
       </div>

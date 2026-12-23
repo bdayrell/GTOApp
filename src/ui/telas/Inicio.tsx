@@ -1,20 +1,25 @@
-import { useState } from 'preact/hooks'
-import { spotsSemBorda, type ModoDeSorteio } from '../../domain/sorteio.ts'
+import { spotsSemBorda } from '../../domain/sorteio.ts'
+import type { Preferencias } from '../../storage/preferencias.ts'
 import { Opcoes } from '../componentes/Opcoes.tsx'
-import { config, spots } from '../dados.ts'
+import { spots } from '../dados.ts'
 import type { Configuracao, Sessao } from '../sessao.ts'
 
 interface Props {
   emAndamento: Sessao | null
   aviso?: string | undefined
+  prefs: Preferencias
+  aoMudar: (mudanca: Partial<Preferencias>) => void
   aoComecar: (c: Configuracao) => void
 }
 
-export function Inicio({ emAndamento, aviso, aoComecar }: Props) {
-  const [escolhidos, setEscolhidos] = useState(() => new Set(spots.map((s) => s.id)))
-  const [tipo, setTipo] = useState<ModoDeSorteio['tipo']>('facil')
-  const [n, setN] = useState(config.hardMode.defaultN)
-  const [total, setTotal] = useState(25)
+export function Inicio({ emAndamento, aviso, prefs, aoMudar, aoComecar }: Props) {
+  const { tipo, n, total, correcao, avancar } = prefs
+  const escolhidos = new Set(prefs.spots ?? spots.map((s) => s.id))
+  const setEscolhidos = (ids: Set<string>) =>
+    aoMudar({ spots: ids.size === spots.length && spots.every((s) => ids.has(s.id)) ? null : [...ids] })
+  const setTipo = (v: Preferencias['tipo']) => aoMudar({ tipo: v })
+  const setN = (v: number) => aoMudar({ n: v })
+  const setTotal = (v: number) => aoMudar({ total: v })
 
   const selecionados = spots.filter((s) => escolhidos.has(s.id))
   const todos = selecionados.length === spots.length
@@ -106,6 +111,28 @@ export function Inicio({ emAndamento, aviso, aoComecar }: Props) {
         opcoes={[10, 25, 50, 0].map((v) => ({ valor: v, texto: v === 0 ? 'Livre' : String(v) }))}
       />
 
+      <h2>Correção</h2>
+      <Opcoes
+        rotulo="Correção"
+        valor={correcao}
+        aoMudar={(v) => aoMudar({ correcao: v })}
+        opcoes={[
+          { valor: 'mao', texto: 'A cada mão' },
+          { valor: 'fim', texto: 'No fim (prova)' },
+        ]}
+      />
+      {correcao === 'mao' ? (
+        <label class="linha chave">
+          <input type="checkbox" checked={avancar} onChange={() => aoMudar({ avancar: !avancar })} />
+          <span>
+            <strong>Avançar sozinho</strong>
+            <small>Acerto segue em 1 s. Erro espera 3 s, e dá para pausar.</small>
+          </span>
+        </label>
+      ) : (
+        <p class="ajuda">Sem nota a cada mão e sem range à vista. Tudo aparece no relatório do fim.</p>
+      )}
+
       <div class="rodape">
         {impedimento && <p role="alert">{impedimento}</p>}
         <button
@@ -117,6 +144,8 @@ export function Inicio({ emAndamento, aviso, aoComecar }: Props) {
               spots: selecionados,
               modo: tipo === 'facil' ? { tipo } : { tipo, n },
               total: total === 0 ? null : total,
+              prova: correcao === 'fim',
+              avancar,
             })
           }
         >

@@ -56,3 +56,8 @@ export function decidir(
 ): Decisao {
   return { spot: spot.id, versao: spot.version, mao, acao, ms, em, ...avaliar(spot, mao, acao, ms, limiteLento) }
 }
+
+/** Nota que cada ação do spot teria nessa mão: é o que cada botão mostra depois de responder. */
+export function notasDasAcoes(spot: SpotDeTreino, mao: Mao): Partial<Record<IdAcao, Nota>> {
+  return Object.fromEntries(spot.actions.map((a) => [a.id, avaliar(spot, mao, a.id, 0, Infinity).nota]))
+}

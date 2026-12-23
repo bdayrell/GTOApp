@@ -10,6 +10,10 @@ export interface Configuracao {
   modo: ModoDeSorteio
   /** null = livre, até encerrar. */
   total: number | null
+  /** Modo prova: sem nota a cada mão, sem range e sem voltar (decisões, T7). */
+  prova: boolean
+  /** Avança sozinho depois da resposta (T5). */
+  avancar: boolean
 }
 
 export interface Sessao {
@@ -19,6 +23,8 @@ export interface Sessao {
   aleatorio: Sorteador
   atual: MaoSorteada
   decisoes: Decisao[]
+  /** A mão de cada decisão, com as cartas, para o botão voltar. */
+  jogadas: MaoSorteada[]
   /** true depois de responder a mão atual, enquanto mostra o feedback. */
   respondida: boolean
 }
@@ -38,6 +44,7 @@ export function comecar(configuracao: Configuracao): Sessao {
     aleatorio,
     atual: sortearMao(configuracao.spots, configuracao.modo, aleatorio),
     decisoes: [],
+    jogadas: [],
     respondida: false,
   }
 }
@@ -48,7 +55,7 @@ export function responder(s: Sessao, acao: IdAcao, ms: number): Sessao {
     em: Date.now(),
     limiteLento: config.slowDecisionSeconds,
   })
-  return { ...s, decisoes: [...s.decisoes, decisao], respondida: true }
+  return { ...s, decisoes: [...s.decisoes, decisao], jogadas: [...s.jogadas, s.atual], respondida: true }
 }
 
 export const acabou = (s: Sessao) => s.configuracao.total !== null && s.decisoes.length >= s.configuracao.total

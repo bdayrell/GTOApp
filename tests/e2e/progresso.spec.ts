@@ -4,13 +4,14 @@ import { expect, test, type Page } from '@playwright/test'
 async function jogar(page: Page, maos: number) {
   await page.goto('/?seed=42')
   await page.getByRole('button', { name: 'Livre' }).click()
+  await page.getByRole('checkbox', { name: /Avançar sozinho/ }).uncheck()
   await page.getByRole('button', { name: 'Treinar' }).click()
   for (let i = 0; i < maos; i++) {
     await page.waitForTimeout(300)
-    await page.locator('.acoes button').last().click()
-    await expect(page.getByRole('status')).toBeVisible()
+    await page.locator('.botoes .acao').last().click()
+    await expect(page.locator('.resposta')).toContainText(/Erro|Melhor|aceita/)
     await page.waitForTimeout(300)
-    if (i < maos - 1) await page.getByRole('button', { name: 'Próxima mão' }).click()
+    if (i < maos - 1) await page.getByRole('button', { name: 'Próxima' }).click()
   }
 }
 

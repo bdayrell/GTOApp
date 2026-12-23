@@ -1,0 +1,52 @@
+import { z } from 'zod'
+
+/**
+ * Última configuração da tela inicial e do treino (decisões, T2 e T8).
+ * Fica numa chave separada do progresso: perder isto só volta ao padrão.
+ */
+export interface Preferencias {
+  /** ids dos spots marcados; null = todos. */
+  spots: string[] | null
+  tipo: 'facil' | 'dificil'
+  n: number
+  /** 0 = livre. */
+  total: number
+  /** 'mao' = nota a cada mão; 'fim' = modo prova. */
+  correcao: 'mao' | 'fim'
+  avancar: boolean
+  rangeAberto: boolean
+}
+
+export const CHAVE_PREFERENCIAS = 'treino-preflop:preferencias'
+
+type Deposito = Pick<Storage, 'getItem' | 'setItem'>
+
+const campos = {
+  spots: z.array(z.string()).nullable(),
+  tipo: z.enum(['facil', 'dificil']),
+  n: z.number().int().min(1).max(3),
+  total: z.number().int().min(0),
+  correcao: z.enum(['mao', 'fim']),
+  avancar: z.boolean(),
+  rangeAberto: z.boolean(),
+} satisfies Record<keyof Preferencias, z.ZodType>
+
+/** Lê campo por campo: o que estiver estragado volta ao padrão, o resto fica. */
+export function lerPreferencias(deposito: Deposito, padrao: Preferencias): Preferencias {
+  let salvo: Record<string, unknown> = {}
+  try {
+    const lido: unknown = JSON.parse(deposito.getItem(CHAVE_PREFERENCIAS) ?? '{}')
+    if (lido && typeof lido === 'object') salvo = lido as Record<string, unknown>
+  } catch {
+    return padrao
+  }
+  const r: Record<string, unknown> = { ...padrao }
+  for (const [nome, esquema] of Object.entries(campos)) {
+    const v = esquema.safeParse(salvo[nome])
+    if (v.success) r[nome] = v.data
+  }
+  return r as unknown as Preferencias
+}
+
+export const gravarPreferencias = (deposito: Deposito, p: Preferencias): void =>
+  deposito.setItem(CHAVE_PREFERENCIAS, JSON.stringify(p))
