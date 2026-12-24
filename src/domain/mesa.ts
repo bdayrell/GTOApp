@@ -49,3 +49,7 @@ export function acaoAnterior({ hero, history }: Contexto): string {
     })
     .join(', ')
 }
+
+/** O que já está na mesa quando chega a sua vez: blinds e apostas. */
+export const poteBB = (contexto: Contexto): number =>
+  lugaresDaMesa(contexto).reduce((soma, l) => soma + l.apostaBB, 0)

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { comPreferencias, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { arrastar, arrastarCartas, comPreferencias, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
 
 const TELAS = [
   { width: 360, height: 560 },
@@ -17,17 +17,6 @@ async function deslizar(page: Page, x: number, y: number, dx: number, dy: number
   await cdp.send('Input.synthesizeScrollGesture', {
     x, y, xDistance: dx, yDistance: dy, gestureSourceType: 'touch', speed: 1200, preventFling: false,
   })
-}
-
-/** Dedo que encosta, anda em passos e solta. */
-async function arrastar(page: Page, de: { x: number; y: number }, dx: number, soltar = true) {
-  const cdp = await page.context().newCDPSession(page)
-  const toque = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
-    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: de.y }] })
-  await toque('touchStart', de.x)
-  for (let i = 1; i <= 8; i++) await toque('touchMove', de.x + (dx * i) / 8)
-  if (soltar) await toque('touchEnd')
-  return () => toque('touchEnd')
 }
 
 test('primeira vez: um toque em Iniciar e a primeira mão está na mesa', async ({ page }) => {
@@ -90,7 +79,7 @@ for (const tela of TELAS) {
       const dia = await paisagem(page)
       const caixa = (await page.locator('.modos').boundingBox())!
       const dedo = { x: caixa.x + caixa.width * 0.25, y: caixa.y + caixa.height / 2 }
-      const solta = await arrastar(page, dedo, caixa.width * 0.25, false)
+      const solta = await arrastar(page, dedo, caixa.width * 0.25, 0, { soltar: false })
       // No meio do caminho, com o dedo ainda na tela, o céu já está mudando.
       const meio = await chave(page)
       expect(meio).toBeGreaterThan(0.2)
@@ -102,7 +91,7 @@ for (const tela of TELAS) {
       expect(await paginaAtual(page)).toBe('Todos os spots')
 
       // Um empurrãozinho não troca: volta para onde estava.
-      await arrastar(page, { x: caixa.x + caixa.width * 0.75, y: dedo.y }, -caixa.width * 0.1)
+      await arrastar(page, { x: caixa.x + caixa.width * 0.75, y: dedo.y }, -caixa.width * 0.1, 0)
       await expect.poll(() => chave(page)).toBe(1)
       await expect(page.getByRole('button', { name: 'Desafio' })).toHaveAttribute('aria-pressed', 'true')
       // Um toque também troca.
@@ -126,13 +115,13 @@ test('desafio: 30 mãos na borda, sem nota nem range, e fica salvo como desafio'
   await page.getByRole('button', { name: 'Desafio' }).click()
   await expect(page.locator('.ajuste.fixo')).toHaveText(['DificuldadeBorda, fixa', 'Mãos30, fixas'])
   await iniciar(page)
-  await expect(page.getByRole('button', { name: 'Range' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '‹ Voltar' })).toHaveCount(0)
   for (let i = 1; i <= 30; i++) {
-    await expect(page.locator('.barra b')).toHaveText(`${i}/30`)
-    await expect(page.locator('.sinal, .resposta')).toHaveCount(0)
-    await page.waitForTimeout(270)
-    await page.locator('.botoes .acao').first().click()
+    await expect(page.locator('.onde')).toContainText(`Desafio, mão ${i} de 30`)
+    await expect(page.locator('.sinal, .nota, .vizinhas, .aba')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Anterior' })).toHaveCount(0)
+    await expect(page.locator('.trilha .feita')).toHaveCount(i - 1)
+    // Só arrastando: esquerda é fold.
+    await arrastarCartas(page, -90, 0)
   }
   await expect(page.getByRole('heading', { name: /Fim da sessão: 30 mãos/ })).toBeVisible()
   const salvas = await sessoesSalvas(page)
@@ -146,7 +135,7 @@ test('estudo Fácil fica salvo como estudo, não como desafio', async ({ page })
   await iniciar(page)
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
-  await expect(page.locator('.resposta')).toContainText(/Melhor ação|Erro/)
+  await expect(page.locator('.meio')).toContainText(/Melhor ação|Erro/)
   expect((await sessoesSalvas(page)).map((s) => s.modo)).toEqual(['estudo'])
 })
 
@@ -184,7 +173,7 @@ test('escolher 2 spots cria a página deles; sem nenhum marcado não dá para us
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.ponto')).toHaveCount(5)
   await iniciar(page)
-  await expect(page.locator('.barra')).toContainText(/Open do (BTN|SB)/)
+  await expect(page.locator('.onde')).toContainText(/Open do (BTN|SB)/)
 })
 
 test('as folhas fecham no fundo escuro, no X e no Esc', async ({ page }) => {

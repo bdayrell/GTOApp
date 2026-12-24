@@ -23,6 +23,12 @@ export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
         aoMudar={(avancar) => aoMudar({ avancar })}
       />
       <Chave
+        nome="Arrastar as cartas"
+        explica="Responder por gesto, além dos botões"
+        ligada={prefs.gestos}
+        aoMudar={(gestos) => aoMudar({ gestos })}
+      />
+      <Chave
         nome="Vibrar"
         explica="Um toque curto no acerto, dois no erro"
         ligada={prefs.vibrar}

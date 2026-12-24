@@ -10,7 +10,6 @@ const PADRAO: Preferencias = {
   n: config.hardMode.defaultN,
   total: 25,
   avancar: true,
-  rangeAberto: false,
   gestos: true,
   vibrar: true,
   nome: '',

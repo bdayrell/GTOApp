@@ -9,10 +9,34 @@ export async function comPreferencias(page: Page, prefs: Partial<Preferencias>) 
   }, JSON.stringify(prefs))
 }
 
-export const iniciar = (page: Page) => page.getByRole('button', { name: 'Iniciar' }).click()
+export async function iniciar(page: Page) {
+  await page.getByRole('button', { name: 'Iniciar' }).click()
+  await expect(page.locator('.arena')).toBeVisible()
+}
 
 export const sessoesSalvas = (page: Page): Promise<SessaoSalva[]> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop') ?? '{"sessoes":[]}').sessoes)
+
+interface Ponto { x: number; y: number }
+
+/** Dedo que encosta, anda em passos e solta. Devolve a função que solta, para olhar a tela no meio do gesto. */
+export async function arrastar(page: Page, de: Ponto, dx: number, dy: number, { soltar = true } = {}) {
+  const cdp = await page.context().newCDPSession(page)
+  const toque = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: Ponto) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] })
+  await toque('touchStart', de)
+  for (let i = 1; i <= 8; i++) await toque('touchMove', { x: de.x + (dx * i) / 8, y: de.y + (dy * i) / 8 })
+  if (soltar) await toque('touchEnd')
+  return () => toque('touchEnd')
+}
+
+export async function centro(page: Page, seletor: string): Promise<Ponto> {
+  const c = (await page.locator(seletor).boundingBox())!
+  return { x: c.x + c.width / 2, y: c.y + c.height / 2 }
+}
+
+export const arrastarCartas = async (page: Page, dx: number, dy: number, opcoes?: { soltar: boolean }) =>
+  arrastar(page, await centro(page, '.cartas'), dx, dy, opcoes)
 
 export const semSobraNaLargura = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)

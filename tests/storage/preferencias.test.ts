@@ -14,7 +14,6 @@ const padrao: Preferencias = {
   n: 2,
   total: 25,
   avancar: true,
-  rangeAberto: false,
   gestos: true,
   vibrar: true,
   nome: '',
@@ -32,7 +31,7 @@ function deposito(inicial: Record<string, string> = {}) {
 describe('última configuração da tela inicial', () => {
   test('primeira abertura: tudo no padrão (Estudo, todos os spots, Fácil, 25 mãos)', () =>
     expect(lerPreferencias(deposito(), padrao)).toEqual(padrao))
-  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo Desafio, range aberto, sem arrastar nem vibrar', () => {
+  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo Desafio, sem arrastar nem vibrar', () => {
     const d = deposito()
     const escolha: Preferencias = {
       modo: 'desafio',
@@ -42,7 +41,6 @@ describe('última configuração da tela inicial', () => {
       n: 3,
       total: 50,
       avancar: false,
-      rangeAberto: true,
       gestos: false,
       vibrar: false,
       nome: 'Bruno',
@@ -63,6 +61,10 @@ describe('última configuração da tela inicial', () => {
   test('quem já treinava 2 de 3 spots abre com eles em "spots escolhidos"', () => {
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ spots: ['sb-rfi', 'btn-rfi'] }) })
     expect(lerPreferencias(d, padrao).escolhidos).toEqual(['sb-rfi', 'btn-rfi'])
+  })
+  test('o "range aberto" que o app guardava antes é ignorado: toda mão começa sem o range', () => {
+    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ rangeAberto: true, n: 1 }) })
+    expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 1 })
   })
   test('texto ilegível: tudo no padrão', () =>
     expect(lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: '{quebrado' }), padrao)).toEqual(padrao))
