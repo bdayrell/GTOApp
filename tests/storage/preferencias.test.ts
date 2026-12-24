@@ -14,6 +14,9 @@ const padrao: Preferencias = {
   correcao: 'mao',
   avancar: true,
   rangeAberto: false,
+  gestos: true,
+  vibrar: true,
+  nome: '',
 }
 
 function deposito(inicial: Record<string, string> = {}) {
@@ -28,7 +31,7 @@ function deposito(inicial: Record<string, string> = {}) {
 describe('última configuração da tela inicial', () => {
   test('primeira abertura: tudo no padrão (todos os spots, modo fácil, 25 mãos)', () =>
     expect(lerPreferencias(deposito(), padrao)).toEqual(padrao))
-  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo prova, range aberto', () => {
+  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo prova, range aberto, sem arrastar nem vibrar', () => {
     const d = deposito()
     const escolha: Preferencias = {
       spots: ['sb-rfi'],
@@ -38,6 +41,9 @@ describe('última configuração da tela inicial', () => {
       correcao: 'fim',
       avancar: false,
       rangeAberto: true,
+      gestos: false,
+      vibrar: false,
+      nome: 'Bruno',
     }
     gravarPreferencias(d, escolha)
     expect(lerPreferencias(d, padrao)).toEqual(escolha)
@@ -45,6 +51,11 @@ describe('última configuração da tela inicial', () => {
   test('campo estragado volta ao padrão sem perder os outros', () => {
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ tipo: 'impossivel', n: 3 }) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 3 })
+  })
+  test('preferências salvas antes do redesign: arrastar e vibrar entram ligados, sem nome, e o resto fica', () => {
+    const { gestos: _g, vibrar: _v, nome: _n, ...antigas } = { ...padrao, total: 50 }
+    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify(antigas) })
+    expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, total: 50 })
   })
   test('texto ilegível: tudo no padrão', () =>
     expect(lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: '{quebrado' }), padrao)).toEqual(padrao))

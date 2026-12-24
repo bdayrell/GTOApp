@@ -132,10 +132,27 @@ Pronto quando: depois de uma sessão, o app diz se você está tight ou loose em
 
 Depois, conforme o uso:
 
-- Relatório de mistura e de erros por família de mão.
-- Repetição espaçada de verdade no lugar de "Treinar estas mãos".
+- Relatório de mistura.
+- Repetição espaçada de verdade.
 - Mais spots: vs 3bet, SB vs BB, squeeze (precisam de ranges que o usuário confie).
 - Range de referência separado, se fizer falta.
+
+---
+
+## Redesign: Estudo, Desafio e Evolução
+
+Aprovado em 24/12/2026. Regras em `decisoes.md`; telas, pedido completo de cada sessão e "pronto quando" em `planos/redesign/redesign.md`, seção 9.
+Cada sessão parte da branch da anterior; a R1 parte de `fase-3.3-progresso`. Nada entra na `main` sem o ok do usuário, porque a `main` publica o app.
+
+- **Sessão R1: regras, sem mudar tela.** Domínio e armazenamento.
+- **Sessão R2: base visual, navegação, início e ajustes.**
+- **Sessão R3: treino nos dois modos.**
+- **Sessão R4: evolução e resultado.**
+- **Sessão R5: spots e limpeza.**
+
+A R6 (pintar a linha) é opcional: o usuário decide depois de usar o resto.
+
+---
 
 ## Fase 4: além do MVP
 

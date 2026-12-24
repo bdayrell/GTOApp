@@ -1,5 +1,8 @@
+import type { Mao } from '../../src/domain/maos.ts'
+import { decidir, type Decisao } from '../../src/domain/pontuacao.ts'
+import type { ModoDaSessao, SessaoSalva } from '../../src/domain/progresso.ts'
 import { prepararSpot, type SpotDeTreino } from '../../src/domain/spot-de-treino.ts'
-import { montarSpot } from '../../src/domain/spot.ts'
+import { montarSpot, type IdAcao } from '../../src/domain/spot.ts'
 
 const simplify = { minFreq: 0.15, maxFreq: 0.85 }
 
@@ -40,3 +43,18 @@ export function btnOpen(raise: string, id = 'btn-open'): SpotDeTreino {
   })
   return prepararSpot(spot, { simplify })
 }
+
+/** Decisões num spot, na ordem escrita: [mão, ação]. */
+export const jogar = (spot: SpotDeTreino, ...maos: [Mao, IdAcao][]): Decisao[] =>
+  maos.map(([mao, acao], i) => decidir(spot, mao, acao, { ms: 1000, em: i, limiteLento: 5 }))
+
+/** A mesma mão jogada n vezes, para montar amostras. */
+export const vezes = (n: number, mao: Mao, acao: IdAcao): [Mao, IdAcao][] =>
+  Array.from({ length: n }, () => [mao, acao])
+
+export const sessaoDe = (modo: ModoDaSessao, id: string, inicio: number, ...decisoes: Decisao[][]): SessaoSalva => ({
+  id,
+  inicio,
+  modo,
+  decisoes: decisoes.flat(),
+})

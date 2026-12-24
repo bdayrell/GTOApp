@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treino pré-flop, protótipo</title>
+<meta name="claude:search" content="Protótipo navegável de um app de treino de ranges pré-flop de poker, em português. A pessoa escolhe um spot, treina mãos por botão, teclado ou arrastando as cartas, vê o range numa grade 13x13 e recebe um relatório. Visual de serra ao entardecer, em que as montanhas são desenhadas a partir do range. Também: GTO trainer, preflop trainer, redesign.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* ============ TOKENS (copiar para src/ui/estilo.css) ============ */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+:root {
+  color-scheme: dark;
+  --noite: #0d1b20;      /* fundo */
+  --painel: #15282e;
+  --painel-2: #1f373e;
+  --linha: #34515a;
+  --texto: #f6f0e8;
+  --suave: #adbfc2;
+  --sol: #ffc49b;        /* só a ação principal da tela e o que está selecionado */
+  --sobre-sol: #2b1510;
+  --feltro: #1b4a41;
+  --feltro-borda: #3b7164;
+  --feltro-desafio: #1f3d5a; /* a mesa muda de cor no desafio */
+  /* ações: a convenção que você já conhece */
+  --raise: #c4433b;
+  --call: #27795a;
+  --fold: #3a5059;
+  --allin: #7d2342;      /* all-in: vinho, como nos solvers. Ainda sem spot que use */
+  /* nota */
+  --certo: #86e3b1;
+  --aceita: #9ad4ea;
+  --erro: #ff9b8d;
+  /* direção do erro */
+  --tight: #7aa7f7;
+  --loose: #ea86b7;
+  --passive: #5cc9bd;
+  --aggressive: #ecc857;
+  --raio: 18px;
+  --estreita: 75%;       /* largura da fonte nos rótulos da grade */
+  font-family: 'Archivo Variable', Archivo, system-ui, Roboto, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: #081115; color: var(--texto); font-size: 16px; line-height: 1.4; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { font-size: 1.5rem; font-weight: 700; font-stretch: 108%; line-height: 1.1; }
+h2 { font-size: 1.05rem; font-weight: 700; }
+small { font-size: .84rem; color: var(--suave); }
+:focus-visible { outline: 3px solid var(--sol); outline-offset: 3px; }
+svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ============ MOLDURA DO PROTÓTIPO (não faz parte do app) ============ */
+#moldura { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#revisao { display: flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: .88rem; color: var(--suave); }
+#revisao span { margin-right: auto; }
+#revisao button { min-height: 36px; padding: 0 14px; border-radius: 99px; }
+#revisao button[aria-pressed=true] { background: var(--painel-2); color: var(--texto); }
+#palco { display: grid; place-items: center; min-height: 0; }
+#app { container: app / size; position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--noite); }
+#moldura.celular #app { width: 390px; height: min(100% - 16px, 800px); margin-bottom: 16px; border-radius: 34px; box-shadow: 0 0 0 8px #000, 0 0 0 9px #33464d; }
+@media (max-width: 699px) { #revisao { display: none; } #moldura { grid-template-rows: minmax(0, 1fr); } }
+
+/* ============ BASE DAS TELAS ============ */
+.tela { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+.rolar { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 24px; }
+.topo { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 16px 0; }
+.topo h1 { flex: 1; }
+.redondo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+.principal { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 20px; border-radius: var(--raio); background: var(--sol); color: var(--sobre-sol); font-size: 1.2rem; font-weight: 750; font-stretch: 106%; }
+.secundario { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 16px; border-radius: 15px; background: var(--painel-2); font-weight: 650; }
+.principal:active, .secundario:active, .acao:active { transform: scale(.98); }
+.principal svg.i { fill: currentColor; stroke: none; }
+
+/* navegação: embaixo no celular, em cima no desktop */
+.nav { display: flex; padding: 4px 12px max(6px, env(safe-area-inset-bottom)); background: var(--noite); }
+.nav button { flex: 1; display: grid; justify-items: center; gap: 1px; min-height: 56px; align-content: center; color: var(--suave); font-size: .82rem; font-weight: 600; border-radius: 14px; }
+.nav button[aria-current=page] { color: var(--sol); }
+
+/* ============ INÍCIO ============ */
+.inicio .cena { position: relative; flex: 1 1 0; min-height: 200px; }
+.cena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.carrossel { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.carrossel::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: 68px 20px 0; }
+.slide h1 { font-size: clamp(1.8rem, 9cqw, 2.4rem); font-weight: 760; font-stretch: 112%; letter-spacing: -.015em; line-height: 1.02; text-wrap: balance; }
+.slide p { margin-top: 8px; max-width: 34ch; color: #dfe6e4; }
+.marca { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 0 20px; font-weight: 650; pointer-events: none; }
+.marca > * { pointer-events: auto; }
+.pontos { position: absolute; z-index: 2; inset: auto 0 4px; display: flex; align-items: center; justify-content: center; }
+.pontos [data-slide] { display: grid; place-items: center; width: 28px; height: 44px; }
+.pontos i { width: 8px; height: 8px; border-radius: 9px; background: #ffffff66; transition: width .2s, background .2s; }
+.pontos [aria-current=true] i { width: 22px; background: var(--sol); }
+.escolher { min-height: 44px; padding: 0 16px; border-radius: 99px; background: #0d1b2099; font-size: .92rem; font-weight: 600; }
+.pontos .escolher { margin-left: 12px; } .so-largo { display: none !important; }
+.lancar { display: grid; gap: 10px; padding: 4px 16px 8px; }
+.lancar .principal { min-height: 66px; font-size: 1.35rem; }
+.principal span { display: grid; line-height: 1.2; }
+.principal small { color: #5b3222; font-weight: 550; font-stretch: 100%; }
+.ajustes-treino { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.ajuste { display: grid; align-content: center; min-height: 58px; padding: 6px 12px; border-radius: 15px; background: var(--painel); text-align: left; line-height: 1.25; }
+.ajuste.fixo { background: none; box-shadow: inset 0 0 0 1px var(--painel-2); }
+.ajuste b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.semana { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 2px 4px; }
+.semana ol { display: flex; gap: 7px; }
+.semana li { display: grid; justify-items: center; gap: 3px; font-size: .8rem; color: var(--suave); }
+.semana i { width: 16px; height: 22px; border-radius: 5px; background: linear-gradient(to top, var(--sol) var(--h), var(--painel-2) var(--h)); }
+
+/* ============ TREINO ============ */
+.treino { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.placa { display: flex; align-items: center; gap: 2px; min-height: 52px; padding: 4px 6px 0; }
+.placa .onde { flex: 1; padding-left: 4px; line-height: 1.15; }
+.placa .onde b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trilha { display: flex; gap: 3px; padding: 4px 16px 0; height: 10px; }
+.trilha i { flex: 1; border-radius: 3px; background: var(--painel-2); }
+.trilha .melhor { background: var(--certo); } .trilha .aceita { background: var(--aceita); } .trilha .erro { background: var(--erro); }
+.trilha .agora { background: var(--texto); }
+.trilha .feita { background: var(--suave); }
+
+.arena { container: arena / size; position: relative; min-height: 0; }
+.mesa { position: absolute; inset: 0; margin: auto; width: min(100cqw, 150cqh); height: 100%; }
+.feltro { position: absolute; inset: 12% 9% 21%; border-radius: 999px; background: radial-gradient(ellipse at 50% 30%, #23594e, var(--feltro) 70%); box-shadow: 0 0 0 5px #12302d, 0 0 0 7px var(--feltro-borda), 0 18px 40px #0007; }
+.lugar { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; align-content: center; width: 58px; height: 46px; border-radius: 14px; background: var(--painel-2); box-shadow: 0 0 0 3px var(--noite); line-height: 1.1; font-weight: 700; }
+.lugar small { font-weight: 500; font-size: .8rem; }
+.lugar.foldou { background: #12242a; color: #93a7ab; }
+.lugar.foldou small { color: #93a7ab; }
+.lugar.raise { background: var(--raise); } .lugar.raise small { color: #fff; }
+.l1 { left: 10%; top: 57%; } .l2 { left: 10%; top: 28%; } .l3 { left: 50%; top: 12%; } .l4 { left: 90%; top: 28%; } .l5 { left: 90%; top: 57%; }
+.ficha { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.ficha::before { content: ''; width: 15px; height: 15px; border-radius: 50%; border: 3.5px dashed #fff; background: var(--cor, #7f9aa0); }
+.f1 { left: 28%; top: 56%; } .f2 { left: 29%; top: 33%; } .f3 { left: 50%; top: 27%; } .f4 { left: 71%; top: 33%; } .f5 { left: 72%; top: 56%; } .f0 { left: 88%; top: 82%; }
+.meio { position: absolute; inset: 30% 24% auto; height: 21%; display: grid; place-content: center; text-align: center; line-height: 1.2; text-wrap: balance; font-weight: 600; }
+.meio.nota { font-size: 1.2rem; font-weight: 750; }
+.melhor-t { color: var(--certo); } .aceita-t { color: var(--aceita); } .erro-t { color: var(--erro); }
+.mao { position: absolute; left: 50%; bottom: 0; width: max-content; padding: 0 14px; display: flex; transform: translateX(-50%); touch-action: none; cursor: grab; user-select: none; }
+.mao .leva { display: flex; transition: transform .18s ease-out; }
+.mao.solta .leva { transition: none; cursor: grabbing; }
+.carta { --a: clamp(80px, min(37cqh, 40cqw), 176px); position: relative; width: calc(var(--a) * .71); height: var(--a); border-radius: calc(var(--a) * .09); background: #fdf9f1; color: var(--n); box-shadow: 0 6px 18px #0008; line-height: 1; }
+.carta b { position: absolute; left: 9%; top: 6%; font-size: calc(var(--a) * .46); font-weight: 750; font-stretch: 88%; letter-spacing: -.03em; }
+.carta span { position: absolute; right: 9%; bottom: 6%; font-size: calc(var(--a) * .4); }
+.carta:first-child { transform: rotate(-4deg); } .carta:last-child { transform: rotate(4deg) translateY(2%); margin-left: calc(var(--a) * -.09); }
+.nova .carta { animation: chega .2s ease-out backwards; } .nova .carta:last-child { animation-delay: .05s; }
+@keyframes chega { from { opacity: 0; translate: 0 -40px; } }
+.s { --n: #17211f; } .h { --n: #c5201f; } .d { --n: #1c5fc0; } .c { --n: #1d7a3e; }
+.destino { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 10px 22px; border-radius: 99px; font-size: 1.25rem; font-weight: 750; color: #fff; opacity: 0; pointer-events: none; }
+.destino.pronto { box-shadow: 0 0 0 3px #fff; }
+
+/* ---- a aba do range: desliza sobre a mesa, que sai de foco. --p vai de 0 (guardada) a 1 (aberta) ---- */
+.arena { --p: 0; --aba: 32px; --x: 0px; --g: min(100cqw - 46px, 100cqh - 12px); overflow-x: clip; touch-action: none; user-select: none; transition: --p .32s cubic-bezier(.2, .8, .2, 1); }
+.arena.aberta { --p: 1; } .arena.puxando { transition: none; }
+.fundo { position: absolute; inset: 0; transform: scale(calc(1 - var(--p) * .05)); }
+.tem-aba .fundo { filter: blur(calc(var(--p) * 7px)); opacity: calc(1 - var(--p) * .5); }
+.tem-aba .mao { opacity: calc(1 - var(--p) * .9); }
+.gaveta { --lado: var(--g); --lado: round(down, var(--g), 13px); position: absolute; z-index: 4; top: 0; bottom: 0; right: 0; width: calc(var(--lado) + var(--aba) + 8px); pointer-events: none;
+  transform: translateX(calc((1 - var(--p)) * (var(--lado) + 8px) - var(--p) * var(--x))); }
+.gaveta .grade { position: absolute; left: var(--aba); top: 8px; width: var(--lado); max-width: none; margin: 0; pointer-events: auto; background: var(--fold); box-shadow: 0 14px 44px rgb(0 0 0 / calc(var(--p) * .6)); }
+.gaveta .cel { font-size: clamp(10.5px, calc(var(--lado) / 32), 17px); }
+.folha-range { opacity: min(1, var(--p) * 12); }
+.aba { position: absolute; left: 0; top: 42.5%; width: var(--aba); height: 88px; translate: 0 -50%; border-radius: 14px 0 0 14px; background: #2b4851; display: grid; justify-items: center; align-content: center; gap: 6px; pointer-events: auto; touch-action: none; }
+.aba::before { content: ''; position: absolute; inset: -4px 0 -4px -14px; }
+.aba svg.i { width: 18px; height: 18px; } .aba b { writing-mode: vertical-rl; rotate: 180deg; font-size: .82rem; font-weight: 650; line-height: 1; }
+.aba .fecha { display: none; } .aberta .aba .fecha { display: block; rotate: 180deg; } .aberta .aba .abre { display: none; }
+@container arena (max-height: 400px) { .aba { height: 46px; } .aba b { display: none; } }
+@container arena (min-height: 470px) and (max-width: 859px) { .gaveta { --g: min(100cqw - 46px, 100cqh - 142px); } .tem-aba .mao { opacity: 1; scale: calc(1 - var(--p) * .2); transform-origin: 0 100%; z-index: 5; } }
+@container arena (min-width: 860px) { .gaveta { --g: min(100cqh - 14px, 620px); --x: calc((100cqw - var(--lado)) / 2 - 8px); } .aba { height: 104px; } .tem-aba .mao { opacity: 1; left: calc(50% - var(--p) * (min(50cqh, 310px) + 150px)); bottom: calc(var(--p) * 24cqh); z-index: 5; } }
+
+.comandos { display: grid; gap: 8px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); }
+.faixa { display: grid; align-content: center; height: 58px; text-align: center; color: var(--suave); font-size: .92rem; }
+.vizinhas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; border-radius: 10px; overflow: visible; width: 100%; }
+.vizinhas span { display: grid; place-items: center; height: 36px; font-weight: 650; font-stretch: var(--estreita); color: #fff; }
+.vizinhas span:first-child { border-radius: 10px 0 0 10px; } .vizinhas span:last-child { border-radius: 0 10px 10px 0; }
+.vizinhas .eu { outline: 3px solid var(--texto); outline-offset: -1px; border-radius: 6px; z-index: 1; font-size: 1.05rem; }
+.faixa small { text-align: left; }
+.botoes { display: flex; gap: 8px; }
+.acao { position: relative; flex: 1; min-height: 68px; padding: 6px 4px 10px; border-radius: 16px; color: #fff; font-size: 1.1rem; font-weight: 700; overflow: hidden; line-height: 1.15; background: var(--cor); }
+.acao kbd { display: none; }
+.acao .f { display: block; font-size: .92rem; font-weight: 600; }
+.acao .barra { position: absolute; left: 0; bottom: 0; height: 6px; background: #fff; }
+.acao:disabled { cursor: default; }
+.acao.outra { background: color-mix(in oklab, var(--cor) 42%, var(--noite)); color: #d3dcdd; }
+.acao.escolhida { box-shadow: inset 0 0 0 3px var(--texto); }
+.seguir { position: relative; height: 52px; display: flex; gap: 8px; }
+.seguir .antes { flex: none; padding: 0 14px 0 4px; color: var(--suave); font-weight: 600; display: flex; align-items: center; gap: 2px; font-size: .95rem; }
+.desafio .feltro { background: radial-gradient(ellipse at 50% 30%, #27496a, var(--feltro-desafio) 70%); box-shadow: 0 0 0 5px #12263a, 0 0 0 7px #48698a, 0 18px 40px #0007; }
+.desafio .arena { margin-bottom: 14px; }
+.seguir .secundario { position: relative; overflow: hidden; }
+.seguir .conta { position: absolute; inset: 0 auto 0 0; width: 100%; background: #ffffff1f; transform-origin: left; animation: conta linear forwards; }
+@keyframes conta { to { transform: scaleX(0); } }
+
+/* ============ GRADE 13x13 ============ */
+/* sem linha nenhuma entre as mãos: a cor separa. Largura múltipla de 13 para não sobrar fresta */
+.grade { display: grid; grid-template-columns: repeat(13, 1fr); width: 100%; width: round(down, 100%, 13px); max-width: 559px; margin-inline: auto; border-radius: 10px; touch-action: pan-y; user-select: none; }
+.cel { position: relative; aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(10.5px, 3cqw, 16px); font-weight: 650; font-stretch: var(--estreita); line-height: 1; color: #fff; }
+.cel.quieta { color: #b9c9cc; font-weight: 500; }
+.cel.foco { z-index: 3; border-radius: 5px; outline: 3px solid var(--texto); outline-offset: -1px; box-shadow: 0 0 0 5px var(--noite); scale: 1.25; }
+.cel.clara { color: var(--sobre-sol); }
+.icone { position: relative; flex: none; display: block; line-height: 0; } .icone em { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 5px; background: var(--noite); font-size: .8rem; font-weight: 700; font-style: normal; line-height: 1.35; font-stretch: 85%; color: var(--texto); }
+.mini { display: grid; grid-template-columns: repeat(13, 1fr); width: 64px; height: 64px; border-radius: 9px; overflow: hidden; flex: none; }
+
+/* ============ SPOTS ============ */
+.lista-spots { display: grid; gap: 8px; }
+.item-spot { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border-radius: var(--raio); background: var(--painel); text-align: left; }
+.item-spot > span:not(.icone, .num) { flex: 1; display: grid; line-height: 1.3; }
+.item-spot b { font-weight: 700; }
+.item-spot .num { font-size: 1.35rem; font-weight: 700; }
+.item-spot[aria-current=true] { background: var(--painel-2); }
+.lente { display: flex; padding: 4px; gap: 2px; border-radius: 15px; background: var(--painel); }
+.lente button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 11px; color: var(--suave); font-weight: 600; }
+.lente [aria-pressed=true] { background: #2b4851; color: var(--texto); }
+.leitura { display: flex; align-items: center; gap: 14px; min-height: 58px; margin: 10px 0; line-height: 1.3; }
+.leitura b.m { min-width: 54px; font-size: 1.7rem; font-weight: 750; font-stretch: 90%; }
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: .88rem; color: var(--suave); }
+.legenda li { display: flex; align-items: center; gap: 6px; }
+.legenda i { width: 13px; height: 13px; border-radius: 4px; }
+.bloco { margin-top: 26px; }
+.bloco h2 { margin-bottom: 10px; }
+.detalhe-acoes { display: grid; gap: 8px; margin-top: 22px; }
+
+/* ============ EVOLUÇÃO ============ */
+/* chave de modo: desliza com o dedo e o céu acompanha. --p vai de 0 (estudo) a 1 (desafio) */
+.modos { position: relative; justify-self: center; display: grid; grid-template-columns: 1fr 1fr; width: 236px; height: 40px; margin-top: -2px; border-radius: 99px; background: #0a171ccc; touch-action: pan-y; }
+.modos i { position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px); border-radius: 99px; background: color-mix(in oklab, #2f6fa3 calc(var(--p) * 100%), #2c7565); transform: translateX(calc(var(--p) * 100%)); }
+.modos button { position: relative; font-size: .95rem; font-weight: 600; color: var(--suave); } .modos [aria-pressed=true] { color: var(--texto); }
+.modos button::before { content: ''; position: absolute; inset: -5px 0; }
+/* o alto da Evolução é o mesmo gesto do início: paisagem, nome do spot e páginas que deslizam. --pos = página atual, com fração */
+.paginas .colunas > :first-child > .bloco:first-child { margin-top: 10px; }
+.vale { position: relative; z-index: 2; flex: none; height: var(--vale); overflow: hidden; pointer-events: none; } .vale button { pointer-events: auto; }
+.evolucao-tela { --vale: 148px; }
+.vale canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vale::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--noite) 92%); }
+.vale .rotulo { position: absolute; z-index: 1; left: 20px; top: 16px; font-weight: 650; }
+.vale h1 { position: absolute; z-index: 1; left: 20px; top: 50px; white-space: nowrap; font-size: 1.75rem; font-weight: 760; font-stretch: 110%; letter-spacing: -.015em; transform-origin: 0 60%; }
+.vale .pontos { z-index: 3; bottom: 0; }
+/* as páginas passam por baixo do alto, para o dedo poder deslizar também em cima do nome */
+.paginas { flex: 1; min-height: 0; margin-top: calc(var(--vale) * -1); padding-top: var(--vale); display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.paginas::-webkit-scrollbar { display: none; }
+/* sem isto o arrasto para o lado morre dentro da página ou do mapa e não troca de spot */
+.paginas > .rolar { overscroll-behavior: auto contain; } .paginas .grade { touch-action: pan-x pan-y; }
+.paginas > .rolar { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.mira { width: 100%; max-width: 440px; display: block; margin: 0 auto; } .mira text { font-family: inherit; fill: var(--suave); font-size: 13.5px; } .mira .t { fill: var(--texto); font-weight: 700; font-size: 14.5px; }
+.leaks { display: grid; gap: 10px; }
+.leak { padding: 14px; border-radius: var(--raio); background: var(--painel); display: grid; gap: 10px; }
+.leak h3 { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.2; } .leak .onde { color: var(--suave); font-size: .9rem; line-height: 1.35; }
+.leak .topo-leak { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; } .leak .taxa { text-align: right; line-height: 1.1; } .leak .taxa b { font-size: 1.5rem; font-weight: 750; }
+.leak .secundario { min-height: 46px; }
+.rampa { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 12px; font-size: .88rem; color: var(--suave); } .rampa li { display: grid; gap: 4px; } .rampa i { height: 9px; border-radius: 5px; background: linear-gradient(90deg, #234047, var(--c)); }
+.sub { color: var(--suave); font-size: .92rem; margin: -6px 0 12px; }
+/* exercício: pintar a linha */
+.pintar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .pintar button { height: 60px; border-radius: 12px; background: var(--painel-2); font-weight: 700; font-stretch: 85%; color: #fff; display: grid; place-content: center; justify-items: center; line-height: 1.15; } .errada { box-shadow: 0 0 0 3px var(--erro); } .pintar small { color: #fff; font-size: .8rem; }
+.legenda-erro { display: flex; align-items: center; gap: 16px; margin-top: 28px; padding: 0 0 6px 3px; line-height: 1.35; } .legenda-erro .errada { flex: none; display: grid; place-content: center; justify-items: center; width: 56px; height: 60px; border-radius: 12px; font-weight: 700; font-stretch: 85%; line-height: 1.15; color: var(--suave); } .legenda-erro .errada small { color: var(--texto); font-size: .88rem; font-weight: 700; }
+
+/* balança tight/loose */
+.balanca { display: grid; gap: 14px; }
+.eixo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4px; row-gap: 4px; }
+.eixo > span { line-height: 1.25; } .eixo > span:nth-child(2) { text-align: right; }
+.eixo .t { height: 12px; background: var(--painel-2); overflow: hidden; display: flex; }
+.eixo .t.e { justify-content: flex-end; border-radius: 9px 0 0 9px; } .eixo .t.d { border-radius: 0 9px 9px 0; }
+.eixo .t i { min-width: 2px; }
+.evolucao { display: flex; align-items: flex-end; gap: 6px; height: 92px; }
+.evolucao li { flex: 1; max-width: 46px; display: grid; align-content: end; justify-items: center; height: 100%; font-size: .82rem; color: var(--suave); }
+.evolucao i { width: 100%; border-radius: 5px; background: var(--suave); }
+.evolucao li:last-child i { background: var(--sol); } .evolucao li:last-child { color: var(--texto); }
+
+/* ============ RELATÓRIO ============ */
+.manchete { font-size: 2rem; font-weight: 760; font-stretch: 110%; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; }
+.rever { display: grid; gap: 8px; }
+.rever li { padding: 12px 14px 14px; border-radius: var(--raio); background: var(--painel); display: grid; gap: 8px; }
+.rever p { display: flex; align-items: baseline; gap: 10px; } .rever p b { font-size: 1.3rem; } .rever p small { flex: 1; }
+.rolar { mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
+.pe .principal, .pe .secundario { min-height: 60px; font-size: 1.02rem; padding: 6px 8px; border-radius: 16px; }
+.pe { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; padding: 10px 16px max(14px, env(safe-area-inset-bottom)); background: var(--noite); }
+
+/* ============ AJUSTES E FOLHAS ============ */
+.chave { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 8px 0; text-align: left; border-bottom: 1px solid var(--painel-2); }
+.chave > span { flex: 1; display: grid; line-height: 1.3; }
+.chave i { width: 52px; height: 32px; border-radius: 99px; background: var(--linha); position: relative; transition: background .15s; }
+.chave i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: translate .15s; }
+.chave[aria-checked=true] i { background: var(--sol); } .chave[aria-checked=true] i::after { translate: 20px 0; background: var(--sobre-sol); }
+.veu { position: absolute; inset: 0; z-index: 10; background: #050c0fb8; display: grid; align-items: end; animation: some .15s; }
+.folha { max-height: 94cqh; overflow-y: auto; padding: 20px 16px max(20px, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--painel); animation: sobe .22s ease-out; }
+.folha header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.folha h2 { font-size: 1.3rem; }
+.parada, .parada .folha { animation: none; }
+@keyframes sobe { from { translate: 0 60px; } } @keyframes some { from { opacity: 0; } }
+.opcao { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 14px; border-radius: 14px; text-align: left; }
+.opcao > span:not(.mini, .icone) { flex: 1; display: grid; line-height: 1.3; }
+.opcao[aria-checked=true] { background: var(--painel-2); box-shadow: inset 0 0 0 2px var(--sol); }
+.previa { display: flex; align-items: center; gap: 16px; margin: 4px 0 12px; }
+.previa .mini { width: 112px; height: 112px; }
+
+/* ============ TELA BAIXA (celular pequeno) ============ */
+@container app (max-height: 660px) and (max-width: 859px) {
+  .pe .principal, .pe .secundario { min-height: 54px; font-size: 1rem; padding: 6px 10px; }
+  .semana { display: none; }
+  .faixa { height: 52px; } .acao { min-height: 58px; } .comandos { gap: 6px; }
+  .slide { padding-top: 58px; } .lancar .principal { min-height: 58px; }
+}
+@container app (max-height: 580px) { .lugar { height: 38px; } .lugar small { display: none; } }
+
+/* ============ DESKTOP ============ */
+@container app (min-width: 860px) {
+  .tela:not(.treino) { flex-direction: column; }
+  .nav { order: -1; justify-content: flex-end; gap: 4px; padding: 14px 40px 0; }
+  .nav button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: .95rem; }
+  .topo { padding: 14px 40px 0; } .rolar { padding: 12px 40px 40px; }
+  .inicio .nav { position: absolute; z-index: 5; inset: 0 0 auto auto; background: none; }
+  .inicio .nav button { color: #e6ecea; } .inicio .nav button[aria-current=page] { color: var(--sol); }
+  .inicio .cena { position: absolute; inset: 0; }
+  .inicio .marca { padding: 24px 40px 0; font-size: 1.1rem; } .so-celular { display: none; } .so-largo { display: grid !important; } button.escolher.so-largo { display: block !important; }
+  .slide { padding: clamp(90px, 17cqh, 190px) 40px 0; }
+  .slide h1 { font-size: clamp(3rem, 5.4cqw, 4.8rem); max-width: 15ch; } .slide p { font-size: 1.15rem; margin-top: 14px; }
+  .slide p { max-width: 42ch; }
+  .pontos { inset: auto auto 304px 28px; }
+  .lancar { position: absolute; z-index: 3; inset: auto 40px 40px; padding: 0; gap: 12px; grid-template: 'modos . leak' auto 'cta . leak' 84px 'ajustes . semana' auto / 420px 1fr 380px; align-items: end; }
+  .lancar .modos { grid-area: modos; justify-self: start; width: 260px; height: 44px; margin-bottom: 4px; } .lancar .principal { grid-area: cta; min-height: 84px; font-size: 1.6rem; }
+  .lancar .ajustes-treino { grid-area: ajustes; } .lancar .ajuste { background: #15282ee6; } .lancar .ajuste.fixo { background: #15282e80; }
+  .lancar .maior-leak { grid-area: leak; min-height: 84px; background: #15282ee6; padding: 8px 20px; } .lancar .semana { grid-area: semana; min-height: 58px; padding: 6px 20px; border-radius: 15px; background: #15282ee6; }
+  .ajuste { padding: 6px 16px; } .ajuste:hover, .item-spot:hover, .secundario:hover { background: var(--painel-2); }
+
+  .treino { grid-template-columns: minmax(0, 1fr); padding: 0 24px; }
+  .treino > .placa, .treino > .trilha { grid-column: 1 / -1; } .placa { padding-top: 12px; } .trilha { padding: 6px 16px; height: 18px; }
+  .treino > .arena { grid-column: 1; grid-row: 3; margin-inline: -24px; } .treino > .comandos { grid-column: 1; grid-row: 4; width: min(100%, 680px); justify-self: center; padding-bottom: 28px; }
+  .acao kbd { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: #0004; font: 600 .82rem/1.5 inherit; font-family: inherit; }
+  .cel { font-size: clamp(11px, 1.25cqw, 17px); }
+
+  .evolucao-tela .nav { position: absolute; z-index: 5; inset: 0 0 auto auto; background: none; } .evolucao-tela .nav button:not([aria-current]) { color: #e6ecea; }
+  .evolucao-tela { --vale: 172px; } .vale .rotulo { left: 40px; top: 24px; } .vale h1 { left: 40px; top: 66px; font-size: 2.5rem; } .vale .pontos { inset: auto auto 4px 28px; }
+  .paginas > .rolar { padding-top: 0; padding-bottom: 20px; } .paginas .colunas > .bloco, .paginas .colunas > div > .bloco:first-child { margin-top: 10px; }
+  .pintura .rolar, .pintura .comandos { width: min(100%, 680px); margin-inline: auto; padding-inline: 16px; }
+  .colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(28px, 3.4cqw, 56px); max-width: 1360px; }
+  .spots .rolar { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 3fr); gap: clamp(20px, 2.6cqw, 36px); align-items: start; }
+  .detalhe { display: grid; grid-template-columns: minmax(0, min(100cqh - 330px, 560px)) minmax(220px, 1fr); gap: 0 clamp(20px, 2.6cqw, 36px); }
+  .lado .principal { font-size: 1.05rem; padding: 8px 12px; }
+  .detalhe .lado .bloco:first-child { margin-top: 0; }
+  .estreito { width: 100%; max-width: 760px; margin-inline: auto; }
+  .relatorio .manchete { font-size: 2.5rem; } .relatorio .conclusao { padding-top: 26px; } .relatorio .conclusao .pe { width: auto; margin: 26px 0 0; grid-template-columns: 1fr; padding: 0; background: none; }
+  .pe { grid-template-columns: 1fr 1fr; width: min(100%, 760px); margin: auto; padding-bottom: 24px; }
+  .leaks .leak { grid-template-columns: minmax(0, 1fr) auto; padding: 12px 14px; gap: 10px; } .leak .topo-leak { grid-column: 1 / -1; } .leak .secundario { width: auto; min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: .95rem; background: #2b4851; }
+  .veu { align-items: center; justify-items: center; } .folha { width: min(520px, 92%); border-radius: 26px; }
+}
+@container app (min-width: 860px) { .colunas .mapa .grade { max-width: max(312px, 100cqh - 310px); max-width: round(down, max(312px, 100cqh - 310px), 13px); } }
+@container app (min-width: 1200px) { .colunas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .colunas .mira { max-width: clamp(280px, 100cqh - 480px, 440px); } .colunas .bloco { margin-top: 18px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } .seguir .conta { display: none; } }
+</style>
+</head>
+<body>
+<div id="moldura">
+  <div id="revisao"><span>Protótipo com ranges e histórico de exemplo</span><button data-vista="celular">Celular</button><button data-vista="desktop">Desktop</button></div>
+  <div id="palco"><main id="app"></main></div>
+</div>
+<script>
+{
+/* ================= DOMÍNIO (versão resumida do que já existe em src/domain) ================= */
+const R = 'AKQJT98765432'.split('');
+const nome = (l, c) => l === c ? R[l] + R[c] : l < c ? R[l] + R[c] + 's' : R[c] + R[l] + 'o';
+const MAOS = R.flatMap((_, l) => R.map((_, c) => nome(l, c)));
+const cel = m => { const a = R.indexOf(m[0]), b = R.indexOf(m[1]); return m[2] === 'o' ? [b, a] : [a, b]; };
+const combos = m => m.length === 2 ? 6 : m[2] === 's' ? 4 : 12;
+function lerRange(txt) {
+  const r = {};
+  for (const item of txt.split(',').map(t => t.trim())) {
+    const [p, f = 1] = item.split(':'), [x, y] = p.replace('+', '').split('-');
+    const a = R.indexOf(x[0]), b = R.indexOf(x[1]), par = a === b;
+    let de = b, ate = b;
+    if (p.endsWith('+')) de = par ? 0 : a + 1;
+    if (y) { const z = R.indexOf(y[1]); de = Math.min(b, z); ate = Math.max(b, z); }
+    for (let k = de; k <= ate; k++) r[par ? R[k] + R[k] : R[a] + R[k] + x[2]] = +f;
+  }
+  return r;
+}
+const ORDEM = ['raise', 'call', 'fold'];
+function montar(s) {
+  const lidos = Object.fromEntries(Object.entries(s.range).map(([a, t]) => [a, lerRange(t)]));
+  s.f = {};
+  for (const m of MAOS) {
+    const f = { raise: lidos.raise?.[m] || 0, call: lidos.call?.[m] || 0 };
+    f.fold = Math.max(0, 1 - f.raise - f.call);
+    s.f[m] = f;
+  }
+  const perfil = m => { const f = s.f[m]; return dominante(f) + (ORDEM.filter(a => f[a] > 0).length > 1); };
+  s.nivel = {};
+  let onda = MAOS.filter(m => vizinhas(m).some(v => perfil(v) !== perfil(m)));
+  for (let n = 1; onda.length; n++) { onda.forEach(m => s.nivel[m] = n); onda = [...new Set(onda.flatMap(vizinhas))].filter(m => !s.nivel[m]); }
+  s.largura = MAOS.reduce((t, m) => t + combos(m) * (1 - s.f[m].fold), 0) / 1326;
+  return s;
+}
+const dominante = f => ORDEM.reduce((x, a) => f[a] > f[x] ? a : x);
+function vizinhas(m) {
+  const [l, c] = cel(m), t = Math.sign(c - l);
+  const v = t === 0 ? [[l-1,c-1],[l+1,c+1]] : t > 0 ? [[l,c-1],[l,c+1],[l-1,c-1],[l+1,c+1]] : [[l-1,c],[l+1,c],[l-1,c-1],[l+1,c+1]];
+  return v.filter(([a, b]) => a >= 0 && b >= 0 && a < 13 && b < 13 && Math.sign(b - a) === t).map(([a, b]) => nome(a, b));
+}
+const SPOTS = [
+  { id: 'bb', nome: 'BB vs open do UTG', heroi: 'BB', antes: 'UTG abriu 2.5bb', raise: { pos: 'UTG', bb: 2.5 }, acoes: [['fold','Fold'],['call','Call'],['raise','3bet 11bb']],
+    range: { raise: 'QQ+, AKs, AKo, A5s, A4s, KQs:0.3', call: 'JJ-22, AQs-A6s, A3s-A2s, KJs-K9s, KQs:0.7, QJs-Q9s, JTs-J9s, T9s-T8s, 98s, 87s, 76s, 65s, 54s, AQo-ATo, KQo-KJo, QJo' } },
+  { id: 'btn', nome: 'Open do BTN', heroi: 'BTN', antes: 'Todos foldaram até você', acoes: [['fold','Fold'],['raise','Open 2.5bb']],
+    range: { raise: '22+, A2s+, K2s+, Q5s+, J7s+, T7s+, 97s+, 86s+, 75s+, 65s, 54s, A4o+, K9o+, Q9o+, J9o+, T9o, A3o-A2o:0.5' } },
+  { id: 'sb', nome: 'Open do SB', heroi: 'SB', antes: 'Todos foldaram até você', acoes: [['fold','Fold'],['raise','Open 3bb']],
+    range: { raise: '22+, A2s+, K5s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, A5o+, K9o+, QTo+, JTo, K4s-K2s:0.5' } },
+].map(montar);
+const spot = id => SPOTS.find(s => s.id === id);
+const rotulo = (s, a) => s.acoes.find(x => x[0] === a)[1];
+
+function sorteador(a) { return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const um = (l, r = Math.random) => l[Math.floor(r() * l.length)];
+/** nível 0 = baralho todo; 1 a 3 = até essa distância da troca */
+const faixa = (s, n) => n ? MAOS.filter(m => s.nivel[m] <= n) : MAOS;
+const pesada = r => { let k = r() * 1326; return MAOS.find(m => (k -= combos(m)) < 0); };
+const cartasDe = (m, r) => { const a = um('shdc', r); let b = m[2] === 's' ? a : um('shdc'.replace(a, ''), r); return [[m[0], a], [m[1], b]]; };
+function decidir(s, mao, acao, ms, em = Date.now()) {
+  const f = s.f[mao], esperada = dominante(f), nota = f[acao] <= 0 ? 'erro' : f[acao] >= f[esperada] ? 'melhor' : 'aceita';
+  return { spot: s.id, mao, acao, esperada, nota, grave: nota === 'erro' && s.nivel[mao] !== 1, lento: nota !== 'erro' && ms > 5000, ms, em };
+}
+/** Famílias de mão: é assim que um leak aparece. Cada mão está em uma só. */
+function familia(m) {
+  const a = R.indexOf(m[0]), b = R.indexOf(m[1]), t = m[2] === 's' ? 'suited' : 'offsuit';
+  if (a === b) return a <= 3 ? 'pares altos' : a <= 7 ? 'pares médios' : 'pares baixos';
+  if (a === 0) return 'Ax ' + t; if (b <= 4) return 'broadways ' + t; if (a === 1) return 'Kx ' + t;
+  if (t === 'suited' && b - a <= 2) return 'conectores suited'; return a <= 3 ? 'Qx e Jx ' + t : t === 'suited' ? 'suited baixas' : 'offsuit baixas';
+}
+const lado = d => d.nota !== 'erro' ? null : d.acao === 'fold' ? 'tight' : d.esperada === 'fold' ? 'loose' : d.acao === 'call' ? 'passive' : 'aggressive';
+/** Abaixo disto o app mostra "x de y", mas não dá veredito. */
+const AMOSTRA = 8;
+function tendencia(ds) {
+  const t = (base, dir) => { const b = ds.filter(base); return { n: b.length, e: b.filter(d => lado(d) === dir).length, get p() { return this.n ? this.e / this.n : 0; } }; };
+  const r = { tight: t(d => d.esperada !== 'fold', 'tight'), loose: t(d => d.esperada === 'fold', 'loose'), passive: t(d => d.esperada === 'raise', 'passive'), aggressive: t(d => d.esperada === 'call', 'aggressive') };
+  const pouco = r.tight.n < AMOSTRA || r.loose.n < AMOSTRA;
+  r.veredito = pouco ? null : Math.abs(r.tight.p - r.loose.p) < .03 ? 'equilibrado' : r.tight.p > r.loose.p ? 'tight' : 'loose';
+  return r;
+}
+const acertos = ds => ds.length ? ds.filter(d => d.nota !== 'erro').length / ds.length : 0;
+function porMao(ds) { const h = {}; for (const d of ds) { const x = h[d.mao] ??= { n: 0, e: 0, l: 0, seguidos: 0, dir: {} }; x.n++; x.seguidos = d.nota === 'erro' ? 0 : x.seguidos + 1; if (d.lento) x.l++; const k = lado(d); if (k) { x.e++; x.dir[k] = (x.dir[k] || 0) + 1; } } return h; }
+/** Entra com um erro; sai com 2 acertos seguidos. */
+function paraRever(ds) {
+  return SPOTS.flatMap(s => Object.entries(porMao(ds.filter(d => d.spot === s.id))).filter(([, h]) => h.e && h.seguidos < 2).map(([mao, h]) => ({ spot: s.id, mao, e: h.e })))
+    .sort((a, b) => b.e - a.e).slice(0, 12);
+}
+
+/** Do que cada direção é feita: a mão em que aquele erro é possível. */
+const POSSIVEL = { tight: d => d !== 'fold', loose: d => d === 'fold', passive: d => d === 'raise', aggressive: d => d === 'call' };
+/** Leak = família + direção com 3 erros ou mais e taxa de 20% ou mais. Ordem: erros esperados a cada 100 mãos no spot. */
+const leaks = ds => todosLeaks(ds).filter(l => !l.fechado), corrigidos = ds => todosLeaks(ds).filter(l => l.fechado);
+function todosLeaks(ds) {
+  const g = {};
+  for (const d of ds) for (const dir of Object.keys(POSSIVEL)) if (POSSIVEL[dir](d.esperada)) (g[[d.spot, familia(d.mao), dir]] ??= []).push(d);
+  return Object.entries(g).map(([k, l]) => {
+    const [sp, fam, dir] = k.split(','), s = spot(sp), er = l.filter(d => lado(d) === dir), cont = {};
+    er.forEach(d => cont[d.mao] = (cont[d.mao] || 0) + 1);
+    const pool = faixa(s, 2).filter(m => familia(m) === fam && POSSIVEL[dir](dominante(s.f[m]))), meio = [...new Set(l.map(d => d.sessao))], corte = new Set(meio.slice(0, Math.ceil(meio.length / 2)));
+    const p = x => x.length ? x.filter(d => lado(d) === dir).length / x.length : 0, a = l.filter(d => corte.has(d.sessao)), b = l.filter(d => !corte.has(d.sessao));
+    return { spot: sp, fam, dir, e: er.length, n: l.length, p: er.length / l.length, pool, pior: Object.entries(cont).sort((x, y) => y[1] - x[1])[0]?.[0], antes: a.length > 3 && b.length > 3 ? p(a) : null, agora: p(b), fechado: b.length >= 5 && p(b) < .1, peso: er.length / l.length * pool.reduce((t, m) => t + combos(m), 0) / 13.26 };
+  }).filter(x => x.e >= 3 && (x.p >= .2 || x.fechado)).sort((a, b) => b.peso - a.peso);
+}
+const dizLeak = l => ({ tight: `Você folda ${l.fam} demais`, loose: `Você joga ${l.fam} demais`, passive: `Você só paga com ${l.fam}`, aggressive: `Você aumenta ${l.fam} demais` })[l.dir];
+/** Mapa de calor: cada mão soma os próprios erros e metade dos erros das vizinhas de família. */
+function calor(ds) {
+  const h = porMao(ds), c = {};
+  for (const m of MAOS) {
+    let n = 0; const e = {};
+    for (const [v, w] of [[m, 1], ...vizinhas(m).map(v => [v, .5])]) if (h[v]) { n += h[v].n * w; for (const k in h[v].dir) e[k] = (e[k] || 0) + h[v].dir[k] * w; }
+    const [dir, q] = Object.entries(e).sort((a, b) => b[1] - a[1])[0] || []; c[m] = { dir, forca: q ? q / (n + 1.5) : 0 };
+  }
+  return c;
+}
+/** Desafio: metade mãos de fold, metade mãos de jogo, sempre na borda. */
+function maoDeDesafio(s, k, r, usadas) {
+  const alvo = s.acoes.length > 2 ? ['fold', 'call', 'fold', 'raise', 'fold', 'call'][k % 6] : ['fold', 'raise'][k % 2];
+  const l = faixa(s, 2).filter(m => dominante(s.f[m]) === alvo), livres = l.filter(m => !usadas.has(s.id + m));
+  const m = um(livres.length ? livres : l, r); usadas.add(s.id + m); return m;
+}
+
+/* histórico de exemplo: determinístico, calculado com as mesmas regras do app */
+const DIA = 864e5;
+let historico = [];
+{
+  const r = sorteador(29);
+  const vicio = (s, m, certa, dias) => {
+    const f = familia(m), t = .55 + dias / 45;
+    if (s.id === 'bb' && certa === 'call' && /^(Ax|broadways) offsuit/.test(f)) return ['fold', .62 * t];
+    if (s.id === 'bb' && certa === 'call' && /(Kx|Qx|conectores|broadways).*suited/.test(f)) return ['fold', .34 * t];
+    if (s.id === 'bb' && certa === 'raise' && f === 'Ax suited') return ['call', .55 * t];
+    if (s.id === 'btn' && certa === 'fold' && /^(Qx|Kx).*offsuit/.test(f)) return ['raise', .5 * t];
+    if (s.id === 'sb' && certa === 'raise' && /suited/.test(f)) return ['fold', .3 * t];
+    return [null, .05];
+  };
+  for (const [id, dias, n, desafio] of [['bb',27,30,1],['btn',22,30,1],['bb',20,30,1],['sb',16,30,1],['bb',15,25],['bb',13,30,1],['btn',11,30,1],['bb',9,25],['bb',6,30,1],['sb',5,30,1],['btn',4,30,1],['bb',3,25],['bb',2,30,1]]) {
+    const s = spot(id), quando = Date.now() - dias * DIA, usadas = new Set();
+    for (let k = 0; k < n; k++) {
+      const mao = desafio ? maoDeDesafio(s, k, r, usadas) : um(faixa(s, 2), r), f = s.f[mao], certa = dominante(f), [para, chance] = vicio(s, mao, certa, dias);
+      const erradas = s.acoes.map(a => a[0]).filter(a => !f[a]), acao = r() < chance && erradas.length ? (para && !f[para] ? para : um(erradas, r)) : certa;
+      historico.push({ ...decidir(s, mao, acao, 1400 + r() * 3900, quando + k * 4000), sessao: id + dias, desafio: !!desafio });
+    }
+  }
+}
+const recentes = (ds, dias) => dias ? ds.filter(d => d.em > Date.now() - dias * DIA) : ds;
+/** Só o desafio conta na evolução. */
+const doSpot = (id, dias = 30) => recentes(historico, dias).filter(d => d.desafio && (id === 'todos' || d.spot === id));
+
+/* ================= ESTADO ================= */
+const E = { modo: 'estudo', ceu: 0, ev: 'todos', tela: 'inicio', slide: 1, nivel: 2, total: 25, prova: false, avancar: true, gestos: true, vibrar: true, range: false, aberto: 'bb', lente: 'range', dias: 30, foco: null, folha: null, sessao: null, relato: null, marcados: SPOTS.map(s => s.id) };
+const $ = (q, el = document) => el.querySelector(q);
+const app = $('#app');
+const pct = x => Math.round(x * 100) + '%';
+const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+const largo = () => app.clientWidth >= 860;
+const I = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  treinar: I('<path d="M8 5.5v13l10.5-6.5z"/>'), spots: I('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>'),
+  ajustes: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'),
+  fechar: I('<path d="M6 6l12 12M18 6L6 18"/>'), voltar: I('<path d="M14.5 5.5L8 12l6.500 6.500"/>'), rever: I('<path d="M5 12a7 7 0 1 0 2.300-5.200M5 4.500v4h4"/>'), evolucao: I('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1.8v4M12 18.2v4M1.800 12h4M18.200 12h4"/>'), cheio: '<svg class="i cheio" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/><path d="M4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16" stroke="var(--noite)" stroke-width="1.500"/></svg>',
+  lista: I('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+};
+
+/* seleção do início: um spot por slide, "todos", e uma seleção livre quando marcada na folha */
+const slides = () => {
+  const l = [{ id: 'todos', nome: 'Todos os spots', spots: SPOTS }, ...SPOTS.map(s => ({ id: s.id, nome: s.nome, spots: [s] }))];
+  if (E.marcados.length > 1 && E.marcados.length < SPOTS.length) l.push({ id: 'meus', nome: `${E.marcados.length} spots escolhidos`, spots: SPOTS.filter(s => E.marcados.includes(s.id)) });
+  return l;
+};
+const escolha = () => slides()[E.slide] || slides()[0];
+const DIF = [['Fácil', 'Qualquer mão do baralho, como na mesa'], ['Só a troca', 'As mãos coladas na mudança de ação'], ['Borda', 'Até 2 passos da mudança'], ['Borda larga', 'Até 3 passos da mudança']];
+
+/* ================= PEÇAS ================= */
+const mistura = f => { let p = 0; const partes = ORDEM.filter(a => f[a] > 0).map(a => `var(--${a}) ${p * 100}% ${(p += f[a]) * 100}%`); return partes.length > 1 ? `linear-gradient(90deg, ${partes})` : `var(--${dominante(f)})`; };
+const freq = (s, m) => ORDEM.filter(a => s.f[m][a] > 0).sort((a, b) => s.f[m][b] - s.f[m][a]).map(a => `${rotulo(s, a).replace(/ [\d.]+bb/, '')} ${pct(s.f[m][a])}`).join(', ');
+/** pinta(m) devolve {fundo, quieta, clara}. */
+function grade(pinta, foco, rot) {
+  return `<div class="grade" role="group" aria-label="${rot}" data-grade>` + MAOS.map(m => {
+    const p = pinta(m);
+    return `<button tabindex="${m === (foco || 'AA') ? 0 : -1}" data-m="${m}" class="cel${p.quieta ? ' quieta' : ''}${p.clara ? ' clara' : ''}${m === foco ? ' foco' : ''}" style="background:${p.fundo}">${m}</button>`;
+  }).join('') + '</div>';
+}
+const pintaRange = s => m => ({ fundo: mistura(s.f[m]), quieta: s.f[m].fold === 1 });
+const NIVEL = ['#ffc49b', '#b8826b', '#6b5a58'];
+const pintaBorda = s => m => { const n = s.nivel[m]; return { fundo: n <= 3 ? NIVEL[n - 1] : 'var(--painel)', quieta: !(n <= 3), clara: n <= 2 }; };
+const pintaCalor = (s, ds) => { const c = calor(ds), h = porMao(ds); return m => { const x = c[m], base = s.f[m].fold < 1 ? '#29474e' : '#162a30'; return { fundo: x.forca > .04 ? `color-mix(in oklab, var(--${x.dir}) ${Math.min(92, 14 + x.forca * 150)}%, ${base})` : base, quieta: !h[m]?.e, clara: x.forca > .34 }; }; };
+const mini = f => `<span class="mini" aria-hidden="true">${MAOS.map(m => `<i style="background:${f(m)}"></i>`).join('')}</span>`;
+const icone = s => `<span class="icone">${mini(m => mistura(s.f[m]))}<em>${s.heroi}</em></span>`;
+const RAMPA = [['tight', 'tight (folda)'], ['loose', 'loose (joga)'], ['passive', 'passive (paga)'], ['aggressive', 'aggressive (aumenta)']];
+const mapa = (s, ds, foco) => grade(pintaCalor(s, ds), foco, 'Mapa de erros de ' + s.nome) + `<ul class="rampa">${RAMPA.slice(0, s.acoes.length > 2 ? 4 : 2).map(([c, t]) => `<li><i style="--c:var(--${c})"></i>${t}</li>`).join('')}</ul>`;
+/** Mira: o centro é o range. Posição = para onde você erra; tamanho da mancha = quanto você erra. */
+const ponto = ds => { const t = tendencia(ds); return { x: t.loose.p - t.tight.p, y: t.aggressive.p - t.passive.p, erro: 1 - acertos(ds) }; };
+function mira(pontos, trilha = [], reta = false) {
+  const C = 170, K = 300, px = v => C + Math.max(-.36, Math.min(.36, v)) * K, cy = reta ? 62 : C, py = v => cy - Math.max(-.36, Math.min(.36, v)) * K, H = reta ? 124 : 340;
+  const alvo = reta ? `<line x1="34" x2="306" y1="62" y2="62" stroke="var(--linha)" stroke-width="2"/><rect x="140" y="44" width="60" height="36" rx="18" fill="#1b4a41"/>${[-.3, -.2, .2, .3].map(v => `<line x1="${px(v)}" x2="${px(v)}" y1="55" y2="69" stroke="var(--linha)" stroke-width="2"/>`).join('')}`
+    : `${[.4, .3, .2].map((q, i) => `<circle cx="${C}" cy="${C}" r="${q * K}" fill="${['#13262c', '#18303700', '#1d383f'][i]}" stroke="var(--linha)" stroke-width="1"/>`).join('')}<circle cx="${C}" cy="${C}" r="30" fill="#1b4a41"/><path d="M${C} 50V290M50 ${C}H290" stroke="var(--linha)"/>`;
+  const rot = reta ? `<text x="6" y="22" class="t">Tight</text><text x="334" y="22" text-anchor="end" class="t">Loose</text><text x="6" y="112">folda demais</text><text x="334" y="112" text-anchor="end">joga demais</text><text x="170" y="112" text-anchor="middle">range</text>`
+    : `<text x="170" y="16" text-anchor="middle"><tspan class="t">Aggressive</tspan> aumenta demais</text><text x="170" y="333" text-anchor="middle"><tspan class="t">Passive</tspan> só paga</text><text x="2" y="40" class="t">Tight</text><text x="2" y="57">folda demais</text><text x="338" y="40" text-anchor="end" class="t">Loose</text><text x="338" y="57" text-anchor="end">joga demais</text>`;
+  const cam = trilha.length > 1 ? `<polyline points="${trilha.map(p => px(p.x) + ',' + (reta ? cy : py(p.y))).join(' ')}" fill="none" stroke="var(--texto)" stroke-width="1.500" stroke-dasharray="3 4"/>` : '';
+  const velho = pontos.find(p => p.velho);
+  /* com antes e agora, os nomes vão para lados opostos e nunca se cruzam */
+  const rotulo = (p, x, y, R0) => {
+    if (!p.nome) return '';
+    if (!velho) return `<text class="t" x="${x}" y="${y - R0 - 5}" text-anchor="middle">${p.nome}</text>`;
+    const novo = pontos.find(q => !q.velho), dir = (novo.x >= velho.x) !== !!p.velho;
+    return `<text class="t" x="${x + (dir ? 1 : -1) * (R0 + 6)}" y="${y + 5}" text-anchor="${dir ? 'start' : 'end'}">${p.nome}</text>`;
+  };
+  return `<svg class="mira" viewBox="0 0 340 ${H}" role="img" aria-label="${pontos.map(p => `${p.nome}: ${Math.abs(Math.round(p.x * 100))} pontos para ${p.x < 0 ? 'tight' : 'loose'}`).join('; ')}">${alvo}${rot}${cam}${pontos.map(p => { const x = px(p.x), y = reta ? cy : py(p.y), R0 = 8 + p.erro * 150; return `<circle cx="${x}" cy="${y}" r="${R0}" fill="var(--sol)" opacity="${p.velho ? .1 : .3}"/><circle cx="${x}" cy="${y}" r="5" fill="${p.velho ? 'none' : 'var(--texto)'}" stroke="var(--texto)" stroke-width="2"/>${rotulo(p, x, y, R0)}`; }).join('')}</svg>`;
+}
+const cartaoLeak = (l, i, de) => { const s = spot(l.spot); return `<li class="leak"><div class="topo-leak"><div><h3>${dizLeak(l)}</h3><p class="onde">${s.nome}. Cerca de ${l.peso.toFixed(1).replace('.', ',')} erros a cada 100 mãos.${l.antes !== null && Math.abs(l.antes - l.agora) > .04 ? ` ${l.agora < l.antes ? 'Melhorando' : 'Piorando'}: era ${pct(l.antes)}, agora ${pct(l.agora)}.` : l.n < 8 ? ' Ainda são poucas mãos.' : ''}</p></div><p class="taxa"><b>${pct(l.p)}</b><br><small>${l.e} de ${l.n}</small></p></div>${linhaDoLeak(s, l)}<button class="secundario" data-leak="${i}" data-de="${de}">Estudar</button></li>`; };
+/** a linha da mão na notação: mesma carta alta, kickers vizinhos (ou pares vizinhos) */
+const fita = (s, mao, l) => `<div class="vizinhas" role="img" aria-label="${mao}: ${freq(s, mao)}">${l.map(m => `<span class="${m === mao ? 'eu' : ''}" style="background:${mistura(s.f[m])}">${m}</span>`).join('')}</div>`;
+/** conectores e broadways não são vizinhos de kicker: mostra a própria família */
+function linhaDoLeak(s, l) {
+  if (!/conectores|broadways/.test(l.fam)) return linhaDaMao(s, l.pior);
+  const vao = m => R.indexOf(m[1]) - R.indexOf(m[0]), f = MAOS.filter(m => familia(m) === l.fam && (!/conectores/.test(l.fam) || vao(m) === vao(l.pior)));
+  const i = Math.max(0, Math.min(f.indexOf(l.pior) - 3, f.length - 7));
+  return fita(s, l.pior, f.slice(i, i + 7));
+}
+function linhaDaMao(s, mao) {
+  const par = mao.length === 2, a = R.indexOf(mao[0]), k = R.indexOf(mao[1]);
+  const todas = par ? R.map(r => r + r) : R.slice(a + 1).map(r => mao[0] + r + mao[2]);
+  const i = par ? a : k - a - 1, ini = Math.max(0, Math.min(i - 3, todas.length - 7));
+  return fita(s, mao, todas.slice(ini, ini + 7));
+}
+function balanca(t, tres) {
+  const eixo = (a, b, ta, tb) => `<div class="eixo"><span><b>${ta}</b> ${pct(t[a].p)}<br><small>${t[a].e} de ${t[a].n}</small></span><span><b>${tb}</b> ${pct(t[b].p)}<br><small>${t[b].e} de ${t[b].n}</small></span>
+    <div class="t e"><i style="width:${Math.min(100, t[a].p * 200)}%;background:var(--${a})"></i></div><div class="t d"><i style="width:${Math.min(100, t[b].p * 200)}%;background:var(--${b})"></i></div></div>`;
+  return `<div class="balanca">${eixo('tight', 'loose', 'Tight', 'Loose')}${tres ? eixo('passive', 'aggressive', 'Passive', 'Aggressive') : ''}</div>`;
+}
+const leitura = ds => {
+  if (ds.length < AMOSTRA * 2) return 'Ainda são poucas mãos para dizer para que lado você erra.';
+  const p = ponto(ds), l = [[-p.x, 'Você folda mais do que o range pede.'], [p.x, 'Você joga mãos que o range folda.'], [-p.y, 'Você paga onde o range aumenta.'], [p.y, 'Você aumenta onde o range só paga.']].sort((a, b) => b[0] - a[0])[0];
+  return l[0] >= .06 ? l[1] : p.erro > .15 ? 'Você erra para os dois lados.' : 'Você está perto do range.';
+};
+const fraseLado = t => ({ tight: 'Você folda mais do que o range pede.', loose: 'Você joga mãos que o range folda.', equilibrado: 'Tight e loose equilibrados.' })[t.veredito] || `Poucas mãos para dizer se você está tight ou loose.`;
+const cartas = cs => cs.map(([r, n]) => `<div class="carta ${n}"><b>${r}</b><span>${{ s: '♠', h: '♥', d: '♦', c: '♣' }[n]}&#xFE0E;</span></div>`).join('');
+const nav = () => `<nav class="nav" aria-label="Principal">${[['inicio', 'Treinar', 'treinar'], ['evolucao', 'Evolução', 'evolucao'], ['spots', 'Spots', 'spots'], ['ajustes', 'Ajustes', 'ajustes']].map(([t, n, i]) => `<button data-ir="${t}"${E.tela === t || (t === 'spots' && E.tela === 'spot') ? ' aria-current="page"' : ''}>${ICO[i]}${n}</button>`).join('')}</nav>`;
+
+/* ================= TELAS ================= */
+const TELAS = {
+  inicio() {
+    const av = E.modo === 'desafio', lk = leaks(doSpot('todos'))[0], semana = [...Array(7)].map((_, k) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + k); const n = historico.filter(x => x.em >= +d && x.em < +d + DIA).length; return { n, l: 'DSTQQSS'[d.getDay()] }; });
+    const aberta = E.sessao, n = semana.reduce((t, d) => t + d.n, 0);
+    return `<section class="tela inicio">
+      <div class="cena"><canvas aria-hidden="true"></canvas>
+        <div class="marca"><span>${saudacao()}</span><button class="escolher so-celular" data-folha="spots">Escolher spots</button></div>
+        <div class="carrossel" tabindex="0" aria-label="Spots, arraste para o lado">${slides().map(s => `<div class="slide"><h1>${s.nome}</h1><p>${resumo(s)}</p></div>`).join('')}</div>
+        <div class="pontos"><button class="redondo so-largo" data-passo="-1" aria-label="Spot anterior">${ICO.voltar}</button>${slides().map((s, i) => `<button data-slide="${i}" aria-label="${s.nome}" aria-current="${i === E.slide}"><i></i></button>`).join('')}<button class="redondo so-largo" data-passo="1" aria-label="Próximo spot" style="rotate:180deg">${ICO.voltar}</button><button class="escolher so-largo" data-folha="spots">Escolher spots</button></div>
+      </div>
+      <div class="lancar">
+        ${aberta ? '' : `<div class="modos" role="group" aria-label="Modo" style="--p:${E.ceu}"><i></i>${[['estudo', 'Estudo'], ['desafio', 'Desafio']].map(([k, n]) => `<button data-modo="${k}" aria-pressed="${E.modo === k}">${n}</button>`).join('')}</div>`}<button class="principal" ${aberta ? 'data-ir="treino"' : 'data-do="treinar"'}>${ICO.treinar}${aberta ? 'Continuar' : 'Iniciar'}</button>
+        ${lk ? `<button class="secundario maior-leak" data-leak="0" data-geral="1"><span style="display:grid;line-height:1.25;text-align:left;flex:1"><small>Seu maior leak</small>${dizLeak(lk)}</span>${I('<path d="M9.500 5.500L16 12l-6.500 6.500"/>')}</button>` : ''}
+        <div class="ajustes-treino">${av ? '<p class="ajuste fixo"><small>Dificuldade</small><b>Borda, fixa</b></p><p class="ajuste fixo"><small>Mãos</small><b>30, fixas</b></p>'
+          : `<button class="ajuste" data-folha="nivel"><small>Dificuldade</small><b>${DIF[E.nivel][0]}</b></button><button class="ajuste" data-folha="total"><small>Mãos</small><b>${E.total || 'Livre'}</b></button>`}</div>
+        <div class="semana"><small>${n} mãos em ${pl(semana.filter(d => d.n).length, 'dia', 'dias')} nesta semana</small><ol aria-hidden="true">${semana.map(d => `<li><i style="--h:${Math.min(100, d.n * 3)}%"></i>${d.l}</li>`).join('')}</ol></div>
+      </div>${nav()}</section>`;
+  },
+
+  treino() {
+    const S = E.sessao; if (!S) return go('inicio');
+    const olhando = S.vendo ?? null, j = olhando === null ? S.atual : S.jogadas[olhando], d = olhando === null ? (S.respondida ? S.ds.at(-1) : null) : S.ds[olhando];
+    const s = spot(j.spot), aberto = E.range && !S.prova, wide = largo();
+    const nota = d && { melhor: ['✓✓ Melhor ação', 'melhor-t'], aceita: ['✓ Ação aceita', 'aceita-t'], erro: [d.grave ? '✗ Erro grosseiro' : '✗ Erro marginal', 'erro-t'] }[d.nota];
+    const texto = nota ? `<span class="${nota[1]}">${nota[0]}</span>${d.lento ? `<small>${(d.ms / 1000).toFixed(1).replace('.', ',')} s, lento</small>` : ''}` : '';
+    const feitas = S.ds.length + (S.respondida ? 0 : 1);
+    const conta = S.fila ? `${pl(S.fila.length + (S.respondida ? 0 : 1), 'mão', 'mãos')} para terminar` : `Mão ${olhando !== null ? olhando + 1 : feitas}${S.total ? ` de ${S.total}` : ''}`;
+    const casas = S.fila ? S.ds.length + S.fila.length + (S.respondida ? 0 : 1) : S.total || Math.max(20, feitas);
+    return `<section class="tela treino${S.prova ? ' desafio' : ''}">
+      <header class="placa"><button class="redondo" data-do="encerrar" aria-label="Encerrar e ver o relatório">${ICO.fechar}</button>
+        <div class="onde"><b>${s.nome}</b><small>${olhando !== null ? 'Revendo a mão ' + (olhando + 1) : `${S.prova ? 'Desafio' : S.fila ? 'Revisão' : 'Estudo'}, ${conta.toLowerCase()}`}</small></div>
+        </header>
+      <div class="trilha" aria-hidden="true">${[...Array(Math.min(casas, 60))].map((_, i) => `<i class="${S.ds[i] ? (S.prova ? 'feita' : S.ds[i].nota) : ''}${i === (olhando ?? (S.respondida ? -1 : S.ds.length)) ? ' agora' : ''}"></i>`).join('')}</div>
+      <div class="arena${S.prova ? '' : ' tem-aba'}${aberto ? ' aberta' : ''}">${mesa(s, j, texto, d, S.nova)}${S.prova ? '' : `<div class="gaveta"><button class="aba" data-do="range" aria-expanded="${aberto}" aria-label="Range"><span class="abre" style="line-height:0">${ICO.spots}</span><span class="fecha" style="line-height:0">${ICO.voltar}</span><b>Range</b></button><div class="folha-range"${aberto ? '' : ' inert'}>${grade(pintaRange(s), d ? j.mao : null, 'Range de ' + s.nome)}</div></div>`}</div>
+      <div class="comandos">
+        ${S.prova ? '' : `<div class="faixa">${d ? linhaDaMao(s, j.mao) : aberto ? `<span>Sua mão: <b style="color:var(--texto)">${j.mao}</b></span>` : wide ? 'Clique, use o teclado ou arraste as cartas' : E.gestos ? `Arraste as cartas: ← fold${s.acoes.length > 2 ? ', → call' : ''}, ↑ ${s.acoes.at(-1)[1].split(' ')[0].toLowerCase()}` : 'Qual é a sua ação?'}</div>`}
+        <div class="botoes">${s.acoes.map(([a, r]) => { const f = s.f[j.mao][a]; const dd = d && !S.prova; return `<button class="acao${dd ? ((d.acao === a ? ' escolhida' : '') + (f > 0 || d.acao === a ? '' : ' outra')) : ''}" style="--cor:var(--${a})" data-acao="${a}"${dd ? ' disabled' : ''}>${r}<kbd>${{ fold: '←', call: '→', raise: '↑' }[a]}</kbd>${dd ? `<span class="f">${f > 0 ? (f >= s.f[j.mao][d.esperada] ? '✓✓ ' : '✓ ') : '✗ '}${pct(f)}</span><i class="barra" style="width:${f * 100}%"></i>` : ''}</button>`; }).join('')}</div>
+        ${S.prova ? '' : `<div class="seguir">${olhando === null && S.ds.length - (S.respondida ? 1 : 0) > 0 ? `<button class="antes" data-do="voltar">${ICO.voltar}Anterior</button>` : ''}${olhando !== null ? `${olhando > 0 ? `<button class="antes" data-do="voltar">${ICO.voltar}Anterior</button>` : ''}<button class="secundario" data-do="agora">Voltar para a mão atual</button>` : S.respondida ? (S.espera ? `<button class="secundario" data-do="pausar"><i class="conta" style="animation-duration:${S.espera}ms"></i><span style="position:relative">Pausar</span></button>` : `<button class="principal" style="min-height:52px" data-do="proxima">${terminou(S) ? 'Ver relatório' : 'Próxima'}</button>`) : ''}</div>`}
+      </div></section>`;
+  },
+
+  relatorio() {
+    const { ds, revisao, desafio } = E.relato, n = ds.length, ok = ds.filter(d => d.nota !== 'erro').length, t = tendencia(ds), er = paraRever(ds), lentas = ds.filter(d => d.lento).length;
+    const lados = Object.entries(ds.reduce((o, d) => { const k = lado(d); if (k) o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
+    const oque = { tight: 'foldar mão de jogo', loose: 'jogar mão de fold', passive: 'pagar mão de raise', aggressive: 'aumentar mão de call' }, s1 = new Set(ds.map(d => d.spot)).size === 1 ? spot(ds[0].spot) : null;
+    const antes = s1 && historico.filter(d => d.desafio && d.spot === s1.id && d.sessao !== ds[0].sessao), reta = s1 && s1.acoes.length < 3, delta = antes?.length ? Math.round((ok / n - acertos(antes)) * 100) : null;
+    const listaRever = `<div class="bloco"><h2>Mãos para rever</h2>${er.length ? `<ul class="rever">${er.map(x => { const s = spot(x.spot), d = ds.find(k => k.mao === x.mao && k.spot === x.spot && k.nota === 'erro'); return `<li><p><b>${x.mao}</b><small>${s1 ? '' : s.nome + '. '}Você: ${rotulo(s, d.acao).replace(/ [\d.]+bb/, '').toLowerCase()}. Range: ${freq(s, x.mao).toLowerCase()}</small></p>${linhaDaMao(s, x.mao)}</li>`; }).join('')}</ul>` : '<p>Nada para rever nesta sessão.</p>'}</div>`;
+    const m = E.foco, meus = ds.filter(d => d.mao === m), graves = ds.filter(d => d.grave).length;
+    const extra = [desafio && delta !== null && delta !== 0 ? `${pl(Math.abs(delta), 'ponto', 'pontos')} ${delta > 0 ? 'acima' : 'abaixo'} da sua média neste spot` : '', graves ? pl(graves, 'erro grosseiro', 'erros grosseiros') : '', lentas ? pl(lentas, 'acerto lento', 'acertos lentos') : '', desafio ? '' : 'Estudo não conta na evolução'].filter(Boolean).join('. ');
+    const pe = `<div class="pe">${er.length ? `<button class="principal" data-do="revisar-sessao">Estudar os erros</button>` : '<button class="principal" data-ir="inicio">Voltar ao início</button>'}<button class="secundario" data-do="${desafio ? 'treinar' : 'desafiar'}">${desafio ? 'Novo desafio' : 'Fazer desafio'}</button></div>`;
+    const blocoMapa = s1 ? `<div class="bloco mapa"><h2>Mapa de erros</h2><p class="sub">${m ? `<b style="color:var(--texto)">${m}</b> ${freq(s1, m)}. ${meus.length ? 'Você: ' + meus.map(d => rotulo(s1, d.acao).replace(/ [\d.]+bb/, '').toLowerCase()).join(', ') : 'Não caiu'}` : 'Mais forte, mais erros. Toque numa mão.'}</p>${mapa(s1, ds, m)}</div>` : '';
+    const blocoMira = desafio ? `<div class="bloco"><h2>Sua mira hoje</h2><p class="sub">O centro é o range.${antes?.length ? ' O ponto vazado é a sua média de antes.' : ''}</p>${s1 ? mira([...(antes.length ? [{ ...ponto(antes), velho: 1, nome: '' }] : []), { ...ponto(ds), nome: 'hoje' }], antes.length ? [ponto(antes), ponto(ds)] : [], reta) : mira([{ ...ponto(ds), nome: 'hoje' }])}</div>` : listaRever;
+    return `<section class="tela relatorio"><header class="topo"><h1 style="font-size:1rem">${revisao ? 'Fim da revisão' : desafio ? 'Desafio' + (s1 ? ': ' + s1.nome : '') : 'Fim do estudo'}</h1><button class="redondo" data-ir="inicio" aria-label="Fechar">${ICO.fechar}</button></header>
+      <div class="rolar"><div class="colunas">
+        <div class="conclusao"><p class="manchete">${ok} de ${n}. ${n === ok ? 'Nenhum erro.' : `O erro mais comum foi ${oque[lados[0][0]]}.`}</p>${extra ? `<p style="margin-top:8px;color:var(--suave)">${extra}.</p>` : ''}${largo() ? pe : ''}</div>
+        ${blocoMapa}${blocoMira}
+      </div></div>${largo() ? '' : pe}</section>`;
+  },
+
+  evolucao() {
+    const n = PAGINAS.indexOf(E.ev);
+    return `<section class="tela evolucao-tela"><header class="vale"><canvas aria-hidden="true"></canvas><span class="rotulo">Evolução</span>${PAGINAS.map(x => `<h1>${x === 'todos' ? 'Todos os spots' : spot(x).nome}</h1>`).join('')}
+        <div class="pontos"><button class="redondo so-largo" data-vai="-1" aria-label="Spot anterior">${ICO.voltar}</button>${PAGINAS.map((x, i) => `<button data-slide="${i}" aria-label="${x === 'todos' ? 'Todos os spots' : spot(x).nome}" aria-current="${i === n}"><i></i></button>`).join('')}<button class="redondo so-largo" data-vai="1" aria-label="Próximo spot" style="rotate:180deg">${ICO.voltar}</button></div></header>
+      <div class="paginas" tabindex="0" aria-label="Spots, arraste para o lado">${PAGINAS.map(x => `<div class="rolar" data-pagina="${x}">${paginaEvolucao(x)}</div>`).join('')}</div>${nav()}</section>`;
+  },
+
+  troca() {
+    const T = E.troca ??= { s: 'bb', fam: 'Ax offsuit', pincel: 'call', p: {}, viu: false }, s = spot(T.s), l = MAOS.filter(m => familia(m) === T.fam).sort((a, b) => R.indexOf(a[1]) - R.indexOf(b[1])), ok = l.filter(m => s.f[m][T.p[m] || 'fold'] > 0).length;
+    return `<section class="tela pintura"><header class="placa"><button class="redondo" data-ir="inicio" aria-label="Fechar">${ICO.fechar}</button><div class="onde"><b>${s.nome}</b><small>Estudo, pintar a linha</small></div></header><div class="rolar" style="padding-top:16px"><div style="min-height:88px"><p class="manchete">${T.viu ? (ok === l.length ? 'Linha perfeita.' : `${ok} de ${l.length} certas.`) : `Pinte as ${T.fam}`}</p>${T.viu ? '' : '<p style="margin-top:8px;color:var(--suave)">Escolha a ação embaixo. Sem cor é fold.</p>'}</div>
+      <div class="pintar">${l.map(m => { const a = T.p[m], e = T.viu && !(s.f[m][a || 'fold'] > 0); return `<button data-pinta="${m}" class="${e ? 'errada' : ''}" style="background:${a ? `var(--${a})` : 'var(--painel-2)'}">${m}${e ? `<small>${dominante(s.f[m]) === 'raise' ? '3bet' : dominante(s.f[m])}</small>` : ''}</button>`; }).join('')}</div>${T.viu && ok < l.length ? '<div class="legenda-erro"><span class="errada">AXo<small>Ação</small></span><p><b>Mão que você errou</b><br><small>Embaixo dela, a ação certa.</small></p></div>' : ''}</div>
+      <div class="comandos"><div class="botoes">${s.acoes.map(([a, n]) => `<button class="acao${T.pincel === a ? ' escolhida' : ''}" style="--cor:var(--${a});min-height:56px" data-pincel="${a}">${n.replace(' 11bb', '')}</button>`).join('')}</div><button class="principal" data-do="conferir">${T.viu ? 'Próxima linha' : 'Conferir'}</button></div></section>`;
+  },
+
+  spots() { return `<section class="tela spots"><header class="topo"><h1>Spots</h1></header><div class="rolar">${listaSpots()}${largo() ? `<div class="detalhe">${detalhe()}</div>` : ''}</div>${nav()}</section>`; },
+  spot() { if (largo()) { E.tela = 'spots'; return TELAS.spots(); } return `<section class="tela"><header class="topo" style="padding-left:4px"><button class="redondo" data-ir="spots" aria-label="Voltar para Spots">${ICO.voltar}</button><h1>${spot(E.aberto).nome}</h1></header><div class="rolar"><div class="detalhe">${detalhe()}</div></div>${nav()}</section>`; },
+
+  ajustes() {
+    const ch = (k, t, d) => `<button class="chave" role="switch" aria-checked="${E[k]}" data-chave="${k}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
+    return `<section class="tela"><header class="topo"><h1 class="estreito">Ajustes</h1></header><div class="rolar"><div class="estreito">
+      ${ch('avancar', 'Avançar sozinho', 'Acerto segue em 1 s. Erro espera 3 s e dá para pausar')}${ch('gestos', 'Arrastar as cartas', 'Responder por gesto, além dos botões')}${ch('vibrar', 'Vibrar', 'Um toque curto no acerto, dois no erro')}
+      <div class="bloco"><h2>Backup</h2><p style="margin-bottom:12px"><small>O progresso fica só neste navegador. Exporte para guardar uma cópia ou levar para outro aparelho.</small></p><div style="display:flex;gap:8px"><button class="secundario" data-do="demo">Exportar</button><button class="secundario" data-do="demo">Importar</button></div><p id="recado" role="status" style="margin-top:10px"></p></div></div></div>${nav()}</section>`;
+  },
+};
+const PAGINAS = ['todos', ...SPOTS.map(s => s.id)];
+/** uma página da Evolução: um spot ou todos */
+function paginaEvolucao(ev) {
+    const ds = doSpot(ev, E.dias), s = ev !== 'todos' && spot(ev), lk = leaks(ds), ses = Object.values(Object.groupBy(ds, d => d.sessao)), reta = s && s.acoes.length < 3, m = E.ev === ev ? E.foco : null, h = porMao(ds)[m];
+    const corte = Math.floor(ses.length / 2), velhas = ses.slice(0, corte).flat(), novas = ses.slice(corte).flat();
+    const pontos = s ? [...(velhas.length ? [{ ...ponto(velhas), velho: 1, nome: 'antes' }] : []), { ...ponto(novas), nome: 'agora' }] : SPOTS.filter(x => ds.some(d => d.spot === x.id)).map(x => ({ ...ponto(ds.filter(d => d.spot === x.id)), nome: x.heroi }));
+    const blocoLeaks = `<div class="bloco"><h2>O que corrigir primeiro</h2>${lk.length ? `<ul class="leaks">${lk.slice(0, 3).map((l, i) => cartaoLeak(l, i, ev)).join('')}</ul>` : '<p>Nenhum leak claro neste período. Um leak aparece com 3 erros ou mais na mesma família de mãos.</p>'}</div>`;
+    const feitos = corrigidos(ds);
+    const blocoSes = (feitos.length ? `<div class="bloco"><h2>Corrigidos</h2>${feitos.map(l => `<p>${spot(l.spot).nome}: ${l.fam}. <small>Era ${pct(l.antes ?? l.p)}, agora ${pct(l.agora)}.</small></p>`).join('')}</div>` : '') + `<div class="bloco"><h2>Acerto por desafio</h2><ol class="evolucao">${ses.slice(-8).map(g => `<li>${pct(acertos(g))}<i style="height:${acertos(g) * 62}px"></i>${s ? '' : spot(g[0].spot).heroi}</li>`).join('')}</ol></div>`;
+    return `${!ds.length ? '<p class="bloco">Nenhum desafio neste período. Estudo não conta aqui.</p>' : `<div class="colunas"><div>
+        <div class="bloco"><h2>Sua mira</h2><p class="sub">${s ? leitura(novas) : SPOTS.filter(x => ds.some(d => d.spot === x.id)).map(x => { const p = ponto(ds.filter(d => d.spot === x.id)), m = Math.max(Math.abs(p.x), Math.abs(p.y)); return `${x.heroi}: ${m < .06 ? 'perto do range' : m === Math.abs(p.x) ? (p.x < 0 ? 'tight' : 'loose') : p.y < 0 ? 'passive' : 'aggressive'}`; }).join('. ') + '.'} O centro é o range; quanto maior a mancha, mais erros.</p>${mira(pontos, s && velhas.length ? [ponto(velhas), ponto(novas)] : [], reta)}${s ? `<div style="margin-top:14px">${balanca(tendencia(ds), !reta)}</div>` : '<p class="sub" style="margin:12px 0 0">BTN e SB ficam na linha do meio: ali não existe call, só open ou fold.</p>'}</div></div>
+        ${s ? `<div class="bloco mapa"><h2>Mapa de erros</h2><p class="sub">${m ? `<b style="color:var(--texto)">${m}</b> ${freq(s, m)}. ${h ? `Errou ${h.e} de ${h.n}` : 'Ainda não caiu num desafio'}` : 'Mais forte, mais erros. Toque numa mão.'}</p>${mapa(s, ds, m)}</div>` : ''}${s ? `<div>${blocoLeaks}${blocoSes}</div>` : `${blocoLeaks}<div>${blocoSes}</div>`}</div>`}`;
+}
+const saudacao = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? 'Boa noite, Bruno' : h < 12 ? 'Bom dia, Bruno' : 'Boa tarde, Bruno'; };
+function resumo(s) {
+  const ds = doSpot('todos').filter(d => s.spots.some(x => x.id === d.spot)); if (!ds.length) return 'Você ainda não fez um desafio aqui.';
+  const dias = Math.floor((Date.now() - Math.max(...ds.map(d => d.em))) / DIA);
+  return `${pct(acertos(ds))} de acerto nos desafios. ${s.spots.length > 1 ? `Último desafio ${dias ? `há ${pl(dias, 'dia', 'dias')}` : 'hoje'}.` : leitura(ds)}`;
+}
+const listaSpots = () => `<ul class="lista-spots">${SPOTS.map(s => { const ds = doSpot(s.id); return `<li><button class="item-spot" data-spot="${s.id}" aria-current="${largo() && s.id === E.aberto}">${icone(s)}<span><b>${s.nome}</b><small>Joga ${pct(s.largura)} das mãos</small><small>${ds.length ? `${pl(new Set(ds.map(d => d.sessao)).size, 'desafio', 'desafios')} em 30 dias` : 'Sem desafio em 30 dias'}</small></span>${ds.length ? `<span class="num" style="flex:none">${pct(acertos(ds))}</span>` : ''}</button></li>`; }).join('')}</ul>`;
+function detalhe() {
+  const s = spot(E.aberto), ds = doSpot(s.id), h = porMao(ds), m = E.foco, borda = E.lente === 'borda', x = m && h[m];
+  const leitura = m ? `<b class="m">${m}</b><span>${freq(s, m)}<br><small>${borda ? (s.nivel[m] ? (s.nivel[m] === 1 ? 'Bem na troca de ação' : `A ${pl(s.nivel[m] - 1, 'passo', 'passos')} da troca`) : 'Sem troca nesta família') : x ? `Você errou ${x.e} de ${x.n} nos desafios` : 'Ainda não caiu num desafio'}</small></span>`
+    : `<span><b>Joga ${pct(s.largura)} das mãos</b><br><small>${largo() ? 'Passe o mouse' : 'Toque ou deslize o dedo'} na grade para ler cada mão</small></span>`;
+  const leg = borda ? [[NIVEL[0], 'só a troca'], [NIVEL[1], 'borda'], [NIVEL[2], 'borda larga']] : s.acoes.slice().reverse().map(([a, r]) => [`var(--${a})`, r]);
+  return `<div><div class="lente" role="group" aria-label="O que ver na grade">${[['range', 'Range'], ['borda', 'Borda']].map(([k, n]) => `<button data-lente="${k}" aria-pressed="${E.lente === k}">${n}</button>`).join('')}</div>
+    <div class="leitura" aria-live="polite">${leitura}</div>${grade(borda ? pintaBorda(s) : pintaRange(s), m, 'Grade de ' + s.nome)}<ul class="legenda">${leg.map(([c, n]) => `<li><i style="background:${c}"></i>${n}</li>`).join('')}</ul></div>
+    <div class="lado"><div class="detalhe-acoes"><button class="principal" data-do="treinar-spot">${ICO.treinar}Estudar este spot</button><button class="secundario" data-ev="${s.id}">${ICO.evolucao}Ver minha evolução aqui</button></div><div class="bloco"><h2>Em texto</h2>${s.acoes.slice(1).reverse().map(([a, n]) => `<p style="margin-bottom:10px"><b>${n}</b><br>${s.range[a]?.replace(/([^\s,]+):([\d.]+)/g, (_, h, f) => `${h} (${pct(+f)})`)}</p>`).join('')}</div></div>`;
+}
+
+/* mesa vista do lugar do herói: as cartas ficam perto do polegar */
+const POS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+function mesa(s, j, texto, d, nova) {
+  const h = POS.indexOf(s.heroi), blind = { SB: .5, BB: 1 }; let pote = 0, html = '<div class="fundo"><div class="feltro"></div>';
+  for (let k = 0; k < 6; k++) {
+    const i = (h + k) % 6, p = POS[i], r = s.raise?.pos === p, aposta = r ? s.raise.bb : blind[p] || 0, foldou = !r && k > 0 && i < h; pote += aposta;
+    if (k) html += `<div class="lugar l${k}${r ? ' raise' : foldou ? ' foldou' : ''}">${p}<small>${r ? 'raise' : foldou ? 'fold' : 'depois'}</small></div>`;
+    if (aposta) html += `<span class="ficha f${k}" style="--cor:var(--${r ? 'raise' : 'fold'})">${aposta}bb</span>`;
+  }
+  return `<div class="mesa">${html}<div class="meio${texto ? ' nota' : ''}" role="status">${texto || `${s.antes}<small>pote ${pote}bb, você é ${s.heroi}</small>`}</div></div>
+    <div class="mao${nova ? ' nova' : ''}" ${d ? '' : 'data-arrastar'}><div class="leva">${cartas(j.cartas)}</div></div><div class="destino"></div></div>`;
+}
+
+/* ================= SESSÃO ================= */
+function sortear(S) {
+  if (S.prova) { const k = S.ds.length, s = S.spots[k % S.spots.length], mao = maoDeDesafio(s, Math.floor(k / S.spots.length), Math.random, S.usadas ??= new Set()); return { spot: s.id, mao, cartas: cartasDe(mao) }; }
+  if (S.maos) { const s = S.spots[0], mao = um(S.maos); return { spot: s.id, mao, cartas: cartasDe(mao) }; }
+  if (S.fila) { const x = S.fila.shift(); return { ...x, cartas: cartasDe(x.mao) }; }
+  const s = um(S.spots), mao = S.nivel ? um(faixa(s, S.nivel)) : pesada(Math.random);
+  return { spot: s.id, mao, cartas: cartasDe(mao) };
+}
+const terminou = S => S.fila ? S.fila.length === 0 : S.total && S.ds.length >= S.total;
+let relogio, desde = 0;
+function comecar(x) {
+  const S = { id: 's' + Date.now(), ds: [], jogadas: [], nivel: E.nivel, total: E.total, prova: false, ...x };
+  S.atual = sortear(S); S.nova = true; E.sessao = S; E.range = false; go('treino');
+}
+function responder(acao) {
+  const S = E.sessao; if (!S || S.respondida || S.vendo != null || performance.now() - desde < 200) return;
+  const d = { ...decidir(spot(S.atual.spot), S.atual.mao, acao, performance.now() - desde), sessao: S.id, desafio: S.prova };
+  S.ds.push(d); S.jogadas.push(S.atual); historico.push(d); S.respondida = true; S.nova = false;
+  if (S.fila && d.nota === 'erro') S.fila.splice(Math.min(3, S.fila.length), 0, { spot: d.spot, mao: d.mao });
+  if (S.prova) return seguir();
+  if (E.vibrar && navigator.vibrate) navigator.vibrate(d.nota === 'erro' ? [25, 60, 25] : 12);
+  S.espera = E.avancar ? (d.nota === 'erro' ? 3000 : d.lento ? 1500 : 1000) : 0;
+  clearTimeout(relogio); if (S.espera) relogio = setTimeout(seguir, S.espera);
+  desenhar();
+}
+function seguir() {
+  clearTimeout(relogio); const S = E.sessao; if (!S) return;
+  if (terminou(S)) return encerrar();
+  S.atual = sortear(S); S.respondida = false; S.nova = true; S.espera = 0; E.range = false; desenhar();
+}
+function encerrar() { clearTimeout(relogio); const S = E.sessao; E.sessao = null; if (!S?.ds.length) return go('inicio'); E.relato = { ds: S.ds, revisao: !!S.fila, desafio: S.prova }; go('relatorio'); }
+
+/** abre ou guarda a aba do range sem redesenhar a tela, para o movimento continuar de onde o dedo parou */
+function abrirRange(sim) {
+  const S = E.sessao, a = $('.arena', app); if (!S || S.prova || !a) return; E.range = sim; S.nova = false;
+  if (sim && S.espera) { clearTimeout(relogio); S.espera = 0; desenhar(); $('.arena', app).classList.remove('aberta'); app.offsetWidth; }
+  const b = $('.arena', app); b.classList.remove('puxando'); b.offsetWidth; b.style.removeProperty('--p'); b.classList.toggle('aberta', sim);
+  $('.aba', b).setAttribute('aria-expanded', sim); $('.folha-range', b).toggleAttribute('inert', !sim);
+  if (!S.respondida && S.vendo == null) $('.faixa', app).innerHTML = sim ? `<span>Sua mão: <b style="color:var(--texto)">${S.atual.mao}</b></span>` : largo() ? 'Clique, use o teclado ou arraste as cartas' : 'Qual é a sua ação?';
+}
+const FAZ = {
+  treinar: () => comecar({ spots: escolha().spots, ...(E.modo === 'desafio' ? { prova: true, total: 30 } : {}) }), desafiar: () => { E.modo = 'desafio'; E.ceu = 1; const ids = [...new Set(E.relato.ds.map(d => d.spot))]; comecar({ spots: SPOTS.filter(s => ids.includes(s.id)), prova: true, total: 30 }); },
+  conferir: () => { const T = E.troca; if (T.viu) E.troca = null; else T.viu = true; desenhar(); }, 'treinar-spot': () => comecar({ spots: [spot(E.aberto)] }),
+  'revisar-sessao': () => comecar({ fila: paraRever(E.relato.ds), prova: false }),
+  encerrar, proxima: seguir, pausar: () => { clearTimeout(relogio); E.sessao.espera = 0; desenhar(); }, range: () => abrirRange(!E.range),
+  voltar: () => { const S = E.sessao; clearTimeout(relogio); S.espera = 0; S.vendo = (S.vendo ?? S.ds.length - (S.respondida ? 1 : 0)) - 1; desenhar(); }, agora: () => { E.sessao.vendo = null; desenhar(); },
+  demo: () => { $('#recado').textContent = 'No protótipo este botão não faz nada. No app ele continua como hoje.'; },
+};
+
+/* ================= FOLHAS (no app: <dialog>) ================= */
+const FOLHAS = {
+  nivel: () => { const s = escolha().spots[0], n = E.nivel, acesas = new Set(faixa(s, n)); return ['Dificuldade', `<div class="previa">${mini(m => acesas.has(m) ? 'var(--sol)' : 'var(--painel-2)')}<span><b>${acesas.size} das 169 mãos</b><br><small>podem cair em ${s.nome}</small></span></div>` + [0, 3, 2, 1].map(k => opcao('nivel', k, ...DIF[k])).join('')]; },
+  total: () => ['Quantas mãos', [10, 25, 50, 0].map(k => opcao('total', k, k ? `${k} mãos` : 'Livre', k ? `Cerca de ${Math.max(1, Math.round(k * 4.4 / 60))} min` : 'Até você encerrar')).join('')],
+  spots: () => ['Escolher spots', SPOTS.map(s => `<button class="opcao" role="checkbox" aria-checked="${E.marcados.includes(s.id)}" data-marcar="${s.id}">${icone(s)}<span><b>${s.nome}</b><small>${doSpot(s.id).length ? pct(acertos(doSpot(s.id))) + ' em 30 dias' : 'Sem treino em 30 dias'}</small></span></button>`).join('') + `<button class="principal" style="margin-top:14px" data-do-folha="usar"${E.marcados.length ? '' : ' disabled'}>Usar ${pl(E.marcados.length, 'spot', 'spots')}</button>`],
+};
+const opcao = (k, v, t, d) => `<button class="opcao" role="radio" aria-checked="${E[k] === v}" data-op="${k}" data-v='${JSON.stringify(v)}'><span><b>${t}</b><small>${d}</small></span></button>`;
+function folha() {
+  const jaAberta = $('.veu', app); jaAberta?.remove(); $('.tela', app)?.toggleAttribute('inert', !!E.folha); if (!E.folha) return;
+  const [t, c] = FOLHAS[E.folha](); const v = document.createElement('div'); v.className = jaAberta ? 'veu parada' : 'veu';
+  v.innerHTML = `<div class="folha" role="dialog" aria-modal="true" aria-label="${t}"><header><h2>${t}</h2><button class="redondo" data-fechar aria-label="Fechar">${ICO.fechar}</button></header>${c}</div>`;
+  app.append(v);
+}
+const fechar = () => { const de = E.folha; E.folha = null; folha(); desenhar(); $(`[data-folha=${de}]`, app)?.focus({ preventScroll: true }); };
+
+/* ================= A SERRA: as montanhas são o range =================
+   Cada linha da grade (A, K, Q ... 2) vira uma crista, da mais distante para a mais próxima.
+   A altura em cada ponto é a frequência com que o range joga aquela mão. */
+const perfilDe = ss => R.map((_, l) => R.map((_, c) => ss.reduce((t, s) => t + 1 - s.f[nome(l, c)].fold, 0) / ss.length));
+const ruido = (() => { const r = sorteador(5), t = [...Array(512)].map(r); return x => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return t[i & 511] * (1 - u) + t[(i + 1) & 511] * u; }; })();
+const rug = (x, k) => { let v = 0, a = .5; for (let o = 0, q = 1; o < 5; o++, q *= 2.1, a *= .5) v += a * (1 - Math.abs(2 * ruido(x * q + k * 37.7 + o * 11) - 1)); return v; };
+const misto = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), cor = c => `rgb(${c})`;
+/* dia no estudo, noite no desafio. n vai de 0 a 1 e mistura as duas paletas */
+const DIA_CEU = [[13, 27, 32], [23, 50, 59], [73, 80, 92], [169, 111, 105], [238, 159, 120], [255, 195, 148]], NOITE_CEU = [[8, 15, 28], [13, 27, 48], [24, 48, 78], [45, 79, 116], [84, 124, 158], [128, 166, 192]];
+function serra(cv, pos, nt = E.ceu) {
+  const W = cv.clientWidth, H = cv.clientHeight, z = Math.min(devicePixelRatio || 1, 2); if (!W || !H) return;
+  if (cv.width !== Math.round(W * z) || cv.height !== Math.round(H * z)) { cv.width = Math.round(W * z); cv.height = Math.round(H * z); }
+  const g = cv.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0);
+  const ps = slides(), i = Math.max(0, Math.min(ps.length - 1, Math.floor(pos))), t = Math.max(0, pos - i), A = perfilDe(ps[i].spots), B = perfilDe((ps[i + 1] || ps[i]).spots);
+  const w = largo(), vale = H < 190, baixa = !w && !vale && H < 300, hz = H * (vale ? .6 : w ? .54 : baixa ? .84 : .66), sx = W * (vale ? (w ? .52 : .9) : w ? .78 : baixa ? .9 : .76), sy = hz - H * (vale ? .38 : w ? .19 : baixa ? .03 : .085);
+  const ceu = g.createLinearGradient(0, 0, 0, hz + 10);
+  [0, .38, .62, .8, .93, 1].forEach((p, k) => ceu.addColorStop(p, cor(misto(DIA_CEU[k], NOITE_CEU[k], nt)))); g.fillStyle = ceu; g.fillRect(0, 0, W, H);
+  if (nt > .02) { const e = sorteador(9); g.fillStyle = '#e8f0ff'; for (let k = 0; k < 70; k++) { const x = e() * W, y = e() * hz * .72, q = e(); g.globalAlpha = nt * (.2 + .6 * q) * (1 - y / hz); g.fillRect(x, y, q > .8 ? 2 : 1.2, q > .8 ? 2 : 1.2); } g.globalAlpha = 1; }
+  const raio = vale ? 12 : Math.max(20, H * .055), halo = g.createRadialGradient(sx, sy, raio * .4, sx, sy, raio * 9); [[0, 'cc'], [.12, '70'], [.3, '30'], [.6, '0c'], [1, '00']].forEach(([p, a]) => halo.addColorStop(p, `rgb(${misto([255, 207, 160], [150, 190, 230], nt)} / ${parseInt(a, 16) / 255 * (1 - .45 * nt)})`.replaceAll(',', ' '))); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+  g.fillStyle = cor(misto([255, 240, 216], [226, 236, 247], nt)); g.beginPath(); g.arc(sx, sy, raio, 0, 7); g.fill();
+  const longe = misto([206, 136, 118], [74, 108, 142], nt), meio = misto([58, 84, 92], [32, 58, 86], nt), perto = [13, 27, 32], clarao = misto([196, 132, 116], [96, 134, 168], nt), P = Math.min(220, Math.max(90, W / 5 | 0));
+  for (let k = 0; k < 13; k++) {
+    const q = k / 12, base = hz + (H - hz) * Math.pow(q, 1.15) * .98 + H * .035, alt = H * (vale ? .5 : w ? .3 : baixa ? .16 : .25) * (1 - .55 * q) * (k ? 1 : .72);
+    const c = q < .45 ? misto(longe, meio, q / .45) : misto(meio, perto, (q - .45) / .55);
+    g.beginPath(); g.moveTo(0, H);
+    for (let n = 0; n <= P; n++) {
+      const x = n / P, u = x * 12, a = Math.min(11, Math.floor(u)), f = u - a, e = f * f * (3 - 2 * f);
+      const v = L => L[k][a] * (1 - e) + L[k][a + 1] * e, jogo = v(A) * (1 - t) + v(B) * t;
+      g.lineTo(x * W, base - alt * (jogo * (.12 + .88 * Math.pow(rug(x * (w ? 4.2 : 2.4), k), 1.7)) + .07 * rug(x * 5, k + 3)));
+    }
+    g.lineTo(W, H); g.closePath();
+    const b = g.createLinearGradient(0, base - alt, 0, base + H * .06); b.addColorStop(0, cor(c)); b.addColorStop(1, cor(misto(c, k < 9 ? clarao : perto, k < 9 ? .3 * (1 - q) : 1))); g.fillStyle = b; g.fill();
+  }
+}
+
+/** troca o modo levando a chave e o céu juntos */
+let voo = 0;
+const pintarModo = p => { E.ceu = p; $('.modos', app)?.style.setProperty('--p', p); const cv = $('canvas', app); if (cv) serra(cv, E.slide); };
+function mudarModo(m) {
+  E.modo = m; if (E.tela === 'inicio') desenhar(); const de = E.ceu, para = m === 'desafio' ? 1 : 0, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420 * Math.abs(para - de) + 60; cancelAnimationFrame(voo);
+  const passo = agora => { const t = Math.max(0, Math.min(1, (agora - t0) / dur)); pintarModo(de + (para - de) * (1 - (1 - t) ** 3)); if (t < 1) voo = requestAnimationFrame(passo); }; voo = requestAnimationFrame(passo);
+}
+
+/* ================= NAVEGAÇÃO E EVENTOS ================= */
+function go(t) { E.tela = t; E.folha = null; E.foco = null; const f = () => { desenhar(); }; document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition(f) : f(); }
+function desenhar() {
+  const rol = $('.rolar', app)?.scrollTop, rolEv = $(`[data-pagina=${E.ev}]`, app)?.scrollTop, antes = app.dataset.tela, html = TELAS[E.tela](); if (html === undefined) return;
+  app.innerHTML = html; app.dataset.tela = E.tela; if (antes === E.tela && rol && E.tela !== 'evolucao') $('.rolar', app).scrollTop = rol;
+  if (E.tela === 'inicio') {
+    const c = $('.carrossel', app), cv = $('canvas', app); if (E.slide >= slides().length) E.slide = 0;
+    c.scrollLeft = E.slide * c.clientWidth; serra(cv, E.slide); let pede = 0;
+    c.onscroll = () => { if (pede) return; pede = requestAnimationFrame(() => { pede = 0; const p = c.scrollLeft / c.clientWidth; serra(cv, p); const n = Math.round(p); if (n !== E.slide) { E.slide = n; app.querySelectorAll('.pontos [data-slide]').forEach((b, i) => b.setAttribute('aria-current', i === n)); } }); };
+  }
+  if (E.tela === 'treino' && E.sessao && !E.sessao.respondida && E.sessao.vendo == null) { if (E.sessao.nova || !desde) desde = performance.now(); }
+  if (E.tela === 'evolucao') {
+    const c = $('.paginas', app), cv = $('canvas', app), hs = [...app.querySelectorAll('.vale h1')]; let pede = 0;
+    const onde = hs.map((_, i) => hs.slice(0, i).reduce((t, h) => t + (largo() ? h.offsetWidth + 80 : Math.max(c.clientWidth * .78, h.offsetWidth + 28)), 0));
+    /* o nome atual anda com o dedo e o próximo já aparece cortado na direita: é o convite para deslizar */
+    const passo = p => { const em = Math.min(hs.length - 1, Math.max(0, Math.floor(p))), meu = onde[em] + (p - em) * ((onde[em + 1] ?? onde[em]) - onde[em]); hs.forEach((h, i) => { const d = i - p; h.style.transform = `translateX(${onde[i] - meu}px)`; h.style.opacity = d <= 0 ? Math.max(0, 1 + d * 1.4) : Math.max(0, 1 - Math.min(1, d) * .62 - Math.max(0, d - 1)); }); serra(cv, p, 1); };
+    c.scrollLeft = PAGINAS.indexOf(E.ev) * c.clientWidth; const pag = $(`[data-pagina=${E.ev}]`, app); if (antes === E.tela && rolEv) pag.scrollTop = rolEv; passo(PAGINAS.indexOf(E.ev));
+    c.onscroll = () => { if (pede) return; pede = requestAnimationFrame(() => { pede = 0; const p = c.scrollLeft / c.clientWidth; passo(p); const n = Math.round(p); if (PAGINAS[n] !== E.ev) { E.ev = PAGINAS[n]; E.foco = null; app.querySelectorAll('.pontos [data-slide]').forEach((b, i) => b.setAttribute('aria-current', i === n)); } }); };
+  }
+  folha();
+}
+app.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (e.target.classList.contains('veu') || b?.hasAttribute('data-fechar')) return fechar(); if (!b) return; const k = b.dataset;
+  if (k.ir) go(k.ir); else if (k.do) FAZ[k.do](); else if (k.acao) responder(k.acao);
+  else if (k.folha) { E.folha = k.folha; folha(); $('.folha button', app).focus({ preventScroll: true }); }
+  else if (k.op) { E[k.op] = JSON.parse(k.v); if (k.op === 'nivel') folha(); else fechar(); }
+  else if (k.marcar) { E.marcados = E.marcados.includes(k.marcar) ? E.marcados.filter(x => x !== k.marcar) : [...E.marcados, k.marcar]; folha(); }
+  else if (k.doFolha) { const n = E.marcados.length; E.slide = n === SPOTS.length ? 0 : n === 1 ? 1 + SPOTS.findIndex(s => s.id === E.marcados[0]) : slides().length - 1; fechar(); }
+  else if (k.passo) { const c = $('.carrossel', app); c.scrollBy({ left: k.passo * c.clientWidth, behavior: 'smooth' }); }
+  else if (k.vai) { const c = $('.paginas', app); c.scrollBy({ left: k.vai * c.clientWidth, behavior: 'smooth' }); }
+  else if (k.slide) { const c = $('.carrossel, .paginas', app); c.scrollTo({ left: k.slide * c.clientWidth, behavior: 'smooth' }); }
+  else if (k.spot) { E.aberto = k.spot; E.foco = null; go(largo() ? 'spots' : 'spot'); }
+  else if (k.modo) mudarModo(k.modo); else if (k.ev) { E.ev = k.ev; E.foco = null; go('evolucao'); }
+  else if (k.leak) { const l = leaks(doSpot(k.de || 'todos', E.dias))[k.leak]; comecar({ spots: [spot(l.spot)], maos: faixa(spot(l.spot), 2).filter(m => familia(m) === l.fam), total: 15 }); }
+  else if (k.pincel) { E.troca.pincel = k.pincel; desenhar(); } else if (k.pinta) { E.troca.p[k.pinta] = E.troca.pincel; desenhar(); }
+  else if (k.lente) { E.lente = k.lente; desenhar(); } else if (k.dias) { E.dias = +k.dias; desenhar(); }
+  else if (k.chave) { E[k.chave] = !E[k.chave]; desenhar(); } else if (k.m && E.tela !== 'treino') { E.foco = k.m; desenhar(); }
+});
+/* ler a grade passando o mouse ou deslizando o dedo na horizontal */
+app.addEventListener('pointermove', e => {
+  if (E.tela !== 'spot' && E.tela !== 'spots') return; if (e.pointerType !== 'mouse' && !e.buttons) return;
+  const m = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-grade] [data-m]')?.dataset.m; if (m && m !== E.foco) { E.foco = m; atualizarFoco(); }
+});
+function atualizarFoco() { const novo = document.createElement('div'); novo.innerHTML = detalhe(); $('.leitura', app).innerHTML = $('.leitura', novo).innerHTML; $('.cel.foco', app)?.classList.remove('foco'); $(`[data-m="${E.foco}"]`, app)?.classList.add('foco'); }
+/* arrastar as cartas: ← fold, → call, ↑ raise. Soltar antes do limite cancela. */
+app.addEventListener('pointerdown', e => {
+  const mao = e.target.closest('[data-arrastar]'); if (!mao || !E.gestos) return; e.preventDefault(); mao.setPointerCapture(e.pointerId); mao.classList.add('solta');
+  const x0 = e.clientX, y0 = e.clientY, leva = $('.leva', mao), alvo = $('.destino', app), s = spot(E.sessao.atual.spot), LIMITE = 64; let acao = null;
+  const move = ev => {
+    const dx = ev.clientX - x0, dy = Math.min(20, ev.clientY - y0), cima = -dy > Math.abs(dx); const a = cima ? 'raise' : dx < 0 ? 'fold' : 'call', existe = s.acoes.some(x => x[0] === a), dist = cima ? -dy : Math.abs(dx), freio = existe ? 1 : .2;
+    leva.style.transform = `translate(${dx * freio}px, ${dy * freio}px) rotate(${dx * freio * .06}deg)`; acao = existe && dist > LIMITE ? a : null;
+    alvo.style.opacity = existe ? Math.min(1, Math.max(0, (dist - 14) / 40)) : 0; alvo.style.background = `var(--${a})`; alvo.textContent = existe ? rotulo(s, a) : ''; alvo.classList.toggle('pronto', !!acao);
+  };
+  const fim = ev => { mao.removeEventListener('pointermove', move); mao.classList.remove('solta'); leva.style.transform = ''; alvo.style.opacity = 0; if (ev.type === 'pointerup' && acao) responder(acao); };
+  mao.addEventListener('pointermove', move); mao.addEventListener('pointerup', fim, { once: true }); mao.addEventListener('pointercancel', fim, { once: true });
+});
+/* um arrasto na horizontal: na mesa puxa a aba do range; na chave de modo, a própria chave */
+let arrastou = false;
+app.addEventListener('pointerdown', e => {
+  arrastou = false; const mod = e.target.closest('.modos'), ar = !mod && e.target.closest('.tem-aba'); if (!mod && (!ar || e.target.closest('[data-arrastar]'))) return;
+  const x0 = e.clientX, y0 = e.clientY, base = mod ? E.ceu : +E.range, curso = mod ? mod.clientWidth / 2 : $('.gaveta', ar).clientWidth, quem = mod || ar; let p = base, ativo = false;
+  const move = ev => {
+    const dx = ev.clientX - x0; if (!ativo) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(ev.clientY - y0)) return; ativo = arrastou = true; quem.setPointerCapture(ev.pointerId); if (ar) ar.classList.add('puxando'); cancelAnimationFrame(voo); }
+    p = Math.max(0, Math.min(1, base + (mod ? dx : -dx) / curso)); if (mod) pintarModo(p); else ar.style.setProperty('--p', p);
+  };
+  const fim = ev => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim);
+    if (ativo) { const vai = base < .5 ? p > .3 : p > .7; if (mod) mudarModo(vai ? 'desafio' : 'estudo'); else abrirRange(vai); setTimeout(() => arrastou = false, 0); }
+    else if (ar && E.range && ev.type === 'pointerup' && !ev.target.closest?.('.gaveta')) abrirRange(false);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', fim); addEventListener('pointercancel', fim);
+});
+app.addEventListener('click', e => { if (arrastou) { e.stopPropagation(); e.preventDefault(); arrastou = false; } }, true);
+addEventListener('keydown', e => {
+  if (E.folha) { if (e.key === 'Escape') fechar(); return; }
+  if (e.target.dataset?.m && e.key.startsWith('Arrow')) { const [l, c] = cel(e.target.dataset.m), [a, b] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key], m = R[l + a] && R[c + b] && nome(l + a, c + b); if (m) { E.foco = m; atualizarFoco(); $(`[data-m="${m}"]`, app).focus(); } return e.preventDefault(); }
+  const S = E.sessao; if (E.tela !== 'treino' || !S) return; if (e.key.toLowerCase() === 'r') return abrirRange(!E.range); if (e.key === 'Escape' && E.range) return abrirRange(false); const a = { ArrowLeft: 'fold', ArrowRight: 'call', ArrowUp: 'raise' }[e.key];
+  if (a && !S.respondida && spot(S.atual.spot).acoes.some(x => x[0] === a)) { e.preventDefault(); responder(a); }
+  else if ((e.key === ' ' || e.key === 'Enter') && S.respondida && S.vendo == null) { e.preventDefault(); seguir(); }
+});
+/* moldura do protótipo */
+const moldura = $('#moldura'), vista = v => { moldura.className = innerWidth < 700 ? '' : v; document.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vista === v)); desenhar(); };
+document.querySelectorAll('[data-vista]').forEach(b => b.onclick = () => vista(b.dataset.vista));
+let ultimo = ''; const olho = new ResizeObserver(() => { const n = app.clientWidth + 'x' + app.clientHeight; if (n !== ultimo) { ultimo = n; if (E.sessao) E.sessao.nova = false; desenhar(); } });
+
+vista(innerWidth >= 1000 ? 'desktop' : 'celular'); olho.observe(app); document.fonts?.ready.then(() => E.tela === 'inicio' && desenhar());
+}
+</script>
+</body>
+</html>
