@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { acaoAnterior, lugaresDaMesa } from '../../src/domain/mesa.ts'
+import { acaoAnterior, lugaresDaMesa, poteBB } from '../../src/domain/mesa.ts'
 import type { Spot } from '../../src/domain/spot.ts'
 
 type Contexto = Pick<Spot, 'hero' | 'history'>
@@ -31,6 +31,12 @@ describe('lugares da mesa', () => {
     ).toMatchObject({ CO: 'call 2.5', HJ: 'foldou 0' }))
   test('a lista começa no herói e segue a ordem de ação', () =>
     expect(lugaresDaMesa(bbVsUtg).map((l) => l.pos)).toEqual(['BB', 'UTG', 'HJ', 'CO', 'BTN', 'SB']))
+})
+
+describe('pote antes da sua ação', () => {
+  test('BB vs open de 2.5bb do UTG: 2.5 + 0.5 + 1 = 4bb', () => expect(poteBB(bbVsUtg)).toBe(4))
+  test('todos foldaram até o SB: só as blinds, 1.5bb', () => expect(poteBB(sbOpen)).toBe(1.5))
+  test('BTN abriu 2.5bb e o BB deu 3bet para 11bb: 14bb', () => expect(poteBB(btnVs3bet)).toBe(14))
 })
 
 describe('ação anterior em frase', () => {

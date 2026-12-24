@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { MODOS_DA_SESSAO, type ModoDaSessao } from '../domain/progresso.ts'
 
 /**
- * Última configuração da tela inicial e do treino (decisões, T2 e T8).
+ * Última configuração da tela inicial e do treino (decisões, T8).
  * Fica numa chave separada do progresso: perder isto só volta ao padrão.
  */
 export interface Preferencias {
@@ -16,7 +16,6 @@ export interface Preferencias {
   /** 0 = livre. */
   total: number
   avancar: boolean
-  rangeAberto: boolean
   /** Arrastar as cartas para responder. */
   gestos: boolean
   vibrar: boolean
@@ -36,7 +35,6 @@ const campos = {
   n: z.number().int().min(1).max(3),
   total: z.number().int().min(0),
   avancar: z.boolean(),
-  rangeAberto: z.boolean(),
   gestos: z.boolean(),
   vibrar: z.boolean(),
   nome: z.string(),

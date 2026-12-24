@@ -9,7 +9,7 @@ async function jogar(page: Page, maos: number) {
   for (let i = 0; i < maos; i++) {
     await page.waitForTimeout(300)
     await page.locator('.botoes .acao').last().click()
-    await expect(page.locator('.resposta')).toContainText(/Erro|Melhor|aceita/)
+    await expect(page.locator('.meio')).toContainText(/Erro|Melhor|aceita/)
     await page.waitForTimeout(300)
     if (i < maos - 1) await page.getByRole('button', { name: 'Próxima' }).click()
   }
@@ -62,14 +62,11 @@ test('treinar estas mãos: começa uma sessão só com as mãos erradas do spot'
   const lista = (await page.locator('.maos-para-treinar').textContent())!.split(' · ')
   const nomeDoSpot = await page.getByRole('heading', { level: 1 }).textContent()
   await page.getByRole('button', { name: /^Treinar (esta mão|estas \d+ mãos)/ }).click()
-  await expect(page.locator('.barra')).toContainText(nomeDoSpot!)
-  if ((await page.getByRole('button', { name: 'Range' }).getAttribute('aria-pressed')) !== 'true') {
-    await page.getByRole('button', { name: 'Range' }).click()
-  }
+  await expect(page.locator('.onde')).toContainText(nomeDoSpot!)
   for (let i = 0; i < 3; i++) {
     await page.waitForTimeout(300)
     await page.locator('.botoes .acao').first().click()
-    expect(lista).toContain(await page.locator('.celula.destaque').getAttribute('data-mao'))
+    expect(lista).toContain(await page.locator('.vizinhas .eu').getAttribute('data-mao'))
     // "Avançar sozinho" está desligado, então a próxima mão espera o toque.
     await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'Próxima' }).click()

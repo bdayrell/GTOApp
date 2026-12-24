@@ -69,8 +69,7 @@ export function App() {
     return (
       <Treino
         sessao={sessao}
-        rangeAberto={prefs.rangeAberto}
-        aoAlternarRange={() => mudarPrefs({ rangeAberto: !prefs.rangeAberto })}
+        arrastar={prefs.gestos}
         aoResponder={(acao, ms) => {
           const nova = responder(sessao, acao, ms)
           progresso.acrescentar([{ id: nova.id, inicio: nova.inicio, modo, decisoes: nova.decisoes }])
