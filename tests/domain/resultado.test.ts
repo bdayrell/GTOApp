@@ -70,3 +70,14 @@ test('conta erros grosseiros e acertos lentos', () => {
   s.decisoes.push({ ...jogar(bb, ['AA', 'raise'])[0]!, lento: true })
   expect(resultadoDaSessao(s, [s], spots)).toMatchObject({ placar: { maos: 3, erros: 2, errosGrosseiros: 1 }, lentos: 1, antes: null })
 })
+
+test('um desafio só no BB tem 7 mãos de 3bet: hoje fica na altura do centro, e a média de antes também', () => {
+  const noBB = (id: string, inicio: number) =>
+    sessaoDe('desafio', id, inicio, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(7, 'AA', 'call'), ...vezes(8, 'JJ', 'call')))
+  const [a, b, c] = [noBB('a', 1), noBB('b', 2), noBB('c', 3)]
+  const r = resultadoDaSessao(c, [a, b, c], spots)
+  expect(r.hoje).toMatchObject({ y: 0, faltaVertical: true })
+  // Se "antes" descesse sozinho, pareceria que hoje você parou de pagar demais.
+  expect(r.antes!.y).toBe(0)
+  expect(conclusao(c.decisoes)).toBe('23 de 30. O erro mais comum foi pagar mão de raise.')
+})

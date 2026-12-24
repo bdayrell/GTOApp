@@ -5,6 +5,7 @@ import type { SessaoSalva } from '../../domain/progresso.ts'
 import { relatorioDaSessao, type MaoParaEstudar } from '../../domain/relatorio.ts'
 import { conclusao, resultadoDaSessao, type ResultadoDaSessao } from '../../domain/resultado.ts'
 import { nomeDaAcao } from '../../domain/spot.ts'
+import type { Tendencia } from '../../domain/tendencia.ts'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { IconeFechar } from '../componentes/Icones.tsx'
 import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
@@ -82,7 +83,10 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
                 <p class="sub">{leituraDaMira(r.hoje)}</p>
               ) : (
                 <>
-                  <p class="sub">O centro é o range.{r.antes && ' O ponto vazado é a sua média de antes.'}</p>
+                  <p class="sub">
+                    O centro é o range.{r.antes && ' O ponto vazado é a sua média de antes.'}
+                    {r.hoje.faltaVertical && soOsNumeros(r.hoje.tendencia)}
+                  </p>
                   <Mira dados={[...(r.antes ? [{ mira: r.antes, nome: '', antes: true }] : []), { mira: r.hoje, nome: 'hoje' }]} />
                 </>
               )}
@@ -94,6 +98,10 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
     </main>
   )
 }
+
+/** Um desafio tem poucas mãos de raise e de call para dizer se você está passive ou aggressive. */
+const soOsNumeros = ({ passive, aggressive }: Tendencia) =>
+  passive && aggressive && ` Passive: ${passive.erros} de ${passive.maos}. Aggressive: ${aggressive.erros} de ${aggressive.maos}.`
 
 function complemento(r: ResultadoDaSessao, desafio: boolean, umSpot: boolean): ComponentChildren {
   const { diferenca: d } = r

@@ -130,6 +130,8 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - Tamanho da mancha: taxa total de erro. Quem erra muito para os dois lados fica no centro, mas com mancha grande.
 - Spot sem call só tem a horizontal.
 - Menos de 8 mãos de fold ou menos de 8 de jogo: sem veredito, só "x de y".
+- *Passive* e *aggressive* só entram com 8 mãos de raise e 8 de call. Abaixo disso, a frase fala só de tight e loose, os números aparecem como "x de y" e o ponto não sai do centro na vertical. Um desafio no BB tem 7 ou 8 de cada, então essa leitura começa no segundo. Se os únicos erros forem desse tipo, a frase é "Você não está tight nem loose".
+- Se uma metade não chega às 8 mãos e o período chega, a mira mostra um ponto só, do período inteiro.
 - Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.

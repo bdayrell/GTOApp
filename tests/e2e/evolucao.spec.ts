@@ -232,6 +232,24 @@ test('período: um desafio de 20 dias atrás some em "7 dias" e volta em "Tudo"'
 })
 
 test.describe('com pouca coisa para mostrar', () => {
+  test('pagou mãos de 3bet num desafio só no BB: só os números, e nenhuma tela diz que você paga demais', async ({ page }) => {
+    const pagaTudo = sessaoJogada({ id: 'u', spot: BB, joga: (certa) => (certa === 'raise' ? 'call' : certa) })
+    await comHistorico(page, [pagaTudo])
+    await page.goto(`/#/evolucao/${BB}`)
+    const bb = pagina(page, nomeDe(BB))
+    await expect(bb).toContainText('Você não está tight nem loose.')
+    await expect(bb.locator('.balanca')).toContainText(/Passive \d de 7Aggressive 0 de 8/)
+    await expect(pagina(page, 'Todos os spots')).toContainText('BB: nem tight nem loose.')
+    await expect(bb.locator('.balanca .metade')).toHaveCount(2)
+    // O ponto fica na altura do centro.
+    await expect(bb.locator('.mira .voce')).toHaveAttribute('cy', '170')
+    await page.goto('/#/relatorio/u')
+    await expect(page.locator('.manchete')).toContainText('O erro mais comum foi pagar mão de raise.')
+    await expect(page.getByText(/Passive: \d de 7\. Aggressive: 0 de 8\./)).toBeVisible()
+    await page.goto('/')
+    await page.getByRole('button', { name: nomeDe(BB), exact: true }).click()
+    await expect(page.getByText('Você não está tight nem loose.')).toBeVisible()
+  })
   test('desafio encerrado com 5 mãos: poucas mãos, sem veredito, e fora do acerto por desafio', async ({ page }) => {
     await comHistorico(page, [sessaoJogada({ id: 'p', spot: BTN, maos: 5, joga: foldaTudo })])
     await page.goto(`/#/evolucao/${BTN}`)

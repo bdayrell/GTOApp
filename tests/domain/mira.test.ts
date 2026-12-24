@@ -17,11 +17,11 @@ describe('mira: o centro é o range', () => {
     expect(m.veredito).toBe('tight')
   })
   test('pagou metade das mãos de 3bet: 50 pontos para passive, e nada para tight ou loose', () => {
-    const m = mira(bb, jogar(bb, ['AA', 'call'], ['KK', 'raise'], ['JJ', 'call'], ['72o', 'fold']))!
+    const m = mira(bb, jogar(bb, ...vezes(4, 'AA', 'call'), ...vezes(4, 'KK', 'raise'), ...vezes(8, 'JJ', 'call'), ['72o', 'fold']))!
     expect(m).toMatchObject({ x: 0, y: -0.5 })
   })
   test('deu 3bet com metade das mãos de call: para cima, aggressive', () =>
-    expect(mira(bb, jogar(bb, ['JJ', 'raise'], ['TT', 'call'], ['AA', 'raise']))!.y).toBe(0.5))
+    expect(mira(bb, jogar(bb, ...vezes(4, 'JJ', 'raise'), ...vezes(4, 'TT', 'call'), ...vezes(8, 'AA', 'raise')))!.y).toBe(0.5))
   test('erra muito para os dois lados: fica no centro, mas com mancha grande', () => {
     const m = mira(btn, jogar(btn, ...vezes(5, 'AA', 'raise'), ...vezes(5, 'KK', 'fold'), ...vezes(5, '72o', 'fold'), ...vezes(5, '83o', 'raise')))!
     expect(m).toMatchObject({ x: 0, erro: 0.5, veredito: 'equilibrado' })
@@ -50,7 +50,7 @@ describe('a mira em uma frase', () => {
   })
   test('no BB: pagar com mão de 3bet e dar 3bet com mão de call', () => {
     const bbCom = (aa: 'call' | 'raise', jj: 'call' | 'raise') =>
-      mira(bb, jogar(bb, ...vezes(8, '72o', 'fold'), ...vezes(4, 'AA', aa), ...vezes(4, 'JJ', jj)))!
+      mira(bb, jogar(bb, ...vezes(8, '72o', 'fold'), ...vezes(8, 'AA', aa), ...vezes(8, 'JJ', jj)))!
     expect(leituraDaMira(bbCom('call', 'call'))).toBe('Você paga onde o range aumenta.')
     expect(leituraDaMira(bbCom('raise', 'raise'))).toBe('Você aumenta onde o range só paga.')
   })
@@ -66,7 +66,7 @@ describe('a mira em uma frase', () => {
 describe('a mira em uma palavra, para a página de todos os spots', () => {
   test('folda demais é tight; paga mão de 3bet é passive', () => {
     expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(8, 'AA', 'fold'), ...vezes(8, '72o', 'fold')))!)).toBe('tight')
-    expect(ladoDaMira(mira(bb, jogar(bb, ...vezes(8, 'AA', 'call'), ...vezes(8, '72o', 'fold')))!)).toBe('passive')
+    expect(ladoDaMira(mira(bb, jogar(bb, ...vezes(8, 'AA', 'call'), ...vezes(8, 'JJ', 'call'), ...vezes(8, '72o', 'fold')))!)).toBe('passive')
   })
   test('sem erro está perto do range; errando metade para cada lado, não', () => {
     expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(8, 'AA', 'raise'), ...vezes(8, '72o', 'fold')))!)).toBe('perto do range')
@@ -74,4 +74,31 @@ describe('a mira em uma palavra, para a página de todos os spots', () => {
   })
   test('com 7 mãos de jogo, poucas mãos', () =>
     expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(7, 'AA', 'fold'), ...vezes(8, '72o', 'fold')))!)).toBe('poucas mãos'))
+})
+
+describe('passive e aggressive pedem 8 mãos de 3bet e 8 de call', () => {
+  /** 15 folds certos, `raise` mãos de 3bet (as `pagas` primeiras com call) e `call` mãos de call. */
+  const bbCom = (raise: number, pagas: number, call: number) =>
+    mira(bb, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(pagas, 'AA', 'call'), ...vezes(raise - pagas, 'AA', 'raise'), ...vezes(call, 'JJ', 'call')))!
+  test('7 mãos de 3bet, 1 paga: não sai do centro na vertical e não diz que você paga demais', () => {
+    const m = bbCom(7, 1, 8)
+    expect(m).toMatchObject({ y: 0, faltaVertical: true })
+    expect(m.tendencia.passive).toMatchObject({ erros: 1, maos: 7 })
+    expect(leituraDaMira(m)).toBe('Você não está tight nem loose.')
+    expect(ladoDaMira(m)).toBe('nem tight nem loose')
+  })
+  test('com 8 de 3bet e 8 de call já diz; com 7 de call, não', () => {
+    expect(bbCom(8, 1, 8)).toMatchObject({ y: -0.125, faltaVertical: false })
+    expect(leituraDaMira(bbCom(8, 1, 8))).toBe('Você paga onde o range aumenta.')
+    expect(bbCom(8, 1, 7)).toMatchObject({ y: 0, faltaVertical: true })
+  })
+  test('pagar 7 de 7 mãos de 3bet não vira "erra para os dois lados"', () =>
+    expect(leituraDaMira(bbCom(7, 7, 8))).toBe('Você não está tight nem loose.'))
+  test('sem nenhum erro, continua "perto do range"', () => expect(leituraDaMira(bbCom(7, 0, 8))).toBe('Você está perto do range.'))
+  test('tight e loose seguem com a regra de antes: 8 de jogo e 8 de fold', () => {
+    const m = mira(bb, jogar(bb, ...vezes(8, '72o', 'fold'), ...vezes(4, 'AA', 'fold'), ...vezes(4, 'JJ', 'call')))!
+    expect(leituraDaMira(m)).toBe('Você folda mais do que o range pede.')
+  })
+  test('open do BTN não tem call: não falta nada', () =>
+    expect(mira(btn, jogar(btn, ['AA', 'raise']))!.faltaVertical).toBe(false))
 })

@@ -1,7 +1,7 @@
 import { MAOS_DO_DESAFIO } from './desafio.ts'
 import { soDesafios } from './evolucao.ts'
 import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
-import { mira, type Mira } from './mira.ts'
+import { mira, semVertical, type Mira } from './mira.ts'
 import type { Decisao } from './pontuacao.ts'
 import { progressoDoSpot, type SessaoSalva } from './progresso.ts'
 import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts'
@@ -61,17 +61,19 @@ export function resultadoDaSessao(sessao: SessaoSalva, todas: SessaoSalva[], spo
   const antes = miraDe(anteriores)
   const temMedia = antes !== null && antes.veredito !== null
   const completo = sessao.modo === 'desafio' && sessao.decisoes.length >= MAOS_DO_DESAFIO
-  const hoje = placar(sessao.decisoes)
+  const placarDeHoje = placar(sessao.decisoes)
+  const hoje = miraDe(sessao.decisoes)
 
   return {
-    placar: hoje,
+    placar: placarDeHoje,
     lentos: sessao.decisoes.filter((d) => d.lento).length,
     spots: jogados,
     completo,
-    hoje: miraDe(sessao.decisoes),
-    antes: temMedia ? antes : null,
+    hoje,
+    // Os dois pontos só se comparam nos mesmos eixos.
+    antes: !temMedia ? null : hoje?.faltaVertical ? semVertical(antes) : antes,
     diferenca:
-      temMedia && completo ? Math.round((hoje.parcelaDeAcertos - placar(anteriores).parcelaDeAcertos) * 100) : null,
+      temMedia && completo ? Math.round((placarDeHoje.parcelaDeAcertos - placar(anteriores).parcelaDeAcertos) * 100) : null,
     mapa: jogados.length === 1 ? mapaDeErros(progressoDoSpot([sessao], jogados[0]!).porMao) : null,
   }
 }

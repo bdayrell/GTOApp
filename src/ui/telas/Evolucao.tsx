@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { apelidosDosSpots } from '../../domain/apelidos.ts'
-import { desafiosCompletos, evolucaoDoSpot, soDesafios } from '../../domain/evolucao.ts'
+import { desafiosCompletos, evolucaoDoSpot, pontosDaMira, soDesafios } from '../../domain/evolucao.ts'
 import { leaks, type Leak } from '../../domain/leaks.ts'
 import type { Mao } from '../../domain/maos.ts'
-import { ladoDaMira, leituraDaMira, type Mira as DadosDaMira } from '../../domain/mira.ts'
+import { ladoDaMira, leituraDaMira } from '../../domain/mira.ts'
 import { porPeriodo, type SessaoSalva } from '../../domain/progresso.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
@@ -224,15 +224,14 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
       conta.
     </p>
   )
-  if (!e.mira) {
+  const pontos = pontosDaMira(e)
+  if (!e.mira || !pontos) {
     const quando = sempre.placar.maos === 0 ? 'ainda' : periodo.vazio
     return <Vazia nota={outraVersao}>{`Nenhum desafio neste spot ${quando}.`}</Vazia>
   }
 
-  const basta = (m: DadosDaMira | null): m is DadosDaMira => m !== null && m.veredito !== null
-  // Com poucas mãos em cada metade, vale o período inteiro, sem comparar.
-  const agora = basta(e.agora) ? e.agora : e.mira
-  const antes = basta(e.agora) && basta(e.antes) ? e.antes : null
+  const { agora, antes } = pontos
+  const bastam = agora.veredito !== null
   const { abertos, corrigidos } = leaks(sessoes, [spot])
   const descrever = (m: Mao) => {
     const h = e.progresso.porMao[m]
@@ -243,9 +242,9 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
       <section class="secao">
         <h2>Sua mira</h2>
         <p class="sub">
-          {leituraDaMira(agora)} {basta(agora) && O_CENTRO}
+          {leituraDaMira(agora)} {bastam && O_CENTRO}
         </p>
-        {basta(agora) && (
+        {bastam && (
           <Mira dados={[...(antes ? [{ mira: antes, nome: 'antes', antes: true }] : []), { mira: agora, nome: 'agora' }]} />
         )}
         <Balanca dados={e.mira.tendencia} />

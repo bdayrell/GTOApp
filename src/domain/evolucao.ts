@@ -50,6 +50,16 @@ export function evolucaoDoSpot(sessoes: SessaoSalva[], spot: SpotDeTreino): Evol
   }
 }
 
+/** O que a mira desenha: onde você está agora e, se der para comparar, onde estava antes. */
+export function pontosDaMira({ mira, antes, agora }: EvolucaoDoSpot): { agora: Mira; antes: Mira | null } | null {
+  if (!mira) return null
+  // Uma metade só serve se diz tanto quanto o período inteiro.
+  const serve = (m: Mira | null): m is Mira =>
+    m !== null && m.veredito !== null && (!m.faltaVertical || mira.faltaVertical)
+  if (!serve(agora)) return { agora: mira, antes: null }
+  return { agora, antes: serve(antes) ? antes : null }
+}
+
 /** "Acerto por desafio" na página de todos os spots: só os que chegaram às 30 mãos, do mais antigo ao mais novo. */
 export function desafiosCompletos(
   sessoes: SessaoSalva[],
