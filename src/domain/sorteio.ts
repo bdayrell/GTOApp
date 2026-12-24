@@ -5,7 +5,11 @@ import type { SpotDeTreino } from './spot-de-treino.ts'
 /** Devolve um número de 0 (incluso) a 1 (excluso). */
 export type Sorteador = () => number
 
-export type ModoDeSorteio = { tipo: 'facil' } | { tipo: 'dificil'; n: number }
+export type ModoDeSorteio =
+  | { tipo: 'facil' }
+  | { tipo: 'dificil'; n: number }
+  /** "Treinar estas mãos": só as mãos da lista, com peso igual. */
+  | { tipo: 'maos'; maos: Mao[] }
 
 export interface MaoSorteada {
   /** id do spot */
@@ -37,6 +41,10 @@ export const spotsSemBorda = (spots: SpotDeTreino[]): SpotDeTreino[] => spots.fi
 export function sortearMao(spots: SpotDeTreino[], modo: ModoDeSorteio, aleatorio: Sorteador): MaoSorteada {
   const spot = umDe(spots, aleatorio)
   if (modo.tipo === 'facil') return { spot: spot.id, ...umDe(BARALHO, aleatorio) }
+  if (modo.tipo === 'maos') {
+    const mao = umDe(modo.maos, aleatorio)
+    return { spot: spot.id, mao, cartas: umDe(combosDaMao(mao), aleatorio) }
+  }
 
   const faixa = maosAteNivel(spot.niveis, modo.n)
   if (faixa.length === 0) throw new Error(`${spot.name} não tem borda para o modo difícil`)

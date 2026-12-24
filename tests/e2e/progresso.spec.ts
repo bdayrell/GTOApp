@@ -40,15 +40,40 @@ test('jogar e recarregar no meio da sessão: o progresso continua lá', async ({
   expect(await maosNoProgresso(page)).toBe(4)
 })
 
-test('mapa de calor mostra as mãos erradas', async ({ page }) => {
+test('progresso do spot: tendência em taxa, mapa de erros por direção e período', async ({ page }) => {
   await jogar(page, 6)
   expect(await maosNoProgresso(page)).toBe(6)
   await page.screenshot({ path: 'test-results/progresso.png' })
   await page.locator('.linha', { has: page.locator('.parcela') }).first().click()
+  await expect(page.locator('.veredito')).toContainText(/Você está (tight|loose)|empatados/)
+  await expect(page.locator('.taxa.tight')).toContainText(/\d+ de \d+/)
   await expect(page.locator('.celula')).toHaveCount(169)
   await page.locator('.celula:not(.nunca)').first().click()
   await expect(page.locator('.detalhe')).toContainText(/em \d+ ve/)
-  await page.screenshot({ path: 'test-results/calor.png', fullPage: true })
+  await page.screenshot({ path: 'test-results/progresso-spot.png', fullPage: true })
+  await page.getByRole('button', { name: '7 dias' }).click()
+  await expect(page.locator('.veredito')).toBeVisible()
+})
+
+test('treinar estas mãos: começa uma sessão só com as mãos erradas do spot', async ({ page }) => {
+  await jogar(page, 8)
+  await page.goto('/#/progresso')
+  await page.locator('.linha', { has: page.locator('.parcela') }).first().click()
+  const lista = (await page.locator('.maos-para-treinar').textContent())!.split(' · ')
+  const nomeDoSpot = await page.getByRole('heading', { level: 1 }).textContent()
+  await page.getByRole('button', { name: /^Treinar (esta mão|estas \d+ mãos)/ }).click()
+  await expect(page.locator('.barra')).toContainText(nomeDoSpot!)
+  if ((await page.getByRole('button', { name: 'Range' }).getAttribute('aria-pressed')) !== 'true') {
+    await page.getByRole('button', { name: 'Range' }).click()
+  }
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(300)
+    await page.locator('.botoes .acao').first().click()
+    expect(lista).toContain(await page.locator('.celula.destaque').getAttribute('data-mao'))
+    // "Avançar sozinho" ficou desligado na tela inicial, então a próxima mão espera o toque.
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: 'Próxima' }).click()
+  }
 })
 
 test('exportar e importar num navegador limpo', async ({ page, browser }) => {
