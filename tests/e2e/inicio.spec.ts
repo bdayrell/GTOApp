@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arrastar, arrastarCartas, comPreferencias, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { arrastar, arrastarCartas, comPreferencias, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
 
 const TELAS = [
   { width: 360, height: 560 },
@@ -10,14 +10,6 @@ const paginaAtual = (page: Page) => page.locator('.ponto[aria-current="true"]').
 const paisagem = (page: Page) => page.locator('.cena canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())
 const chave = (page: Page) =>
   page.locator('.modos').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')))
-
-/** Dedo de verdade: o navegador decide se rola a página, o carrossel ou nada. */
-async function deslizar(page: Page, x: number, y: number, dx: number, dy: number) {
-  const cdp = await page.context().newCDPSession(page)
-  await cdp.send('Input.synthesizeScrollGesture', {
-    x, y, xDistance: dx, yDistance: dy, gestureSourceType: 'touch', speed: 1200, preventFling: false,
-  })
-}
 
 test('primeira vez: um toque em Iniciar e a primeira mão está na mesa', async ({ page }) => {
   await page.goto('/')
@@ -123,10 +115,11 @@ test('desafio: 30 mãos na borda, sem nota nem range, e fica salvo como desafio'
     // Só arrastando: esquerda é fold.
     await arrastarCartas(page, -90, 0)
   }
-  await expect(page.getByRole('heading', { name: /Fim da sessão: 30 mãos/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desafio: Open do BTN' })).toBeVisible()
+  await expect(page.locator('.manchete')).toHaveText(/^1\d de 30\. O erro mais comum foi foldar mão de jogo\.$/)
   const salvas = await sessoesSalvas(page)
   expect(salvas.map((s) => [s.modo, s.decisoes.length])).toEqual([['desafio', 30]])
-  // Metade das mãos é de fold: quem folda tudo acerta 15.
+  // Metade das mãos é de fold.
   expect(salvas[0]!.decisoes.filter((d) => d.esperada === 'fold')).toHaveLength(15)
 })
 
@@ -196,12 +189,13 @@ test('menu: leva às quatro telas e some durante o treino', async ({ page }) => 
   const menu = page.getByRole('navigation')
   for (const nome of ['Evolução', 'Spots', 'Ajustes']) {
     await menu.getByRole('link', { name: nome }).click()
-    await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: nome === 'Evolução' ? 'Todos os spots' : nome })).toBeVisible()
     await expect(menu.getByRole('link', { name: nome })).toHaveAttribute('aria-current', 'page')
     await semSobraNaLargura(page)
   }
   await page.goto('/#/progresso')
-  await expect(page.getByRole('heading', { level: 1, name: 'Evolução' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Todos os spots' })).toBeVisible()
+  await expect(menu.getByRole('link', { name: 'Evolução' })).toHaveAttribute('aria-current', 'page')
   await menu.getByRole('link', { name: 'Treinar' }).click()
   await iniciar(page)
   await expect(menu).toHaveCount(0)

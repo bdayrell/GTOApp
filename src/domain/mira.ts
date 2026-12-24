@@ -9,8 +9,10 @@ export const AMOSTRA_MINIMA = 8
 export interface Mira {
   /** Taxa loose menos taxa tight, de -1 (só folda) a 1 (joga tudo). */
   x: number
-  /** Taxa aggressive menos taxa passive; 0 em spot sem call. */
+  /** Taxa aggressive menos taxa passive; 0 em spot sem call ou enquanto `faltaVertical`. */
   y: number
+  /** Menos de 8 mãos de raise ou de call: de passive e aggressive, mostrar só o "x de y". */
+  faltaVertical: boolean
   /** Spot sem call: a mira é uma linha. */
   soHorizontal: boolean
   /** Taxa total de erro, de 0 a 1: o tamanho da mancha. */
@@ -24,15 +26,21 @@ export interface Mira {
 export function mira(spot: Pick<Spot, 'actions'>, decisoes: Decisao[]): Mira | null {
   if (decisoes.length === 0) return null
   const t = tendencia(spot, decisoes)
+  const { passive, aggressive } = t
+  const faltaVertical = !!passive && !!aggressive && Math.min(passive.maos, aggressive.maos) < AMOSTRA_MINIMA
   return {
     x: t.loose.parcela - t.tight.parcela,
-    y: t.passive && t.aggressive ? t.aggressive.parcela - t.passive.parcela : 0,
+    y: passive && aggressive && !faltaVertical ? aggressive.parcela - passive.parcela : 0,
+    faltaVertical,
     soHorizontal: t.passive === undefined,
     erro: decisoes.filter((d) => d.nota === 'erro').length / decisoes.length,
     veredito: Math.min(t.tight.maos, t.loose.maos) < AMOSTRA_MINIMA ? null : t.lado,
     tendencia: t,
   }
 }
+
+/** Só tight e loose, para comparar com uma mira em que falta a vertical. */
+export const semVertical = (m: Mira): Mira => ({ ...m, y: 0, faltaVertical: true })
 
 const LIMITE_DO_DESENHO = 0.36
 
@@ -43,15 +51,38 @@ export const travarNaMira = (v: number): number => Math.max(-LIMITE_DO_DESENHO, 
 const PERTO_DO_CENTRO = 0.06
 const ERRO_DOS_DOIS_LADOS = 0.15
 
-/** A mira em uma frase. */
-export function leituraDaMira(m: Mira): string {
-  if (m.veredito === null) return 'Ainda são poucas mãos para dizer para que lado você erra.'
-  const lados = [
-    { peso: -m.x, frase: 'Você folda mais do que o range pede.' },
-    { peso: m.x, frase: 'Você joga mãos que o range folda.' },
-    { peso: -m.y, frase: 'Você paga onde o range aumenta.' },
-    { peso: m.y, frase: 'Você aumenta onde o range só paga.' },
-  ].sort((a, b) => b.peso - a.peso)
-  if (lados[0]!.peso >= PERTO_DO_CENTRO) return lados[0]!.frase
-  return m.erro > ERRO_DOS_DOIS_LADOS ? 'Você erra para os dois lados.' : 'Você está perto do range.'
+type Lado = 'tight' | 'loose' | 'passive' | 'aggressive'
+export type LadoDaMira = Lado | 'perto do range' | 'os dois lados' | 'nem tight nem loose' | 'poucas mãos'
+
+/** A mira em uma palavra: o lado mais longe do centro. */
+export function ladoDaMira(m: Mira): LadoDaMira {
+  if (m.veredito === null) return 'poucas mãos'
+  const lados: { peso: number; lado: Lado }[] = [
+    { peso: -m.x, lado: 'tight' },
+    { peso: m.x, lado: 'loose' },
+    { peso: -m.y, lado: 'passive' },
+    { peso: m.y, lado: 'aggressive' },
+  ]
+  const maior = lados.sort((a, b) => b.peso - a.peso)[0]!
+  if (maior.peso >= PERTO_DO_CENTRO) return maior.lado
+
+  // Faltando a vertical, os erros de passive e aggressive não entram na conta, mas também não viram elogio.
+  const { tight, loose } = m.tendencia
+  const erro = m.faltaVertical ? (tight.erros + loose.erros) / (tight.maos + loose.maos) : m.erro
+  if (erro > ERRO_DOS_DOIS_LADOS) return 'os dois lados'
+  return erro < m.erro ? 'nem tight nem loose' : 'perto do range'
 }
+
+const FRASES: Record<LadoDaMira, string> = {
+  tight: 'Você folda mais do que o range pede.',
+  loose: 'Você joga mãos que o range folda.',
+  passive: 'Você paga onde o range aumenta.',
+  aggressive: 'Você aumenta onde o range só paga.',
+  'perto do range': 'Você está perto do range.',
+  'os dois lados': 'Você erra para os dois lados.',
+  'nem tight nem loose': 'Você não está tight nem loose.',
+  'poucas mãos': 'Ainda são poucas mãos para dizer para que lado você erra.',
+}
+
+/** A mira em uma frase. */
+export const leituraDaMira = (m: Mira): string => FRASES[ladoDaMira(m)]

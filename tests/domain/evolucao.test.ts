@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { antesEAgora, evolucaoDoSpot } from '../../src/domain/evolucao.ts'
+import { antesEAgora, desafiosCompletos, evolucaoDoSpot, pontosDaMira } from '../../src/domain/evolucao.ts'
 import { bbVsUtg, btnOpen, jogar, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -63,4 +63,31 @@ test('range editado (versão 2): a evolução ignora as mãos da versão 1 e diz
   expect(e.progresso).toMatchObject({ placar: { maos: 1, erros: 0 }, maosDeOutraVersao: 2 })
   expect(e.mira).toMatchObject({ x: 0, erro: 0 })
   expect(e.antes).toBeNull()
+})
+
+test('acerto por desafio em todos os spots: só desafios de 30 mãos, em ordem de data, com os spots de cada um', () => {
+  const soBtn = sessaoDe('desafio', 'btn', 2, jogar(btn, ...vezes(27, 'AA', 'raise'), ...vezes(3, 'AA', 'fold')))
+  const misto = sessaoDe('desafio', 'misto', 1, jogar(btn, ...vezes(15, 'AA', 'raise')), jogar(bb, ...vezes(15, 'AA', 'raise')))
+  const curto = sessaoDe('desafio', 'curto', 3, jogar(btn, ...vezes(29, 'AA', 'raise')))
+  const estudo = sessaoDe('estudo', 'estudo', 4, jogar(btn, ...vezes(30, 'AA', 'raise')))
+  expect(desafiosCompletos([soBtn, misto, curto, estudo], [bb, btn]).map((d) => [d.id, d.parcelaDeAcertos, d.spots])).toEqual([
+    ['misto', 1, ['btn-open', 'bb-vs-utg']],
+    ['btn', 0.9, ['btn-open']],
+  ])
+})
+
+describe('que pontos a mira desenha', () => {
+  /** Um desafio no BB: 15 folds, 5 mãos de 3bet (2 pagas) e 10 de call. */
+  const noBB = (id: string, inicio: number) =>
+    sessaoDe('desafio', id, inicio, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(2, 'AA', 'call'), ...vezes(3, 'AA', 'raise'), ...vezes(10, 'JJ', 'call')))
+  const pontos = (n: number) => pontosDaMira(evolucaoDoSpot(Array.from({ length: n }, (_, i) => noBB(`${i}`, i)), bb))!
+  test('1 desafio, 5 mãos de 3bet: um ponto só, na altura do centro', () =>
+    expect(pontos(1)).toMatchObject({ antes: null, agora: { y: 0, faltaVertical: true } }))
+  test('2 desafios, 10 mãos de 3bet no período mas 5 em cada metade: um ponto só, do período, já com passive', () =>
+    expect(pontos(2)).toMatchObject({ antes: null, agora: { y: -0.4 } }))
+  test('3 desafios: "antes" tem só 5 mãos de 3bet e não aparece', () =>
+    expect(pontos(3)).toMatchObject({ antes: null, agora: { y: -0.4 } }))
+  test('4 desafios: 10 de cada lado, aparecem os dois', () =>
+    expect(pontos(4)).toMatchObject({ antes: { y: -0.4 }, agora: { y: -0.4 } }))
+  test('sem mãos não há pontos', () => expect(pontosDaMira(evolucaoDoSpot([], bb))).toBeNull())
 })

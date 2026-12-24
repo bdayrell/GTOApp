@@ -3,6 +3,7 @@ import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
 import { mira, type Mira } from './mira.ts'
 import type { Decisao } from './pontuacao.ts'
 import { progressoDoSpot, type ProgressoDoSpot, type SessaoSalva } from './progresso.ts'
+import { placar, type Placar } from './relatorio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 
 /** Só o desafio conta na evolução (D5). Todo cálculo da evolução começa por aqui. */
@@ -47,4 +48,28 @@ export function evolucaoDoSpot(sessoes: SessaoSalva[], spot: SpotDeTreino): Evol
     antes: miraDe(antes),
     agora: miraDe(agora),
   }
+}
+
+/** O que a mira desenha: onde você está agora e, se der para comparar, onde estava antes. */
+export function pontosDaMira({ mira, antes, agora }: EvolucaoDoSpot): { agora: Mira; antes: Mira | null } | null {
+  if (!mira) return null
+  // Uma metade só serve se diz tanto quanto o período inteiro.
+  const serve = (m: Mira | null): m is Mira =>
+    m !== null && m.veredito !== null && (!m.faltaVertical || mira.faltaVertical)
+  if (!serve(agora)) return { agora: mira, antes: null }
+  return { agora, antes: serve(antes) ? antes : null }
+}
+
+/** "Acerto por desafio" na página de todos os spots: só os que chegaram às 30 mãos, do mais antigo ao mais novo. */
+export function desafiosCompletos(
+  sessoes: SessaoSalva[],
+  spots: Pick<SpotDeTreino, 'id' | 'version'>[],
+): (Placar & { id: string; inicio: number; spots: string[] })[] {
+  const versoes = new Map(spots.map((s) => [s.id, s.version]))
+  return soDesafios(sessoes)
+    .filter((s) => s.decisoes.length >= MAOS_DO_DESAFIO)
+    .map((s) => ({ ...s, decisoes: s.decisoes.filter((d) => versoes.get(d.spot) === d.versao) }))
+    .filter((s) => s.decisoes.length > 0)
+    .sort((a, b) => a.inicio - b.inicio)
+    .map((s) => ({ id: s.id, inicio: s.inicio, spots: [...new Set(s.decisoes.map((d) => d.spot))], ...placar(s.decisoes) }))
 }

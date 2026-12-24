@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { MAOS_DO_DESAFIO } from '../../domain/desafio.ts'
 import { maosDaSemana, resumoDosDesafios, saudacao } from '../../domain/inicio.ts'
-import { MAOS_DO_ESTUDO_DE_LEAK, fraseDoLeak, leaks } from '../../domain/leaks.ts'
+import { fraseDoLeak, leaks, type Leak } from '../../domain/leaks.ts'
 import { porPeriodo, type ModoDaSessao, type SessaoSalva } from '../../domain/progresso.ts'
 import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
@@ -10,11 +10,13 @@ import { spotsSemBorda } from '../../domain/sorteio.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
 import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots, nomeDaDificuldade } from '../componentes/FolhasDoInicio.tsx'
-import { IconeAnterior, IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
-import { spotPorId, spots } from '../dados.ts'
+import { IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
+import { Pontos } from '../componentes/Pontos.tsx'
+import { spots } from '../dados.ts'
 import { plural } from '../formato.ts'
 import { desenharSerra } from '../serra.ts'
 import type { Configuracao, Sessao } from '../sessao.ts'
+import { semMovimento, useCarrossel } from '../useCarrossel.ts'
 
 interface Props {
   emAndamento: Sessao | null
@@ -23,6 +25,7 @@ interface Props {
   prefs: Preferencias
   aoMudar: (mudanca: Partial<Preferencias>) => void
   aoComecar: (c: Configuracao) => void
+  aoEstudarLeak: (l: Leak) => void
 }
 
 const PERIODO_DOS_LEAKS = 30
@@ -31,9 +34,8 @@ const MAOS_DO_DIA_CHEIO = 33
 const DURACAO_DO_CEU_MS = 480
 
 const ceuDo = (modo: ModoDaSessao) => (modo === 'desafio' ? 1 : 0)
-const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar }: Props) {
+export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoEstudarLeak }: Props) {
   const [folha, setFolha] = useState<'spots' | 'dificuldade' | 'maos' | null>(null)
   const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [prefs.escolhidos])
   const pagina = paginaDaSelecao(paginas, prefs.spots)
@@ -53,11 +55,10 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
 
   // A paisagem acompanha o dedo, então posição e céu ficam fora do estado: desenham sem redesenhar a tela.
   const canvas = useRef<HTMLCanvasElement>(null)
-  const carrossel = useRef<HTMLDivElement>(null)
   const chave = useRef<HTMLDivElement>(null)
   const perfis = useMemo(() => paginas.map((p) => perfilDaSerra(p.spots)), [paginas])
-  const paisagem = useRef({ perfis, pagina, pos: pagina, ceu: ceuDo(modo), voo: 0 })
-  Object.assign(paisagem.current, { perfis, pagina })
+  const paisagem = useRef({ perfis, pos: pagina, ceu: ceuDo(modo), voo: 0 })
+  paisagem.current.perfis = perfis
 
   const pintar = () => {
     const p = paisagem.current
@@ -83,42 +84,16 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
     p.voo = requestAnimationFrame(quadro)
   }
 
-  const alinhar = () => {
-    const c = carrossel.current
-    // O navegador ainda avisa uma mudança de tamanho quando a tela já saiu.
-    if (!c) return
-    c.scrollLeft = paisagem.current.pagina * c.clientWidth
-    paisagem.current.pos = paisagem.current.pagina
-    pintar()
-  }
-  useLayoutEffect(alinhar, [paginas])
-  useEffect(() => {
-    const olho = new ResizeObserver(alinhar)
-    olho.observe(canvas.current!)
-    return () => {
-      olho.disconnect()
-      cancelAnimationFrame(paisagem.current.voo)
-    }
-  }, [])
-
-  const pedido = useRef(0)
-  const deslizou = () => {
-    if (pedido.current) return
-    pedido.current = requestAnimationFrame(() => {
-      pedido.current = 0
-      const c = carrossel.current
-      if (!c) return
-      paisagem.current.pos = c.scrollLeft / c.clientWidth
+  const { caixa, aoRolar, irParaPagina } = useCarrossel({
+    total: paginas.length,
+    pagina,
+    aoMover: (pos) => {
+      paisagem.current.pos = pos
       pintar()
-      const nova = Math.round(paisagem.current.pos)
-      if (nova === paisagem.current.pagina || !paginas[nova]) return
-      aoMudar({ spots: nova === 0 ? null : paginas[nova]!.spots.map((s) => s.id) })
-    })
-  }
-  const irParaPagina = (i: number) => {
-    const c = carrossel.current!
-    c.scrollTo({ left: i * c.clientWidth, behavior: semMovimento() ? 'instant' : 'smooth' })
-  }
+    },
+    aoTrocar: (nova) => aoMudar({ spots: nova === 0 ? null : paginas[nova]!.spots.map((s) => s.id) }),
+  })
+  useEffect(() => () => cancelAnimationFrame(paisagem.current.voo), [])
 
   const semBorda = desafio || prefs.tipo === 'dificil' ? spotsSemBorda(selecionados) : []
   const impedimento =
@@ -138,15 +113,6 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
             avancar: prefs.avancar,
           },
     )
-  const estudarLeak = () =>
-    aoComecar({
-      modo: 'estudo',
-      spots: [spotPorId.get(maiorLeak!.spot)!],
-      sorteio: { tipo: 'maos', maos: maiorLeak!.estudar },
-      total: MAOS_DO_ESTUDO_DE_LEAK,
-      avancar: prefs.avancar,
-    })
-
   const escolherSpots = (classe: string) => (
     <button type="button" class={`escolher ${classe}`} onClick={() => setFolha('spots')}>
       Escolher spots
@@ -161,7 +127,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
           <span>{saudacao(new Date(agora).getHours(), prefs.nome)}</span>
           {escolherSpots('so-celular')}
         </div>
-        <div ref={carrossel} class="carrossel" tabIndex={0} role="group" aria-label="Spots, arraste para o lado" onScroll={deslizou}>
+        <div ref={caixa} class="carrossel" tabIndex={0} role="group" aria-label="Spots, arraste para o lado" onScroll={aoRolar}>
           {paginas.map((p, i) => (
             <div key={p.id} class="slide" aria-hidden={i !== pagina}>
               <h1>{p.nome}</h1>
@@ -169,20 +135,9 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
             </div>
           ))}
         </div>
-        <div class="pontos">
-          <button type="button" class="redondo so-largo" aria-label="Spot anterior" disabled={pagina === 0} onClick={() => irParaPagina(pagina - 1)}>
-            <IconeAnterior />
-          </button>
-          {paginas.map((p, i) => (
-            <button key={p.id} type="button" class="ponto" aria-label={p.nome} aria-current={i === pagina} onClick={() => irParaPagina(i)}>
-              <i />
-            </button>
-          ))}
-          <button type="button" class="redondo so-largo" aria-label="Próximo spot" disabled={pagina === paginas.length - 1} onClick={() => irParaPagina(pagina + 1)}>
-            <IconeProximo />
-          </button>
+        <Pontos nomes={paginas.map((p) => p.nome)} pagina={pagina} aoIr={irParaPagina}>
           {escolherSpots('so-largo')}
-        </div>
+        </Pontos>
       </div>
 
       <div class="lancar">
@@ -214,7 +169,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar 
           </button>
         )}
         {maiorLeak && !emAndamento && (
-          <button type="button" class="secundario maior-leak" onClick={estudarLeak}>
+          <button type="button" class="secundario maior-leak" onClick={() => aoEstudarLeak(maiorLeak)}>
             <span>
               <small>Seu maior leak</small>
               {fraseDoLeak(maiorLeak)}

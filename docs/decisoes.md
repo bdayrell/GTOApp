@@ -94,16 +94,15 @@ Princípio: para quem está decorando ranges, o relatório tem que dizer **quais
 
 Relatório de fim de sessão (MVP), nesta ordem:
 
-1. **Placar**: % de acertos, número de erros grosseiros em destaque, tempo médio.
-2. **Direção do erro por spot**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
+1. **Conclusão em uma frase**: "24 de 30. O erro mais comum foi pagar mão de raise." Empate entre dois lados: "Nenhum tipo de erro se destacou." Embaixo, só no desafio completo, quantos pontos acima ou abaixo da média dos desafios anteriores nos mesmos spots; depois os erros grosseiros e os acertos lentos.
+2. **Direção do erro**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
    - *Tight*: foldou onde o range joga.
    - *Loose*: jogou onde o range folda.
    - *Passive*: pagou onde o range só aumenta.
    - *Aggressive*: aumentou onde o range só paga.
-   Mostrado de dois jeitos:
-   - Em frase: "BB vs UTG: 7 de 9 erros foram tight (fold com mão de call)".
-   - Em **porcentagem dentro de cada lado** (seção "Tendência" abaixo).
-3. **Mãos para estudar**: lista dos erros (grosseiros primeiro) e dos acertos lentos, cada um com a grade do spot destacando a célula.
+   No fim do desafio aparece no mapa de erros da sessão e na mira de hoje, com a média de antes vazada. Com mais de um spot não há mapa: aparece a lista de mãos, e a mira só fala de tight e loose.
+3. **Mãos para rever**: lista dos erros (grosseiros primeiro) e dos acertos lentos, cada um com a linha da mão.
+4. **Estudar os erros**: um estudo só com as mãos erradas da sessão, cada uma no seu spot e uma vez, a mais errada primeiro. Errou de novo, ela volta depois de mais duas mãos. Mão que você já acertou duas vezes seguidas depois do erro fica de fora.
 
 **Tendência** (22/12), por spot:
 
@@ -131,6 +130,8 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - Tamanho da mancha: taxa total de erro. Quem erra muito para os dois lados fica no centro, mas com mancha grande.
 - Spot sem call só tem a horizontal.
 - Menos de 8 mãos de fold ou menos de 8 de jogo: sem veredito, só "x de y".
+- *Passive* e *aggressive* só entram com 8 mãos de raise e 8 de call. Abaixo disso, a frase fala só de tight e loose, os números aparecem como "x de y" e o ponto não sai do centro na vertical. Um desafio no BB tem 7 ou 8 de cada, então essa leitura começa no segundo. Se os únicos erros forem desse tipo, a frase é "Você não está tight nem loose".
+- Se uma metade não chega às 8 mãos e o período chega, a mira mostra um ponto só, do período inteiro.
 - Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.

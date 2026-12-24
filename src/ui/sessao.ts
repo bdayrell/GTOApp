@@ -1,7 +1,9 @@
-import { MAOS_DO_DESAFIO, sortearDesafio } from '../domain/desafio.ts'
+import { sortearDesafio } from '../domain/desafio.ts'
+import { combosDaMao } from '../domain/maos.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
 import { decidir } from '../domain/pontuacao.ts'
-import { criarSorteador, sortearMao, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
+import { repetirMaisTarde, type MaoParaRever } from '../domain/rever.ts'
+import { criarSorteador, sortearMao, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import type { IdAcao } from '../domain/spot.ts'
 import { config, spotPorId } from './dados.ts'
@@ -12,22 +14,21 @@ export type Configuracao =
   | {
       modo: 'estudo'
       spots: SpotDeTreino[]
-      sorteio: ModoDeSorteio
-      /** null = livre, até encerrar. */
+      /** `rever` é "Estudar os erros": cada mão uma vez, e a que errar de novo volta. */
+      sorteio: ModoDeSorteio | { tipo: 'rever'; maos: MaoParaRever[] }
+      /** null = livre, até encerrar (ou até acabar a fila). */
       total: number | null
       /** Avança sozinho depois da resposta (T5). */
       avancar: boolean
     }
-
-export const totalDeMaos = (c: Configuracao) => (c.modo === 'desafio' ? MAOS_DO_DESAFIO : c.total)
 
 export interface Sessao {
   id: string
   inicio: number
   configuracao: Configuracao
   aleatorio: Sorteador
-  /** As 30 mãos do desafio, sorteadas no começo; vazia no estudo. */
-  desafio: MaoSorteada[]
+  /** As mãos já definidas no começo: as 30 do desafio ou os erros a rever. Vazia no estudo com sorteio. */
+  fila: MaoSorteada[]
   atual: MaoSorteada
   decisoes: Decisao[]
   /** A mão de cada decisão, com as cartas, para o botão voltar. */
@@ -45,16 +46,32 @@ function novaSemente(): number {
 /** crypto.randomUUID só existe em https; no celular, pela rede de casa, o app abre em http. */
 const novoId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('')
 
+function filaDe(c: Configuracao, aleatorio: Sorteador): MaoSorteada[] {
+  if (c.modo === 'desafio') return sortearDesafio(c.spots, aleatorio)
+  if (c.sorteio.tipo !== 'rever') return []
+  return c.sorteio.maos.map((m) => ({ ...m, cartas: umDe(combosDaMao(m.mao), aleatorio) }))
+}
+function sortear(c: Configuracao, aleatorio: Sorteador): MaoSorteada {
+  if (c.modo === 'desafio' || c.sorteio.tipo === 'rever') throw new Error('estas mãos vêm da fila')
+  return sortearMao(c.spots, c.sorteio, aleatorio)
+}
+
+/** null = livre, até encerrar. */
+export function totalDeMaos({ fila, configuracao: c }: Sessao): number | null {
+  if (fila.length > 0) return fila.length
+  return c.modo === 'estudo' ? c.total : null
+}
+
 export function comecar(configuracao: Configuracao): Sessao {
   const aleatorio = criarSorteador(novaSemente())
-  const desafio = configuracao.modo === 'desafio' ? sortearDesafio(configuracao.spots, aleatorio) : []
+  const fila = filaDe(configuracao, aleatorio)
   return {
     id: novoId(),
     inicio: Date.now(),
     configuracao,
     aleatorio,
-    desafio,
-    atual: configuracao.modo === 'desafio' ? desafio[0]! : sortearMao(configuracao.spots, configuracao.sorteio, aleatorio),
+    fila,
+    atual: fila[0] ?? sortear(configuracao, aleatorio),
     decisoes: [],
     jogadas: [],
     respondida: false,
@@ -67,16 +84,23 @@ export function responder(s: Sessao, acao: IdAcao, ms: number): Sessao {
     em: Date.now(),
     limiteLento: config.slowDecisionSeconds,
   })
-  return { ...s, decisoes: [...s.decisoes, decisao], jogadas: [...s.jogadas, s.atual], respondida: true }
+  const decisoes = [...s.decisoes, decisao]
+  const c = s.configuracao
+  const volta = c.modo === 'estudo' && c.sorteio.tipo === 'rever' && decisao.nota === 'erro'
+  return {
+    ...s,
+    decisoes,
+    fila: volta ? repetirMaisTarde(s.fila, decisoes.length) : s.fila,
+    jogadas: [...s.jogadas, s.atual],
+    respondida: true,
+  }
 }
 
 export function acabou(s: Sessao): boolean {
-  const total = totalDeMaos(s.configuracao)
+  const total = totalDeMaos(s)
   return total !== null && s.decisoes.length >= total
 }
 
 export function proxima(s: Sessao): Sessao {
-  const c = s.configuracao
-  const atual = c.modo === 'desafio' ? s.desafio[s.decisoes.length]! : sortearMao(c.spots, c.sorteio, s.aleatorio)
-  return { ...s, atual, respondida: false }
+  return { ...s, atual: s.fila[s.decisoes.length] ?? sortear(s.configuracao, s.aleatorio), respondida: false }
 }
