@@ -1,6 +1,6 @@
 # Plano v2: decisões do app de treino pré-flop
 
-Dec 19, 2026 · @Bruno
+Dec 19, 2026
 
 Este documento substitui o plano anterior e é a fonte única das decisões: cada uma aparece uma vez. O mesmo texto está no kit para o Claude Code em `docs/decisoes.md`, junto com `CLAUDE.md`, as sessões por fase e o guia do formato de ranges.
 

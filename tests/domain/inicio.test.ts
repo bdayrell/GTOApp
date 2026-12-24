@@ -70,9 +70,9 @@ describe('mãos da semana', () => {
 
 describe('saudação', () => {
   test('muda com a hora e só usa o nome se houver', () => {
-    expect(saudacao(8, 'Bruno')).toBe('Bom dia, Bruno')
+    expect(saudacao(8, 'Ana')).toBe('Bom dia, Ana')
     expect(saudacao(12, '')).toBe('Boa tarde')
     expect(saudacao(18, '  ')).toBe('Boa noite')
-    expect(saudacao(3, 'Bruno')).toBe('Boa noite, Bruno')
+    expect(saudacao(3, 'Ana')).toBe('Boa noite, Ana')
   })
 })
