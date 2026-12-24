@@ -1,15 +1,17 @@
 import type { VNode } from 'preact'
-import { useEffect, useState } from 'preact/hooks'
-import type { Mao } from '../domain/maos.ts'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { MAOS_DO_ESTUDO_DE_LEAK, type Leak } from '../domain/leaks.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
+import { maosParaRever } from '../domain/rever.ts'
+import { spotsSemBorda } from '../domain/sorteio.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
-import { spotPorId } from './dados.ts'
+import { spotPorId, spots } from './dados.ts'
 import { irPara, trocarPor, useRota } from './rota.ts'
 import { acabou, comecar, proxima, responder, type Configuracao, type Sessao } from './sessao.ts'
 import { Ajustes } from './telas/Ajustes.tsx'
+import { Evolucao } from './telas/Evolucao.tsx'
 import { Inicio } from './telas/Inicio.tsx'
-import { Progresso, ProgressoNoSpot } from './telas/Progresso.tsx'
-import { Relatorio } from './telas/Relatorio.tsx'
+import { Resultado } from './telas/Resultado.tsx'
 import { Spots } from './telas/Spots.tsx'
 import { Treino } from './telas/Treino.tsx'
 import { VerSpot } from './telas/VerSpot.tsx'
@@ -24,16 +26,26 @@ export function App() {
   const progresso = useProgresso()
   const [prefs, mudarPrefs] = usePreferencias()
   const [sessao, setSessao] = useState<Sessao | null>(null)
-  const [ultimaConfiguracao, setUltimaConfiguracao] = useState<Configuracao | null>(null)
+  /** Os spots escolhidos em cada sessão jogada, para "Novo desafio" repetir a escolha. */
+  const escolhidos = useRef(new Map<string, Configuracao['spots']>())
 
   const iniciar = (c: Configuracao) => {
-    setUltimaConfiguracao(c)
-    setSessao(comecar(c))
+    const nova = comecar(c)
+    escolhidos.current.set(nova.id, c.spots)
+    setSessao(nova)
   }
   const treinar = (c: Configuracao) => {
     iniciar(c)
     irPara('treino')
   }
+  const estudarLeak = (l: Leak) =>
+    treinar({
+      modo: 'estudo',
+      spots: [spotPorId.get(l.spot)!],
+      sorteio: { tipo: 'maos', maos: l.estudar },
+      total: MAOS_DO_ESTUDO_DE_LEAK,
+      avancar: prefs.avancar,
+    })
   const encerrar = (s: Sessao) => {
     setSessao(null)
     trocarPor(s.decisoes.length > 0 ? `relatorio/${s.id}` : '')
@@ -57,11 +69,28 @@ export function App() {
 
   // Sem menu: treino e resultado.
   if (salva) {
-    const repetir = ultimaConfiguracao && (() => {
-      iniciar(ultimaConfiguracao)
+    const jogados = escolhidos.current.get(salva.id) ?? spots.filter((s) => salva.decisoes.some((d) => d.spot === s.id))
+    const erros = maosParaRever(salva.decisoes).filter((m) => spotPorId.has(m.spot))
+    const seguirCom = (c: Configuracao) => () => {
+      iniciar(c)
       trocarPor('treino')
-    })
-    return <Relatorio key={salva.id} sessao={salva} aviso={progresso.aviso} aoRepetir={repetir ?? undefined} />
+    }
+    return (
+      <Resultado
+        key={salva.id}
+        sessao={salva}
+        sessoes={progresso.sessoes}
+        aviso={progresso.aviso}
+        aoEstudarErros={
+          erros.length > 0
+            ? seguirCom({ modo: 'estudo', spots: jogados, sorteio: { tipo: 'rever', maos: erros }, total: null, avancar: prefs.avancar })
+            : undefined
+        }
+        aoDesafiar={
+          jogados.length > 0 && spotsSemBorda(jogados).length === 0 ? seguirCom({ modo: 'desafio', spots: jogados }) : undefined
+        }
+      />
+    )
   }
   if (tela === 'treino' && sessao) {
     const { modo } = sessao.configuracao
@@ -92,15 +121,9 @@ export function App() {
   )
   if (tela === 'spot' && spot) return comMenu('spots', <VerSpot key={spot.id} spot={spot} />)
   if (tela === 'spots') return comMenu('spots', <Spots />)
-  if (tela === 'evolucao' && spot) {
-    const treinarMaos = (maos: Mao[]) =>
-      treinar({ modo: 'estudo', spots: [spot], sorteio: { tipo: 'maos', maos }, total: 20, avancar: prefs.avancar })
-    return comMenu(
-      'evolucao',
-      <ProgressoNoSpot key={spot.id} spot={spot} sessoes={progresso.sessoes} aoTreinarMaos={treinarMaos} />,
-    )
+  if (tela === 'evolucao') {
+    return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spotAberto={id} aoEstudarLeak={estudarLeak} />)
   }
-  if (tela === 'evolucao') return comMenu('evolucao', <Progresso sessoes={progresso.sessoes} />)
   if (tela === 'ajustes') {
     return comMenu(
       'ajustes',
@@ -122,6 +145,7 @@ export function App() {
       prefs={prefs}
       aoMudar={mudarPrefs}
       aoComecar={treinar}
+      aoEstudarLeak={estudarLeak}
     />,
   )
 }

@@ -272,7 +272,7 @@ test('voltar do navegador no meio do treino não perde a sessão', async ({ page
   await expect(nota(page)).toBeVisible()
 })
 
-test('fim do estudo: a última mão leva ao relatório', async ({ page }) => {
+test('fim do estudo: a última mão leva ao resultado', async ({ page }) => {
   await comPreferencias(page, { avancar: false, total: 2 })
   await page.goto('/?seed=42')
   await iniciar(page)
@@ -280,7 +280,9 @@ test('fim do estudo: a última mão leva ao relatório', async ({ page }) => {
   await page.getByRole('button', { name: 'Próxima' }).click()
   await responder(page)
   await page.getByRole('button', { name: 'Ver relatório' }).click()
-  await expect(page.getByRole('heading', { name: /Fim da sessão: 2 mãos/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fim do estudo' })).toBeVisible()
+  await expect(page.locator('.manchete')).toContainText('de 2.')
+  await expect(page.locator('.complemento')).toContainText('Estudo não conta na evolução')
 })
 
 test.describe('computador (1440x840)', () => {

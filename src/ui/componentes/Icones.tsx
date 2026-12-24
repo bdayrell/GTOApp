@@ -30,3 +30,4 @@ export const IconeAjustes = () => (
 export const IconeFechar = () => <Icone><path d="M6 6l12 12M18 6L6 18" /></Icone>
 export const IconeAnterior = () => <Icone><path d="M14.5 5.5L8 12l6.5 6.5" /></Icone>
 export const IconeProximo = () => <Icone><path d="M9.5 5.5L16 12l-6.5 6.5" /></Icone>
+export const IconeAbrir = () => <Icone><path d="M6 9.5l6 6 6-6" /></Icone>

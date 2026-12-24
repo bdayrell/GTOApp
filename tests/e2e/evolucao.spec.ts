@@ -1,0 +1,336 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import { familiaDaMao } from '../../src/domain/familias.ts'
+import { comPreferencias, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { SPOTS, comHistorico, foldaA, foldaTudo, sessaoJogada } from './historico.ts'
+
+const BB = 'bb-vs-utg-2.5x-100bb'
+const BTN = 'btn-rfi-2.5x-100bb'
+const SB = 'sb-rfi-3x-100bb'
+const nomeDe = (id: string) => SPOTS.find((s) => s.id === id)!.name
+
+/** Folda todas as mãos de jogo no BTN, erra uma família no BB e joga o SB sem errar. */
+const HISTORICO = [
+  sessaoJogada({ id: 'a', spot: BB, haDias: 6, joga: foldaA('Ax suited') }),
+  sessaoJogada({ id: 'b', spot: BB, haDias: 5, joga: foldaA('Ax suited') }),
+  sessaoJogada({ id: 'c', spot: BTN, haDias: 4, joga: foldaTudo }),
+  sessaoJogada({ id: 'd', spot: SB, haDias: 3 }),
+  sessaoJogada({ id: 'e', spot: BTN, haDias: 2, joga: foldaTudo }),
+]
+const TELAS = [
+  { width: 360, height: 560 },
+  { width: 390, height: 800 },
+  { width: 412, height: 760 },
+]
+const nomeDaPagina = (page: Page) => page.getByRole('heading', { level: 1 })
+const pagina = (page: Page, nome: string) => page.getByRole('region', { name: nome })
+const paisagem = (page: Page) => page.locator('.vale canvas').evaluate((c) => (c as HTMLCanvasElement).toDataURL())
+
+for (const tela of TELAS) {
+  test.describe(`${tela.width}x${tela.height}`, () => {
+    test.use({ viewport: tela })
+
+    test('deslizar na página, no nome e sobre o mapa troca de spot; rolar para baixo não', async ({ page }) => {
+      await comHistorico(page, HISTORICO)
+      await page.goto('/#/evolucao')
+      await expect(nomeDaPagina(page)).toHaveText('Todos os spots')
+      await semSobraNaLargura(page)
+      const antes = await paisagem(page)
+      const paraOLado = -tela.width * 0.6
+
+      // Na página.
+      await deslizar(page, tela.width * 0.8, tela.height * 0.55, paraOLado, 0)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+      await expect.poll(() => paisagem(page)).not.toBe(antes)
+
+      // Rolar para baixo, mesmo torto, rola a página e não troca de spot.
+      const rolagem = () => pagina(page, nomeDe(BB)).evaluate((e) => e.scrollTop)
+      for (const dx of [0, -40, 40]) {
+        const de = await rolagem()
+        await deslizar(page, tela.width / 2, tela.height * 0.6, dx, -120)
+        await expect.poll(rolagem).toBeGreaterThan(de)
+        await page.waitForTimeout(250)
+        await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+      }
+      const sobra = await page.locator('.paginas').evaluate((c) => c.scrollLeft % c.clientWidth)
+      expect(sobra).toBeLessThan(1)
+
+      // Sobre o mapa: de pé rola, de lado troca.
+      const mapa = pagina(page, nomeDe(BB)).locator('.grade')
+      await mapa.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      const c = (await mapa.boundingBox())!
+      const [x, y] = [c.x + c.width * 0.8, tela.height * 0.55]
+      expect(y).toBeGreaterThan(c.y)
+      expect(y).toBeLessThan(c.y + c.height)
+      const de = await rolagem()
+      await deslizar(page, x, y, 0, 60)
+      await expect.poll(rolagem).toBeLessThan(de)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+      await deslizar(page, x, y, paraOLado, 0)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
+
+      // No nome.
+      await page.waitForTimeout(400)
+      await deslizar(page, tela.width * 0.8, 66, paraOLado, 0)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
+      await page.waitForTimeout(400)
+      await deslizar(page, tela.width * 0.2, 66, tela.width * 0.6, 0)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
+    })
+
+    test('o nome do spot aparece inteiro, e o próximo cortado na direita', async ({ page }) => {
+      await comHistorico(page, HISTORICO)
+      for (const [i, id] of ['', BB, BTN, SB].entries()) {
+        await page.goto(`/#/evolucao/${id}`)
+        await page.reload()
+        const nomes = page.locator('.nomes h1')
+        await expect(nomes.nth(i)).toHaveAttribute('aria-hidden', 'false')
+        await page.evaluate(() => document.fonts.ready)
+        const atual = (await nomes.nth(i).boundingBox())!
+        expect(atual.x).toBeGreaterThanOrEqual(0)
+        expect(atual.x + atual.width).toBeLessThanOrEqual(tela.width)
+        if (i === 3) continue
+        const proximo = (await nomes.nth(i + 1).boundingBox())!
+        expect(proximo.x).toBeGreaterThan(atual.x + atual.width)
+        expect(proximo.x).toBeLessThan(tela.width)
+        expect(proximo.x + proximo.width).toBeGreaterThan(tela.width)
+      }
+    })
+
+    test('resultado: a conclusão, o mapa e os dois botões cabem na tela', async ({ page }) => {
+      await comHistorico(page, HISTORICO)
+      await page.goto('/#/relatorio/e')
+      await expect(page.locator('.manchete')).toBeInViewport({ ratio: 1 })
+      await semSobraNaLargura(page)
+      for (const nome of ['Estudar os erros', 'Novo desafio']) {
+        const botao = page.getByRole('button', { name: nome })
+        await expect(botao).toBeInViewport({ ratio: 1 })
+        expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+      }
+      await expect(page.getByRole('navigation')).toHaveCount(0)
+    })
+  })
+}
+
+test('no mapa não há linha entre as mãos, e tocar numa mão diz o range e quantas vezes errou', async ({ page }) => {
+  await comHistorico(page, HISTORICO)
+  await page.goto(`/#/evolucao/${BTN}`)
+  const mapa = pagina(page, nomeDe(BTN)).locator('.grade')
+  const vaos = await mapa.locator('.celula').evaluateAll((cs) => {
+    const c = cs.map((x) => x.getBoundingClientRect())
+    const lado = c.flatMap((r, i) => (i % 13 === 12 ? [] : [Math.abs(c[i + 1]!.left - r.right)]))
+    const baixo = c.slice(0, -13).map((r, i) => Math.abs(c[i + 13]!.top - r.bottom))
+    return Math.max(...lado, ...baixo, ...cs.map((x) => parseFloat(getComputedStyle(x).borderTopWidth)))
+  })
+  expect(vaos).toBeLessThan(0.02)
+  const errada = HISTORICO[2]!.decisoes.find((d) => d.nota === 'erro')!.mao
+  await mapa.locator(`[data-mao="${errada}"]`).click()
+  await expect(pagina(page, nomeDe(BTN)).locator('.mapa .sub')).toContainText(new RegExp(`^${errada} .*Errou \\d+ de \\d+`))
+})
+
+test('a mira e os leaks de quem folda demais no BTN', async ({ page }) => {
+  await comHistorico(page, HISTORICO)
+  await page.goto('/#/evolucao')
+  await expect(pagina(page, 'Todos os spots')).toContainText('BTN: tight. SB: perto do range.')
+  await expect(pagina(page, 'Todos os spots').locator('.leak')).toHaveCount(3)
+  await expect(pagina(page, 'Todos os spots').locator('.acertos li')).toHaveCount(5)
+  const btn = pagina(page, nomeDe(BTN))
+  await expect(btn).toContainText('Você folda mais do que o range pede.')
+  // Mão mista em que o fold é aceito não conta como erro.
+  const doBtn = [HISTORICO[2]!, HISTORICO[4]!]
+  const erros = doBtn.map((s) => s.decisoes.filter((d) => d.nota === 'erro').length)
+  await expect(btn.locator('.balanca')).toContainText(`${erros[0]! + erros[1]!} de 30Loose 0%0 de 30`)
+  await expect(btn.locator('.acertos li')).toHaveText(erros.map((e) => `${Math.round(((30 - e) / 30) * 100)}%`))
+})
+
+test('"Estudar" num leak abre 15 mãos daquela família naquele spot', async ({ page }) => {
+  await comPreferencias(page, { avancar: false })
+  await comHistorico(page, HISTORICO)
+  await page.goto(`/#/evolucao/${BB}`)
+  const cartao = pagina(page, nomeDe(BB)).locator('.leak', { hasText: 'Você folda Ax suited demais' })
+  await cartao.getByRole('button', { name: 'Estudar' }).click()
+  await expect(page.locator('.onde')).toContainText(nomeDe(BB))
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(300)
+    await page.locator('.botoes .acao').first().click()
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: 'Próxima' }).click()
+  }
+  const estudo = (await sessoesSalvas(page)).at(-1)!
+  expect(estudo.modo).toBe('estudo')
+  expect(new Set(estudo.decisoes.map((d) => familiaDaMao(d.mao)))).toEqual(new Set(['Ax suited']))
+})
+
+test('"Seu maior leak" no Início abre o estudo daquela família', async ({ page }) => {
+  await comPreferencias(page, { avancar: false })
+  await comHistorico(page, HISTORICO.slice(0, 2))
+  await page.goto('/')
+  await page.getByRole('button', { name: /Seu maior leak/ }).click()
+  await expect(page.locator('.onde')).toContainText(nomeDe(BB))
+  await page.waitForTimeout(300)
+  await page.locator('.botoes .acao').first().click()
+  expect(familiaDaMao((await sessoesSalvas(page)).at(-1)!.decisoes[0]!.mao)).toBe('Ax suited')
+})
+
+test('do resultado do desafio, um toque leva ao estudo dos erros: só as mãos erradas, e a que errar de novo volta', async ({ page }) => {
+  await comPreferencias(page, { avancar: false })
+  const desafio = sessaoJogada({ id: 'x', spot: BTN, joga: foldaA('Ax suited') })
+  const erradas = new Set(desafio.decisoes.filter((d) => d.nota === 'erro').map((d) => d.mao))
+  expect(erradas.size).toBeGreaterThan(0)
+  await comHistorico(page, [desafio])
+  await page.goto('/#/relatorio/x')
+  await page.getByRole('button', { name: 'Estudar os erros' }).click()
+
+  await expect(page.locator('.onde')).toContainText(`de ${erradas.size}`)
+  // Folda a primeira de novo: ela volta, e o total cresce em um. Depois acerta tudo.
+  const total = erradas.size + 1
+  for (let i = 0; i < total; i++) {
+    await page.waitForTimeout(300)
+    await page.locator('.botoes .acao')[i === 0 ? 'first' : 'last']().click()
+    await expect(page.locator('.onde')).toContainText(`de ${total}`)
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: i < total - 1 ? 'Próxima' : 'Ver relatório' }).click()
+  }
+  await expect(page.locator('.manchete')).toHaveText(`${erradas.size} de ${total}. O único erro foi foldar mão de jogo.`)
+  const estudo = (await sessoesSalvas(page)).at(-1)!
+  expect(estudo.modo).toBe('estudo')
+  expect(new Set(estudo.decisoes.map((d) => d.mao))).toEqual(erradas)
+})
+
+test('"Novo desafio" começa outro desafio no mesmo spot, e voltar não cai no resultado antigo', async ({ page }) => {
+  await comHistorico(page, HISTORICO)
+  await page.goto('/#/evolucao')
+  await page.goto('/#/relatorio/e')
+  await page.getByRole('button', { name: 'Novo desafio' }).click()
+  await expect(page.locator('.onde')).toContainText(nomeDe(BTN))
+  await expect(page.locator('.onde')).toContainText('Desafio, mão 1 de 30')
+  await page.goBack()
+  await expect(nomeDaPagina(page)).toHaveText('Todos os spots')
+})
+
+test('estudo não aparece na Evolução', async ({ page }) => {
+  await comHistorico(page, [sessaoJogada({ id: 'e', spot: BTN, modo: 'estudo', joga: foldaTudo })])
+  await page.goto('/#/evolucao')
+  await expect(pagina(page, 'Todos os spots')).toContainText('Nenhum desafio ainda.')
+  await expect(pagina(page, nomeDe(BTN))).toContainText('Nenhum desafio neste spot ainda.')
+})
+
+test('período: um desafio de 20 dias atrás some em "7 dias" e volta em "Tudo"', async ({ page }) => {
+  await comHistorico(page, [sessaoJogada({ id: 'v', spot: BTN, haDias: 20 })])
+  await page.goto('/#/evolucao')
+  const todos = pagina(page, 'Todos os spots')
+  const escolher = async (nome: string) => {
+    await page.getByRole('button', { name: /^Período/ }).click()
+    await page.getByRole('radio', { name: nome }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await expect(todos.locator('.acertos li')).toHaveCount(1)
+  await escolher('7 dias')
+  await expect(todos).toContainText('Nenhum desafio nos últimos 7 dias.')
+  await escolher('Tudo')
+  await expect(todos.locator('.acertos li')).toHaveCount(1)
+})
+
+test.describe('com pouca coisa para mostrar', () => {
+  test('desafio encerrado com 5 mãos: poucas mãos, sem veredito, e fora do acerto por desafio', async ({ page }) => {
+    await comHistorico(page, [sessaoJogada({ id: 'p', spot: BTN, maos: 5, joga: foldaTudo })])
+    await page.goto(`/#/evolucao/${BTN}`)
+    const btn = pagina(page, nomeDe(BTN))
+    await expect(btn).toContainText('Ainda são poucas mãos')
+    await expect(btn.locator('svg.mira')).toHaveCount(0)
+    await expect(btn).toContainText('Só entra desafio com as 30 mãos.')
+    await page.goto('/#/relatorio/p')
+    await expect(page.locator('.complemento')).toContainText('Parou antes das 30 mãos')
+  })
+  test('desafio sem erro: "Nenhum erro", sem "Estudar os erros", e sem leak na Evolução', async ({ page }) => {
+    await comHistorico(page, [sessaoJogada({ id: 's', spot: BTN })])
+    await page.goto('/#/relatorio/s')
+    await expect(page.locator('.manchete')).toHaveText('30 de 30. Nenhum erro.')
+    await expect(page.getByRole('button', { name: 'Estudar os erros' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Novo desafio' })).toBeInViewport({ ratio: 1 })
+    await page.goto(`/#/evolucao/${BTN}`)
+    await expect(pagina(page, nomeDe(BTN))).toContainText('Nenhum leak.')
+  })
+})
+
+test('exportar e importar num navegador limpo', async ({ page, browser }) => {
+  await comHistorico(page, HISTORICO)
+  await page.goto('/#/ajustes')
+  const espera = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar' }).click()
+  const arquivo = await readFile(await (await espera).path())
+
+  const limpo = await browser.newContext({ baseURL: 'http://localhost:4173', viewport: { width: 360, height: 740 } })
+  const outra = await limpo.newPage()
+  await outra.goto('/#/evolucao')
+  await expect(pagina(outra, 'Todos os spots')).toContainText('Nenhum desafio ainda.')
+  await outra.getByRole('link', { name: 'Ajustes' }).click()
+  const importar = (name: string, buffer: Buffer) =>
+    outra.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer })
+  await importar('progresso.json', arquivo)
+  await expect(outra.getByRole('status')).toContainText('5 sessões')
+  await outra.getByRole('link', { name: 'Evolução' }).click()
+  await expect(pagina(outra, 'Todos os spots').locator('.acertos li')).toHaveCount(5)
+  await outra.getByRole('link', { name: 'Ajustes' }).click()
+  await importar('x.json', Buffer.from('oi'))
+  await expect(outra.getByRole('status')).toContainText('não é um arquivo de progresso')
+  await limpo.close()
+})
+
+test('jogar e recarregar no meio do desafio: as mãos já jogadas contam na Evolução', async ({ page }) => {
+  await comPreferencias(page, { modo: 'desafio', spots: [BTN] })
+  await page.goto('/?seed=5')
+  await iniciar(page)
+  for (let i = 1; i <= 4; i++) {
+    await expect(page.locator('.onde')).toContainText(`mão ${i} de 30`)
+    await page.waitForTimeout(300)
+    await page.locator('.botoes .acao').first().click()
+  }
+  await expect(page.locator('.onde')).toContainText('mão 5 de 30')
+  await page.reload()
+  await page.goto(`/#/evolucao/${BTN}`)
+  const contas = await pagina(page, nomeDe(BTN)).locator('.balanca small').allTextContents()
+  expect(contas.reduce((s, t) => s + Number(t.split(' de ')[1]), 0)).toBe(4)
+})
+
+test.describe('computador (1440x840)', () => {
+  test.use({ viewport: { width: 1440, height: 840 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
+  const semRolar = async (page: Page) => {
+    const sobras = await page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll('.rolar')].map((e) => e.scrollHeight - e.clientHeight),
+    )
+    expect(Math.max(...sobras)).toBeLessThanOrEqual(0)
+    await semSobraNaLargura(page)
+  }
+  test('as quatro páginas e o resultado cabem sem rolar; setas e pontos trocam de spot', async ({ page }) => {
+    await comHistorico(page, HISTORICO)
+    await page.goto('/#/evolucao')
+    await semRolar(page)
+    await expect(page.getByRole('button', { name: 'Spot anterior' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Próximo spot' }).click()
+    await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+    await page.getByRole('button', { name: nomeDe(SB) }).click()
+    await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
+    await expect(page.getByRole('button', { name: 'Próximo spot' })).toBeDisabled()
+    // O endereço acompanha: recarregar fica no mesmo spot.
+    await expect(page).toHaveURL(new RegExp(`evolucao/${SB}$`))
+    await page.reload()
+    await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
+    for (const id of ['a', 'e', 'd']) {
+      await page.goto(`/#/relatorio/${id}`)
+      await expect(page.locator('.manchete')).toBeVisible()
+      await semRolar(page)
+    }
+  })
+  test('teclado: as setas andam de mão em mão no mapa', async ({ page }) => {
+    await comHistorico(page, HISTORICO)
+    await page.goto(`/#/evolucao/${BTN}`)
+    const btn = pagina(page, nomeDe(BTN))
+    await btn.locator('[data-mao="AA"]').click()
+    await page.keyboard.press('ArrowRight')
+    await expect(btn.locator('.mapa .sub b')).toHaveText('AKs')
+    await page.keyboard.press('ArrowDown')
+    await expect(btn.locator('.mapa .sub b')).toHaveText('KK')
+    await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
+  })
+})

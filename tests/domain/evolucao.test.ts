@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { antesEAgora, evolucaoDoSpot } from '../../src/domain/evolucao.ts'
+import { antesEAgora, desafiosCompletos, evolucaoDoSpot } from '../../src/domain/evolucao.ts'
 import { bbVsUtg, btnOpen, jogar, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -63,4 +63,15 @@ test('range editado (versão 2): a evolução ignora as mãos da versão 1 e diz
   expect(e.progresso).toMatchObject({ placar: { maos: 1, erros: 0 }, maosDeOutraVersao: 2 })
   expect(e.mira).toMatchObject({ x: 0, erro: 0 })
   expect(e.antes).toBeNull()
+})
+
+test('acerto por desafio em todos os spots: só desafios de 30 mãos, em ordem de data, com os spots de cada um', () => {
+  const soBtn = sessaoDe('desafio', 'btn', 2, jogar(btn, ...vezes(27, 'AA', 'raise'), ...vezes(3, 'AA', 'fold')))
+  const misto = sessaoDe('desafio', 'misto', 1, jogar(btn, ...vezes(15, 'AA', 'raise')), jogar(bb, ...vezes(15, 'AA', 'raise')))
+  const curto = sessaoDe('desafio', 'curto', 3, jogar(btn, ...vezes(29, 'AA', 'raise')))
+  const estudo = sessaoDe('estudo', 'estudo', 4, jogar(btn, ...vezes(30, 'AA', 'raise')))
+  expect(desafiosCompletos([soBtn, misto, curto, estudo], [bb, btn]).map((d) => [d.id, d.parcelaDeAcertos, d.spots])).toEqual([
+    ['misto', 1, ['btn-open', 'bb-vs-utg']],
+    ['btn', 0.9, ['btn-open']],
+  ])
 })

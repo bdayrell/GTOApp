@@ -4,11 +4,18 @@ import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { textoDasFrequencias } from './Frequencias.tsx'
 import { fundoDaMao } from './Grade.tsx'
 
+interface Props {
+  spot: SpotDeTreino
+  mao: Mao
+  /** Outras mãos em volta, quando a linha não é a dos kickers. */
+  maos?: Mao[]
+}
+
 /** Onde a mão está no range: a mesma carta alta com os kickers vizinhos, ou os pares vizinhos. */
-export function LinhaDaMao({ spot, mao }: { spot: SpotDeTreino; mao: Mao }) {
+export function LinhaDaMao({ spot, mao, maos = linhaDaMao(mao) }: Props) {
   return (
     <div class="vizinhas" role="img" aria-label={`${mao}: ${textoDasFrequencias(spot, spot.simples[mao]!)}`}>
-      {linhaDaMao(mao).map((m) => (
+      {maos.map((m) => (
         <span key={m} data-mao={m} class={m === mao ? 'eu' : ''} style={{ background: fundoDaMao(spot.simples[m]!) }}>
           {m}
         </span>

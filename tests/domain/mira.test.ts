@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { leituraDaMira, mira, travarNaMira } from '../../src/domain/mira.ts'
+import { leituraDaMira, ladoDaMira, mira, travarNaMira } from '../../src/domain/mira.ts'
 import { bbVsUtg, btnOpen, jogar, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -61,4 +61,17 @@ describe('a mira em uma frase', () => {
     expect(leituraDaMira(mira(btn, jogar(btn, ...vezes(7, 'AA', 'fold'), ...vezes(20, '72o', 'fold')))!)).toBe(
       'Ainda são poucas mãos para dizer para que lado você erra.',
     ))
+})
+
+describe('a mira em uma palavra, para a página de todos os spots', () => {
+  test('folda demais é tight; paga mão de 3bet é passive', () => {
+    expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(8, 'AA', 'fold'), ...vezes(8, '72o', 'fold')))!)).toBe('tight')
+    expect(ladoDaMira(mira(bb, jogar(bb, ...vezes(8, 'AA', 'call'), ...vezes(8, '72o', 'fold')))!)).toBe('passive')
+  })
+  test('sem erro está perto do range; errando metade para cada lado, não', () => {
+    expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(8, 'AA', 'raise'), ...vezes(8, '72o', 'fold')))!)).toBe('perto do range')
+    expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(8, 'AA', 'fold'), ...vezes(8, '72o', 'raise')))!)).toBe('os dois lados')
+  })
+  test('com 7 mãos de jogo, poucas mãos', () =>
+    expect(ladoDaMira(mira(btn, jogar(btn, ...vezes(7, 'AA', 'fold'), ...vezes(8, '72o', 'fold')))!)).toBe('poucas mãos'))
 })

@@ -94,16 +94,15 @@ Princípio: para quem está decorando ranges, o relatório tem que dizer **quais
 
 Relatório de fim de sessão (MVP), nesta ordem:
 
-1. **Placar**: % de acertos, número de erros grosseiros em destaque, tempo médio.
-2. **Direção do erro por spot**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
+1. **Conclusão em uma frase**: "24 de 30. O erro mais comum foi pagar mão de raise." Empate entre dois lados: "Nenhum tipo de erro se destacou." Embaixo, só no desafio completo, quantos pontos acima ou abaixo da média dos desafios anteriores nos mesmos spots; depois os erros grosseiros e os acertos lentos.
+2. **Direção do erro**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
    - *Tight*: foldou onde o range joga.
    - *Loose*: jogou onde o range folda.
    - *Passive*: pagou onde o range só aumenta.
    - *Aggressive*: aumentou onde o range só paga.
-   Mostrado de dois jeitos:
-   - Em frase: "BB vs UTG: 7 de 9 erros foram tight (fold com mão de call)".
-   - Em **porcentagem dentro de cada lado** (seção "Tendência" abaixo).
-3. **Mãos para estudar**: lista dos erros (grosseiros primeiro) e dos acertos lentos, cada um com a grade do spot destacando a célula.
+   No fim do desafio aparece no mapa de erros da sessão e na mira de hoje, com a média de antes vazada. Com mais de um spot não há mapa: aparece a lista de mãos, e a mira só fala de tight e loose.
+3. **Mãos para rever**: lista dos erros (grosseiros primeiro) e dos acertos lentos, cada um com a linha da mão.
+4. **Estudar os erros**: um estudo só com as mãos erradas da sessão, cada uma no seu spot e uma vez, a mais errada primeiro. Errou de novo, ela volta depois de mais duas mãos. Mão que você já acertou duas vezes seguidas depois do erro fica de fora.
 
 **Tendência** (22/12), por spot:
 

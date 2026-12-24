@@ -40,3 +40,11 @@ export const arrastarCartas = async (page: Page, dx: number, dy: number, opcoes?
 
 export const semSobraNaLargura = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+
+/** Dedo de verdade: o navegador decide se rola a página, o carrossel ou nada. */
+export async function deslizar(page: Page, x: number, y: number, dx: number, dy: number) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.synthesizeScrollGesture', {
+    x, y, xDistance: dx, yDistance: dy, gestureSourceType: 'touch', speed: 1200, preventFling: false,
+  })
+}

@@ -42,7 +42,7 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
   const avancar = configuracao.modo === 'estudo' && configuracao.avancar
-  const total = totalDeMaos(configuracao)
+  const total = totalDeMaos(sessao)
   /** Índice da mão anterior que está sendo revista; null = mão atual. */
   const [vendo, setVendo] = useState<number | null>(null)
   // Guardam a mão em que valem: na próxima, o range já nasce guardado e o avanço volta a correr.

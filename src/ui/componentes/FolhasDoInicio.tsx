@@ -7,7 +7,7 @@ import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
-import { Folha } from './Folha.tsx'
+import { Folha, Opcao } from './Folha.tsx'
 import { IconeDoSpot, MiniGrade } from './MiniGrade.tsx'
 
 type Mudar = (mudanca: Partial<Preferencias>) => void
@@ -21,21 +21,6 @@ const DIFICULDADES: { nome: string; explica: string; valor: Pick<Preferencias, '
 const ehEsta = (d: (typeof DIFICULDADES)[number], p: Preferencias) =>
   d.valor.tipo === p.tipo && (p.tipo === 'facil' || d.valor.n === p.n)
 export const nomeDaDificuldade = (p: Preferencias) => DIFICULDADES.find((d) => ehEsta(d, p))!.nome
-
-interface PropsDaOpcao {
-  nome: string
-  explica: string
-  marcada: boolean
-  aoEscolher: () => void
-}
-const Opcao = ({ nome, explica, marcada, aoEscolher }: PropsDaOpcao) => (
-  <button type="button" class="opcao" role="radio" aria-checked={marcada} onClick={aoEscolher}>
-    <span>
-      <b>{nome}</b>
-      <small>{explica}</small>
-    </span>
-  </button>
-)
 
 export function FolhaDeDificuldade({ prefs, exemplo, aoFechar, aoMudar }: { prefs: Preferencias; exemplo: SpotDeTreino; aoFechar: () => void; aoMudar: Mudar }) {
   const acesas = new Set(prefs.tipo === 'facil' ? TODAS_AS_MAOS : maosAteNivel(exemplo.niveis, prefs.n))

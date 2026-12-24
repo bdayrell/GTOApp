@@ -35,3 +35,20 @@ export function Folha({ titulo, aoFechar, children }: Props) {
     </dialog>
   )
 }
+
+interface PropsDaOpcao {
+  nome: string
+  explica?: string
+  marcada: boolean
+  aoEscolher: () => void
+}
+
+/** Uma escolha dentro da folha. */
+export const Opcao = ({ nome, explica, marcada, aoEscolher }: PropsDaOpcao) => (
+  <button type="button" class="opcao" role="radio" aria-checked={marcada} onClick={aoEscolher}>
+    <span>
+      <b>{nome}</b>
+      {explica && <small>{explica}</small>}
+    </span>
+  </button>
+)

@@ -11,6 +11,8 @@ const HALO: [number, number][] = [[0, 0.8], [0.12, 0.44], [0.3, 0.19], [0.6, 0.0
 
 const CRISTAS = 13
 export const LARGURA_DE_DESKTOP = 860
+/** Abaixo desta altura é a faixa do alto da Evolução, e não a paisagem do Início. */
+const ALTURA_DO_VALE = 190
 
 const misturar = (a: Cor, b: Cor, t: number): Cor => [0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * t)) as unknown as Cor
 const css = (c: Cor, alfa = 1) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${alfa})`
@@ -67,12 +69,14 @@ export function desenharSerra(tela: HTMLCanvasElement, perfis: number[][][], pos
   g.setTransform(z, 0, 0, z, 0, 0)
 
   const largo = innerWidth >= LARGURA_DE_DESKTOP
-  const baixa = !largo && A < 300
-  const horizonte = A * (largo ? 0.54 : baixa ? 0.84 : 0.66)
+  const vale = A < ALTURA_DO_VALE
+  const baixa = !largo && !vale && A < 300
+  const horizonte = A * (vale ? 0.6 : largo ? 0.54 : baixa ? 0.84 : 0.66)
   const astro = {
-    x: L * (largo ? 0.78 : baixa ? 0.9 : 0.76),
-    y: horizonte - A * (largo ? 0.19 : baixa ? 0.03 : 0.085),
-    raio: Math.max(20, A * 0.055),
+    // Em janela estreita a lua recua para não ficar atrás do menu.
+    x: vale && largo ? Math.min(L * 0.52, L - 580) : L * (vale ? 0.9 : largo ? 0.78 : baixa ? 0.9 : 0.76),
+    y: horizonte - A * (vale ? 0.38 : largo ? 0.19 : baixa ? 0.03 : 0.085),
+    raio: vale ? 12 : Math.max(20, A * 0.055),
   }
 
   const ceu = g.createLinearGradient(0, 0, 0, horizonte + 10)
@@ -115,7 +119,7 @@ export function desenharSerra(tela: HTMLCanvasElement, perfis: number[][][], pos
   for (let k = 0; k < CRISTAS; k++) {
     const q = k / (CRISTAS - 1)
     const base = horizonte + (A - horizonte) * q ** 1.15 * 0.98 + A * 0.035
-    const altura = A * (largo ? 0.3 : baixa ? 0.16 : 0.25) * (1 - 0.55 * q) * (k ? 1 : 0.72)
+    const altura = A * (vale ? 0.5 : largo ? 0.3 : baixa ? 0.16 : 0.25) * (1 - 0.55 * q) * (k ? 1 : 0.72)
     const cor = q < 0.45 ? misturar(longe, meio, q / 0.45) : misturar(meio, FRENTE, (q - 0.45) / 0.55)
     g.beginPath()
     g.moveTo(0, A)

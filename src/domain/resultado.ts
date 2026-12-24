@@ -1,0 +1,77 @@
+import { MAOS_DO_DESAFIO } from './desafio.ts'
+import { soDesafios } from './evolucao.ts'
+import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
+import { mira, type Mira } from './mira.ts'
+import type { Decisao } from './pontuacao.ts'
+import { progressoDoSpot, type SessaoSalva } from './progresso.ts'
+import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts'
+import type { SpotDeTreino } from './spot-de-treino.ts'
+
+const ERRO_EM_PALAVRAS: Record<Direcao, string> = {
+  tight: 'foldar mão de jogo',
+  loose: 'jogar mão de fold',
+  passive: 'pagar mão de raise',
+  aggressive: 'aumentar mão de call',
+}
+
+/** "24 de 30. O erro mais comum foi pagar mão de raise." */
+export function conclusao(decisoes: Decisao[]): string {
+  const { maos, acertos, erros } = placar(decisoes)
+  const conta = new Map<Direcao, number>()
+  for (const d of decisoes) {
+    if (d.nota !== 'erro') continue
+    const direcao = direcaoDoErro(d.acao, d.esperada)
+    conta.set(direcao, (conta.get(direcao) ?? 0) + 1)
+  }
+  const [maior, segundo] = [...conta].sort(([, a], [, b]) => b - a)
+  const frase = !maior
+    ? 'Nenhum erro.'
+    : maior[1] === segundo?.[1]
+      ? 'Nenhum tipo de erro se destacou.'
+      : `O ${erros === 1 ? 'único erro' : 'erro mais comum'} foi ${ERRO_EM_PALAVRAS[maior[0]]}.`
+  return `${acertos} de ${maos}. ${frase}`
+}
+
+export interface ResultadoDaSessao {
+  placar: Placar
+  /** Acertos acima do limite de tempo. */
+  lentos: number
+  /** Spots que apareceram, na ordem de `spots`. */
+  spots: SpotDeTreino[]
+  /** Chegou às 30 mãos. Sempre false em estudo. */
+  completo: boolean
+  hoje: Mira | null
+  /** Desafios anteriores nos mesmos spots; null se ainda são poucas mãos para uma média. */
+  antes: Mira | null
+  /** Pontos de acerto acima (ou abaixo, negativo) da média de antes. */
+  diferenca: number | null
+  /** Só com um spot: cada mapa é de um range. */
+  mapa: MapaDeErros | null
+}
+
+export function resultadoDaSessao(sessao: SessaoSalva, todas: SessaoSalva[], spots: SpotDeTreino[]): ResultadoDaSessao {
+  const jogados = spots.filter((s) => sessao.decisoes.some((d) => d.spot === s.id))
+  const versoes = new Map(jogados.map((s) => [s.id, s.version]))
+  const anteriores = soDesafios(todas)
+    .filter((s) => sessao.modo === 'desafio' && s.id !== sessao.id && s.inicio < sessao.inicio)
+    .flatMap((s) => s.decisoes.filter((d) => versoes.get(d.spot) === d.versao))
+
+  // Com mais de um spot sobram poucas mãos de raise e de call em cada: só tight e loose dizem algo.
+  const miraDe = (ds: Decisao[]) => mira({ actions: jogados.length === 1 ? jogados[0]!.actions : [] }, ds)
+  const antes = miraDe(anteriores)
+  const temMedia = antes !== null && antes.veredito !== null
+  const completo = sessao.modo === 'desafio' && sessao.decisoes.length >= MAOS_DO_DESAFIO
+  const hoje = placar(sessao.decisoes)
+
+  return {
+    placar: hoje,
+    lentos: sessao.decisoes.filter((d) => d.lento).length,
+    spots: jogados,
+    completo,
+    hoje: miraDe(sessao.decisoes),
+    antes: temMedia ? antes : null,
+    diferenca:
+      temMedia && completo ? Math.round((hoje.parcelaDeAcertos - placar(anteriores).parcelaDeAcertos) * 100) : null,
+    mapa: jogados.length === 1 ? mapaDeErros(progressoDoSpot([sessao], jogados[0]!).porMao) : null,
+  }
+}

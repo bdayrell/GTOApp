@@ -43,15 +43,32 @@ export const travarNaMira = (v: number): number => Math.max(-LIMITE_DO_DESENHO, 
 const PERTO_DO_CENTRO = 0.06
 const ERRO_DOS_DOIS_LADOS = 0.15
 
-/** A mira em uma frase. */
-export function leituraDaMira(m: Mira): string {
-  if (m.veredito === null) return 'Ainda são poucas mãos para dizer para que lado você erra.'
-  const lados = [
-    { peso: -m.x, frase: 'Você folda mais do que o range pede.' },
-    { peso: m.x, frase: 'Você joga mãos que o range folda.' },
-    { peso: -m.y, frase: 'Você paga onde o range aumenta.' },
-    { peso: m.y, frase: 'Você aumenta onde o range só paga.' },
-  ].sort((a, b) => b.peso - a.peso)
-  if (lados[0]!.peso >= PERTO_DO_CENTRO) return lados[0]!.frase
-  return m.erro > ERRO_DOS_DOIS_LADOS ? 'Você erra para os dois lados.' : 'Você está perto do range.'
+type Lado = 'tight' | 'loose' | 'passive' | 'aggressive'
+export type LadoDaMira = Lado | 'perto do range' | 'os dois lados' | 'poucas mãos'
+
+/** A mira em uma palavra: o lado mais longe do centro. */
+export function ladoDaMira(m: Mira): LadoDaMira {
+  if (m.veredito === null) return 'poucas mãos'
+  const lados: { peso: number; lado: Lado }[] = [
+    { peso: -m.x, lado: 'tight' },
+    { peso: m.x, lado: 'loose' },
+    { peso: -m.y, lado: 'passive' },
+    { peso: m.y, lado: 'aggressive' },
+  ]
+  const maior = lados.sort((a, b) => b.peso - a.peso)[0]!
+  if (maior.peso >= PERTO_DO_CENTRO) return maior.lado
+  return m.erro > ERRO_DOS_DOIS_LADOS ? 'os dois lados' : 'perto do range'
 }
+
+const FRASES: Record<LadoDaMira, string> = {
+  tight: 'Você folda mais do que o range pede.',
+  loose: 'Você joga mãos que o range folda.',
+  passive: 'Você paga onde o range aumenta.',
+  aggressive: 'Você aumenta onde o range só paga.',
+  'perto do range': 'Você está perto do range.',
+  'os dois lados': 'Você erra para os dois lados.',
+  'poucas mãos': 'Ainda são poucas mãos para dizer para que lado você erra.',
+}
+
+/** A mira em uma frase. */
+export const leituraDaMira = (m: Mira): string => FRASES[ladoDaMira(m)]
