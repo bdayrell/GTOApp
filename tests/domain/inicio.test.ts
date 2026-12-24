@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { acertoNosDesafios, maosDaSemana, resumoDosDesafios, saudacao } from '../../src/domain/inicio.ts'
+import { desafiosRecentes, maosDaSemana, resumoDosDesafios, saudacao } from '../../src/domain/inicio.ts'
 import { bbVsUtg, btnOpen, jogar, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -37,10 +37,18 @@ describe('frase do spot no início', () => {
   })
 })
 
-test('acerto nos desafios: 3 de 4 é 0,75; sem desafio não há número', () => {
-  const d = sessaoDe('desafio', 'd', em(23), jogar(btn, ...vezes(3, 'AA', 'raise'), ['KK', 'fold']))
-  expect(acertoNosDesafios([d], [btn], agora)).toBe(0.75)
-  expect(acertoNosDesafios([d], [bb], agora)).toBeNull()
+describe('desafios de um spot em 30 dias', () => {
+  const d = (id: string, dia: number, ...maos: Parameters<typeof jogar>[1][]) => sessaoDe('desafio', id, em(dia), jogar(btn, ...maos))
+  test('dois desafios, 3 certas em 4: 75%', () =>
+    expect(desafiosRecentes([d('a', 20, ['AA', 'raise'], ['KK', 'fold']), d('b', 23, ...vezes(2, 'AA', 'raise'))], btn, agora)).toEqual({
+      desafios: 2,
+      acerto: 0.75,
+    }))
+  test('sem desafio aqui não há número: estudo, outro spot e mais de 30 dias não contam', () => {
+    const estudo = sessaoDe('estudo', 'e', em(23), jogar(bb, ['AA', 'raise']))
+    const velho = sessaoDe('desafio', 'v', em(24) - 40 * 86_400_000, jogar(bb, ['AA', 'raise']))
+    expect(desafiosRecentes([estudo, velho, d('a', 23, ['AA', 'raise'])], bb, agora)).toBeNull()
+  })
 })
 
 describe('mãos da semana', () => {

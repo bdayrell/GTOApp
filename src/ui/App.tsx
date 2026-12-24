@@ -7,14 +7,13 @@ import { spotsSemBorda } from '../domain/sorteio.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
 import { spotPorId, spots } from './dados.ts'
 import { irPara, trocarPor, useRota } from './rota.ts'
-import { acabou, comecar, proxima, responder, type Configuracao, type Sessao } from './sessao.ts'
+import { acabou, comecar, estudoDe, proxima, responder, type Configuracao, type Sessao } from './sessao.ts'
 import { Ajustes } from './telas/Ajustes.tsx'
 import { Evolucao } from './telas/Evolucao.tsx'
 import { Inicio } from './telas/Inicio.tsx'
 import { Resultado } from './telas/Resultado.tsx'
 import { Spots } from './telas/Spots.tsx'
 import { Treino } from './telas/Treino.tsx'
-import { VerSpot } from './telas/VerSpot.tsx'
 import { usePreferencias } from './usePreferencias.ts'
 import { useProgresso } from './useProgresso.ts'
 
@@ -60,7 +59,9 @@ export function App() {
       ? ['evolucao', id].filter(Boolean).join('/')
       : (tela === 'treino' && !sessao) || (tela === 'relatorio' && !salva)
         ? ''
-        : null
+        : tela === 'spot' && !spot
+          ? 'spots'
+          : null
   useEffect(() => {
     // Ao encerrar, o endereço já mudou para o relatório e só falta a tela acompanhar.
     const aindaAqui = location.hash.startsWith(`#/${tela}`)
@@ -119,8 +120,17 @@ export function App() {
       <Menu atual={atual} />
     </>
   )
-  if (tela === 'spot' && spot) return comMenu('spots', <VerSpot key={spot.id} spot={spot} />)
-  if (tela === 'spots') return comMenu('spots', <Spots />)
+  if (tela === 'spot' || tela === 'spots') {
+    return comMenu(
+      'spots',
+      <Spots
+        sessoes={progresso.sessoes}
+        aberto={tela === 'spot' ? spot : undefined}
+        // Sem borda não há mão difícil para sortear (C4): estuda com qualquer mão.
+        aoEstudar={(s) => treinar(estudoDe([s], spotsSemBorda([s]).length > 0 ? { ...prefs, tipo: 'facil' } : prefs))}
+      />,
+    )
+  }
   if (tela === 'evolucao') {
     return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spotAberto={id} aoEstudarLeak={estudarLeak} />)
   }

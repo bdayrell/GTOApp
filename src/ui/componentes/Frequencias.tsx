@@ -1,4 +1,4 @@
-import { nomeDaAcao, type Frequencias, type IdAcao, type Spot } from '../../domain/spot.ts'
+import { nomeDaAcao, rotuloDaAcao, type Frequencias, type IdAcao, type Spot } from '../../domain/spot.ts'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 
@@ -17,7 +17,7 @@ export function Legenda({ spot }: { spot: Spot }) {
       {[...spot.actions].reverse().map((a) => (
         <li key={a.id}>
           <i style={{ background: `var(--${a.id})` }} />
-          {nomeDaAcao(spot, a.id)}
+          {rotuloDaAcao(spot, a.id)}
         </li>
       ))}
     </ul>

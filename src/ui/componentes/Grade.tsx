@@ -20,6 +20,8 @@ interface Props {
   celula: (mao: Mao) => { fundo: string; classe?: string; descricao?: string }
   destaque?: Mao | null
   aoTocar?: (mao: Mao) => void
+  /** Ler sem tocar: o mouse passando por cima ou o dedo deslizando de lado. */
+  aoPassar?: (mao: Mao) => void
 }
 
 const SETAS: Record<string, [linha: number, coluna: number]> = {
@@ -43,10 +45,27 @@ function andar(e: KeyboardEvent & { currentTarget: HTMLElement }) {
   nova.click()
 }
 
+/** O toque fica preso à célula onde começou, então a mão de agora é a que está embaixo do ponto. */
+function maoNoPonto(e: PointerEvent): Mao | undefined {
+  if (e.pointerType !== 'mouse' && !e.buttons) return
+  const celula = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.celula')
+  return celula?.parentElement === e.currentTarget ? celula?.dataset.mao : undefined
+}
+
 /** Grade 13x13. Só desenha: quem usa decide a cor de cada célula. */
-export function Grade({ rotulo, celula, destaque, aoTocar }: Props) {
+export function Grade({ rotulo, celula, destaque, aoTocar, aoPassar }: Props) {
+  const passar = (e: PointerEvent) => {
+    const mao = maoNoPonto(e)
+    if (mao && mao !== destaque) aoPassar!(mao)
+  }
   return (
-    <div class={`grade ${destaque ? 'com-destaque' : ''}`} role="group" aria-label={rotulo} onKeyDown={aoTocar && andar}>
+    <div
+      class={`grade ${aoPassar ? 'de-ler' : ''}`}
+      role="group"
+      aria-label={rotulo}
+      onKeyDown={aoTocar && andar}
+      onPointerMove={aoPassar && passar}
+    >
       {TODAS_AS_MAOS.map((mao) => {
         const { fundo, classe = '', descricao } = celula(mao)
         const aparencia = {

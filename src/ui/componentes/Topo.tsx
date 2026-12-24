@@ -1,7 +1,6 @@
-import type { ComponentChildren } from 'preact'
 import { IconeAnterior } from './Icones.tsx'
 
-export function Topo({ titulo, voltar, children }: { titulo: string; voltar?: string; children?: ComponentChildren }) {
+export function Topo({ titulo, voltar }: { titulo: string; voltar?: string }) {
   return (
     <header class="topo">
       {voltar && (
@@ -10,7 +9,6 @@ export function Topo({ titulo, voltar, children }: { titulo: string; voltar?: st
         </a>
       )}
       <h1>{titulo}</h1>
-      {children}
     </header>
   )
 }

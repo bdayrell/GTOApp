@@ -86,7 +86,7 @@ Fonte: <URL ou nome do material>, para o campo source.
 Depois de colar o resultado:
 
 1. Rode `npm test` (ou faça push e veja o Actions). O validador pega erros de formato e somas.
-2. Abra o visualizador de range no app e compare com a imagem original, célula a célula. A IA erra transcrição de imagem com frequência; esta conferência é obrigatória.
+2. Abra o spot no app (menu Spots) e compare com a imagem original, célula a célula. A IA erra transcrição de imagem com frequência; esta conferência é obrigatória.
 3. Suba `version` se o spot já existia.
 
 ## Direitos de uso

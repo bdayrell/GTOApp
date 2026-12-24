@@ -15,7 +15,7 @@ import { Pontos } from '../componentes/Pontos.tsx'
 import { spots } from '../dados.ts'
 import { plural } from '../formato.ts'
 import { desenharSerra } from '../serra.ts'
-import type { Configuracao, Sessao } from '../sessao.ts'
+import { estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
 import { semMovimento, useCarrossel } from '../useCarrossel.ts'
 
 interface Props {
@@ -105,13 +105,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
     aoComecar(
       desafio
         ? { modo: 'desafio', spots: selecionados }
-        : {
-            modo: 'estudo',
-            spots: selecionados,
-            sorteio: prefs.tipo === 'facil' ? { tipo: 'facil' } : { tipo: 'dificil', n: prefs.n },
-            total: prefs.total === 0 ? null : prefs.total,
-            avancar: prefs.avancar,
-          },
+        : estudoDe(selecionados, prefs),
     )
   const escolherSpots = (classe: string) => (
     <button type="button" class={`escolher ${classe}`} onClick={() => setFolha('spots')}>

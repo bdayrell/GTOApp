@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { paginaDaSelecao, paginasDeSpots } from '../../src/domain/selecao.ts'
-import { btnOpen } from './ajuda.ts'
+import { gruposDeSpots, paginaDaSelecao, paginasDeSpots } from '../../src/domain/selecao.ts'
+import type { SpotDeTreino } from '../../src/domain/spot-de-treino.ts'
+import { bbVsUtg, btnOpen } from './ajuda.ts'
 
 const spots = ['utg', 'co', 'btn'].map((id) => ({ ...btnOpen('22+', id), name: `Open do ${id.toUpperCase()}` }))
 const nomes = (escolhidos: string[]) => paginasDeSpots(spots, escolhidos).map((p) => p.nome)
@@ -29,4 +30,23 @@ describe('abre na última página usada', () => {
     expect(pagina(['btn', 'utg'], ['utg', 'btn'])).toBe(4)
   })
   test('seleção que não existe mais: volta para todos', () => expect(pagina(['sumiu'])).toBe(0))
+})
+
+describe('lista de spots por tipo', () => {
+  const opens = (n: number) => Array.from({ length: n }, (_, i) => btnOpen('22+', `open-${i}`))
+  const defesa = bbVsUtg({ call: '22+' })
+  const contra3bet = {
+    ...defesa,
+    id: 'btn-vs-3bet',
+    history: [
+      { pos: 'BTN' as const, action: 'raise' as const, sizeBB: 2.5 },
+      { pos: 'BB' as const, action: 'raise' as const, sizeBB: 11 },
+    ],
+  }
+  const resumo = (spots: SpotDeTreino[]) =>
+    gruposDeSpots(spots).map((g) => [g.nome, g.spots.length])
+
+  test('até 6 spots: uma lista só, sem título', () => expect(resumo([...opens(5), defesa])).toEqual([[null, 6]]))
+  test('com 7: opens, defesas contra open e potes de 3bet, cada um no seu grupo', () =>
+    expect(resumo([contra3bet, defesa, ...opens(5)])).toEqual([['Open', 5], ['Contra open', 1], ['Contra 3bet', 1]]))
 })
