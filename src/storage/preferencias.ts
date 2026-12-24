@@ -15,6 +15,11 @@ export interface Preferencias {
   correcao: 'mao' | 'fim'
   avancar: boolean
   rangeAberto: boolean
+  /** Arrastar as cartas para responder. */
+  gestos: boolean
+  vibrar: boolean
+  /** Para a saudação do início; vazio = sem nome. Fica só no aparelho. */
+  nome: string
 }
 
 export const CHAVE_PREFERENCIAS = 'treino-preflop:preferencias'
@@ -29,6 +34,9 @@ const campos = {
   correcao: z.enum(['mao', 'fim']),
   avancar: z.boolean(),
   rangeAberto: z.boolean(),
+  gestos: z.boolean(),
+  vibrar: z.boolean(),
+  nome: z.string(),
 } satisfies Record<keyof Preferencias, z.ZodType>
 
 /** Lê campo por campo: o que estiver estragado volta ao padrão, o resto fica. */

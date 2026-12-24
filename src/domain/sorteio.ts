@@ -30,7 +30,7 @@ export function criarSorteador(semente: number): Sorteador {
   }
 }
 
-const umDe = <T>(lista: readonly T[], aleatorio: Sorteador): T => lista[Math.floor(aleatorio() * lista.length)]!
+export const umDe = <T>(lista: readonly T[], aleatorio: Sorteador): T => lista[Math.floor(aleatorio() * lista.length)]!
 
 /** Os 1326 combos do baralho: sortear um deles dá a cada classe o peso certo. */
 const BARALHO = TODAS_AS_MAOS.flatMap((mao) => combosDaMao(mao).map((cartas) => ({ mao, cartas })))

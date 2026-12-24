@@ -17,7 +17,7 @@ import {
 const decisao = (mao: string, em = 1): Decisao => ({
   spot: 'bb-vs-utg', versao: 1, mao, acao: 'fold', esperada: 'call', nota: 'erro', gravidade: 'marginal', lento: false, ms: 900, em,
 })
-const sessao = (id: string, ...maos: string[]): SessaoSalva => ({ id, inicio: 1, decisoes: maos.map((m) => decisao(m)) })
+const sessao = (id: string, ...maos: string[]): SessaoSalva => ({ id, inicio: 1, modo: 'estudo', decisoes: maos.map((m) => decisao(m)) })
 
 function deposito(inicial: Record<string, string> = {}): Deposito & { dados: Map<string, string> } {
   const dados = new Map(Object.entries(inicial))
@@ -94,5 +94,35 @@ describe('migrações', () => {
     })
     const [s] = importar(antigo)
     expect(s!.decisoes.map((d) => d.gravidade)).toEqual(['marginal', 'grosseiro', undefined])
+  })
+  test('backup da versão 2 importa sem perder mãos, e as sessões antigas entram como desafio', () => {
+    const antiga = (id: string, ...maos: string[]) => ({ id, inicio: 1, decisoes: maos.map((m) => decisao(m)) })
+    const v2 = JSON.stringify({ schemaVersion: 2, sessoes: [antiga('a', 'KK', 'JJ'), antiga('b', 'A5s')] })
+    const sessoes = importar(v2)
+    expect(sessoes.map((s) => s.modo)).toEqual(['desafio', 'desafio'])
+    expect(sessoes.map((s) => s.decisoes)).toEqual([[decisao('KK'), decisao('JJ')], [decisao('A5s')]])
+  })
+  test('backup da versão 1 passa pelas duas migrações sem perder mãos', () => {
+    const v1 = { ...decisao('KK'), gravidade: 'grave' }
+    const [s] = importar(JSON.stringify({ schemaVersion: 1, sessoes: [{ id: 'a', inicio: 1, decisoes: [v1, v1] }] }))
+    expect(s).toMatchObject({ modo: 'desafio' })
+    expect(s!.decisoes.map((d) => [d.mao, d.gravidade])).toEqual([['KK', 'grosseiro'], ['KK', 'grosseiro']])
+  })
+  test('progresso já salvo no aparelho na versão 2 continua lá ao abrir o app novo', () => {
+    const d = deposito({
+      [CHAVE]: JSON.stringify({ schemaVersion: 2, sessoes: [{ id: 'a', inicio: 1, decisoes: [decisao('KK')] }] }),
+    })
+    expect(carregar(d)).toEqual({ sessoes: [{ ...sessao('a', 'KK'), modo: 'desafio' }] })
+  })
+})
+
+describe('modo da sessão', () => {
+  test('estudo e desafio voltam cada um com o seu modo', () => {
+    const sessoes = [sessao('a', 'KK'), { ...sessao('b', 'JJ'), modo: 'desafio' as const }]
+    expect(importar(exportar(sessoes)).map((s) => s.modo)).toEqual(['estudo', 'desafio'])
+  })
+  test('arquivo da versão atual sem o modo é recusado', () => {
+    const semModo = exportar([sessao('a', 'KK')]).replace('"modo":"estudo",', '')
+    expect(() => importar(semModo)).toThrow(/não é um arquivo de progresso/)
   })
 })

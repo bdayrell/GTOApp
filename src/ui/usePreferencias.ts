@@ -10,6 +10,9 @@ const PADRAO: Preferencias = {
   correcao: 'mao',
   avancar: true,
   rangeAberto: false,
+  gestos: true,
+  vibrar: true,
+  nome: '',
 }
 
 function ler(): Preferencias {

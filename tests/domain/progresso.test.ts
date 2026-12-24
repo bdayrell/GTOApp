@@ -11,6 +11,7 @@ const btn = btnOpen('22+')
 const sessao = (id: string, inicio: number, ...maos: [SpotDeTreino, string, IdAcao][]): SessaoSalva => ({
   id,
   inicio,
+  modo: 'desafio',
   decisoes: maos.map(([spot, mao, acao]) => decidir(spot, mao, acao, { ms: 1000, em: inicio, limiteLento: 5 })),
 })
 
@@ -70,6 +71,7 @@ describe('treinar estas mãos', () => {
   const lenta = (mao: string): SessaoSalva => ({
     id: 'lenta',
     inicio: 9,
+    modo: 'desafio',
     decisoes: [decidir(bb, mao, 'call', { ms: 9000, em: 9, limiteLento: 5 })],
   })
   test('mais erradas primeiro, depois acertos lentos; acertos rápidos ficam de fora', () => {

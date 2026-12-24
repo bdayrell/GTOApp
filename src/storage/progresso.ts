@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import { TODAS_AS_MAOS } from '../domain/maos.ts'
-import type { SessaoSalva } from '../domain/progresso.ts'
+import { MODOS_DA_SESSAO, type SessaoSalva } from '../domain/progresso.ts'
 import { ACOES } from '../domain/spot.ts'
 
 /**
  * Mudou o formato salvo? Some 1 aqui, escreva em MIGRACOES a função que leva da
  * versão anterior para a nova e adicione um teste.
  */
-export const VERSAO_DO_ESQUEMA = 2
+export const VERSAO_DO_ESQUEMA = 3
 
 type Dado = Record<string, unknown>
 /** A chave é a versão de origem: MIGRACOES[1] leva da versão 1 para a 2. */
@@ -24,6 +24,8 @@ const MIGRACOES: Migracoes = {
       ),
     })),
   }),
+  // 24/12/2026: a sessão ganhou o modo. As antigas entram como desafio (C10).
+  2: (d) => ({ ...d, sessoes: (d.sessoes as Dado[]).map((s) => ({ ...s, modo: 'desafio' })) }),
 }
 
 export const CHAVE = 'treino-preflop'
@@ -39,6 +41,7 @@ const esquema = z.object({
     z.object({
       id: z.string().min(1),
       inicio: z.number(),
+      modo: z.enum(MODOS_DA_SESSAO),
       decisoes: z.array(
         z.object({
           spot: z.string(),

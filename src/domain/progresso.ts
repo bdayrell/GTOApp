@@ -4,8 +4,13 @@ import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts
 import type { SpotDeTreino } from './spot-de-treino.ts'
 import { tendencia, type Tendencia } from './tendencia.ts'
 
+/** Estudo é para aprender; desafio é para medir, e só ele conta na evolução (D5). */
+export const MODOS_DA_SESSAO = ['estudo', 'desafio'] as const
+export type ModoDaSessao = (typeof MODOS_DA_SESSAO)[number]
+
 export interface SessaoSalva {
   id: string
+  modo: ModoDaSessao
   /** Milissegundos desde 1970. */
   inicio: number
   decisoes: Decisao[]

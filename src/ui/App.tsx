@@ -64,7 +64,9 @@ export function App() {
         aoAlternarRange={() => mudarPrefs({ rangeAberto: !prefs.rangeAberto })}
         aoResponder={(acao, ms) => {
           const nova = responder(sessao, acao, ms)
-          progresso.acrescentar([{ id: nova.id, inicio: nova.inicio, decisoes: nova.decisoes }])
+          // O modo prova de hoje é o que vira Desafio na R3 (T7); o resto é estudo.
+          const modo = nova.configuracao.prova ? 'desafio' : 'estudo'
+          progresso.acrescentar([{ id: nova.id, inicio: nova.inicio, modo, decisoes: nova.decisoes }])
           // Modo prova: sem nota, vem logo a próxima mão.
           if (nova.configuracao.prova) seguir(nova)
           else setSessao(nova)
