@@ -38,3 +38,20 @@ const LIMITE_DO_DESENHO = 0.36
 
 /** O desenho trava em ±36 pontos; o número mostrado continua o verdadeiro. */
 export const travarNaMira = (v: number): number => Math.max(-LIMITE_DO_DESENHO, Math.min(LIMITE_DO_DESENHO, v))
+
+/** Menos do que isto fora do centro ainda é estar perto do range. */
+const PERTO_DO_CENTRO = 0.06
+const ERRO_DOS_DOIS_LADOS = 0.15
+
+/** A mira em uma frase. */
+export function leituraDaMira(m: Mira): string {
+  if (m.veredito === null) return 'Ainda são poucas mãos para dizer para que lado você erra.'
+  const lados = [
+    { peso: -m.x, frase: 'Você folda mais do que o range pede.' },
+    { peso: m.x, frase: 'Você joga mãos que o range folda.' },
+    { peso: -m.y, frase: 'Você paga onde o range aumenta.' },
+    { peso: m.y, frase: 'Você aumenta onde o range só paga.' },
+  ].sort((a, b) => b.peso - a.peso)
+  if (lados[0]!.peso >= PERTO_DO_CENTRO) return lados[0]!.frase
+  return m.erro > ERRO_DOS_DOIS_LADOS ? 'Você erra para os dois lados.' : 'Você está perto do range.'
+}

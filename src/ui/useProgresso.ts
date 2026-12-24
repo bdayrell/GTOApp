@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import type { SessaoSalva } from '../domain/progresso.ts'
 import { carregar, juntar, salvar } from '../storage/progresso.ts'
 
-const SEM_ESPACO = 'Não consegui salvar o progresso neste aparelho. Exporte um backup na tela Progresso.'
+const SEM_ESPACO = 'Não consegui salvar o progresso neste aparelho. Exporte um backup em Ajustes.'
 
 /** Progresso em memória, sempre gravado no aparelho a cada mudança. */
 export function useProgresso() {

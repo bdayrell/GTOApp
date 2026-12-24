@@ -1,3 +1,4 @@
+import '@fontsource-variable/archivo/wdth.css'
 import { render } from 'preact'
 import { App } from './ui/App.tsx'
 import './ui/estilo.css'

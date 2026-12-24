@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  // Cada teste abre um navegador limpo, então podem rodar ao mesmo tempo.
+  fullyParallel: true,
   use: {
     baseURL: 'http://localhost:4173',
     viewport: { width: 360, height: 740 },

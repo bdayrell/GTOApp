@@ -7,11 +7,12 @@ import {
 } from '../../src/storage/preferencias.ts'
 
 const padrao: Preferencias = {
+  modo: 'estudo',
   spots: null,
+  escolhidos: [],
   tipo: 'facil',
   n: 2,
   total: 25,
-  correcao: 'mao',
   avancar: true,
   rangeAberto: false,
   gestos: true,
@@ -29,16 +30,17 @@ function deposito(inicial: Record<string, string> = {}) {
 }
 
 describe('última configuração da tela inicial', () => {
-  test('primeira abertura: tudo no padrão (todos os spots, modo fácil, 25 mãos)', () =>
+  test('primeira abertura: tudo no padrão (Estudo, todos os spots, Fácil, 25 mãos)', () =>
     expect(lerPreferencias(deposito(), padrao)).toEqual(padrao))
-  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo prova, range aberto, sem arrastar nem vibrar', () => {
+  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo Desafio, range aberto, sem arrastar nem vibrar', () => {
     const d = deposito()
     const escolha: Preferencias = {
+      modo: 'desafio',
       spots: ['sb-rfi'],
+      escolhidos: ['sb-rfi', 'btn-rfi'],
       tipo: 'dificil',
       n: 3,
       total: 50,
-      correcao: 'fim',
       avancar: false,
       rangeAberto: true,
       gestos: false,
@@ -52,10 +54,15 @@ describe('última configuração da tela inicial', () => {
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ tipo: 'impossivel', n: 3 }) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 3 })
   })
-  test('preferências salvas antes do redesign: arrastar e vibrar entram ligados, sem nome, e o resto fica', () => {
-    const { gestos: _g, vibrar: _v, nome: _n, ...antigas } = { ...padrao, total: 50 }
+  test('preferências salvas antes do redesign: abre no Estudo, arrastar e vibrar ligados, sem nome, e o resto fica', () => {
+    const { modo: _m, escolhidos: _e, gestos: _g, vibrar: _v, nome: _n, ...resto } = { ...padrao, total: 50 }
+    const antigas = { ...resto, correcao: 'fim' }
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify(antigas) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, total: 50 })
+  })
+  test('quem já treinava 2 de 3 spots abre com eles em "spots escolhidos"', () => {
+    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ spots: ['sb-rfi', 'btn-rfi'] }) })
+    expect(lerPreferencias(d, padrao).escolhidos).toEqual(['sb-rfi', 'btn-rfi'])
   })
   test('texto ilegível: tudo no padrão', () =>
     expect(lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: '{quebrado' }), padrao)).toEqual(padrao))

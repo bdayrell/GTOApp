@@ -7,7 +7,7 @@ import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
 import { Mesa, MesaCompacta } from '../componentes/Mesa.tsx'
 import { spotPorId } from '../dados.ts'
 import { segundos } from '../formato.ts'
-import { acabou, type Sessao } from '../sessao.ts'
+import { acabou, totalDeMaos, type Sessao } from '../sessao.ts'
 
 interface Props {
   sessao: Sessao
@@ -38,7 +38,9 @@ const esperaDepoisDe = (d: Decisao) =>
 
 export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAvancar, aoEncerrar }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
-  const { prova, avancar, total } = configuracao
+  const desafio = configuracao.modo === 'desafio'
+  const avancar = configuracao.modo === 'estudo' && configuracao.avancar
+  const total = totalDeMaos(configuracao)
   /** Índice da mão anterior que está sendo revista; null = mão atual. */
   const [vendo, setVendo] = useState<number | null>(null)
   const [pausado, setPausado] = useState(false)
@@ -46,10 +48,10 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
   const mostrada = vendo === null ? atual : jogadas[vendo]!
   const decisao = vendo !== null ? decisoes[vendo] : respondida ? decisoes.at(-1) : undefined
   const spot = spotPorId.get(mostrada.spot)!
-  const comRange = rangeAberto && !prova
+  const comRange = rangeAberto && !desafio
   const numero = vendo !== null ? vendo + 1 : decisoes.length + (respondida ? 0 : 1)
   const anterior = vendo !== null ? vendo - 1 : decisoes.length - (respondida ? 2 : 1)
-  const esperando = !prova && avancar && respondida && vendo === null && !pausado
+  const esperando = avancar && respondida && vendo === null && !pausado
   const espera = esperando ? esperaDepoisDe(decisoes.at(-1)!) : 0
 
   // Tempo da decisão: começa quando a mão aparece e recomeça ao voltar ao app.
@@ -84,7 +86,7 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
   }
 
   return (
-    <main class={`treino ${comRange ? 'com-range' : ''}`}>
+    <main class={`treino ${desafio ? 'desafio' : ''} ${comRange ? 'com-range' : ''}`}>
       <header class="barra">
         <span class="onde">
           <b>
@@ -94,7 +96,7 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
           {vendo !== null && <em class="revendo">revendo · </em>}
           {spot.name}
         </span>
-        {!prova && (
+        {!desafio && (
           <button type="button" class="alternar" aria-pressed={rangeAberto} onClick={aoAlternarRange}>
             Range
           </button>
@@ -126,7 +128,7 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
       )}
 
       <div class="acoes">
-        {!prova && (
+        {!desafio && (
           <p class={`resposta ${decisao?.nota ?? ''}`} role="status">
             {decisao && resposta(decisao)}
             {decisao?.lento && <span class="tempo"> · ⏱ {segundos(decisao.ms)}</span>}
@@ -140,7 +142,7 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
                 key={a.id}
                 type="button"
                 class={`acao ${decisao ? (decisao.acao === a.id ? 'escolhida' : 'outra') : ''}`}
-                style={{ background: `var(--botao-${a.id})` }}
+                style={{ background: `var(--${a.id})` }}
                 disabled={decisao !== undefined}
                 aria-label={nota ? `${rotuloDaAcao(spot, a.id)}: ${SINAL[nota]}` : undefined}
                 onClick={() => tempo() > ESPERA_TOQUE_MS && aoResponder(a.id, tempo())}
@@ -151,7 +153,7 @@ export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAv
             )
           })}
         </div>
-        {!prova && (
+        {!desafio && (
           <div class="controles">
             <button type="button" class="secundario" disabled={anterior < 0} onClick={voltar}>
               ‹ Voltar

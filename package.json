@@ -15,6 +15,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "preact": "^11.3.0",
     "zod": "^4.6.7"
   },

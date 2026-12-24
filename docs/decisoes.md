@@ -131,6 +131,7 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - Tamanho da mancha: taxa total de erro. Quem erra muito para os dois lados fica no centro, mas com mancha grande.
 - Spot sem call só tem a horizontal.
 - Menos de 8 mãos de fold ou menos de 8 de jogo: sem veredito, só "x de y".
+- Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.
 

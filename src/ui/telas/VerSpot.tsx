@@ -6,7 +6,7 @@ import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
 import { Opcoes } from '../componentes/Opcoes.tsx'
 import { Topo } from '../componentes/Topo.tsx'
 
-const CORES_DE_NIVEL = ['--nivel-1', '--nivel-2', '--nivel-3', '--nivel-4']
+const CORES_DE_NIVEL = ['--nivel-1', '--nivel-2', '--nivel-3', '--painel']
 const corDoNivel = (n: number | null) => `var(${CORES_DE_NIVEL[Math.min(n ?? 4, 4) - 1]})`
 
 export function VerSpot({ spot }: { spot: SpotDeTreino }) {
@@ -19,7 +19,7 @@ export function VerSpot({ spot }: { spot: SpotDeTreino }) {
 
   return (
     <main>
-      <Topo titulo={spot.name} />
+      <Topo titulo={spot.name} voltar="#/spots" />
       <Opcoes
         rotulo="O que pintar na grade"
         valor={visao}
@@ -48,7 +48,7 @@ export function VerSpot({ spot }: { spot: SpotDeTreino }) {
         celula={(m) =>
           visao === 'acoes'
             ? { fundo: fundoDaMao(spot.simples[m]!), descricao: texto(m) }
-            : { fundo: corDoNivel(spot.niveis[m]!), descricao: nivel(m) }
+            : { fundo: corDoNivel(spot.niveis[m]!), classe: (spot.niveis[m] ?? 9) <= 2 ? 'clara' : '', descricao: nivel(m) }
         }
       />
       <div class="detalhe" aria-live="polite">
