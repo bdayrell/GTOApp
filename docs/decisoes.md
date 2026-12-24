@@ -1,7 +1,8 @@
 # Decisões do projeto
 
 Fonte única das decisões. Cada decisão aparece uma vez, aqui. Os outros documentos apontam para cá.
-Atualizado em 22/12/2026: feedback da primeira semana de uso (fase 3) aceito pelo usuário. Plano v2 aceito em 19/12/2026.
+Atualizado em 24/12/2026: redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
+O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a aparência das telas; aqui, as regras. Ele chega em sessões (R1 a R5, em `fases.md`), então o app publicado pode ainda mostrar a tela antiga de uma regra que já mudou aqui.
 
 ## 1. Produto e escopo
 
@@ -11,7 +12,7 @@ Atualizado em 22/12/2026: feedback da primeira semana de uso (fase 3) aceito pel
 | D2 | Foco: cash 6-max, 100bb, pré-flop. 9-max, MTT, banco de dados e sincronização ficam para a fase 4. ICM e pós-flop fora de escopo por enquanto. | Fechada |
 | D3 | Mobile first, Android (Chrome). Responsivo no PC. | Fechada |
 | D4 | Sem PWA. No Android o Chrome não apaga o armazenamento por inatividade (a regra de 7 dias é do Safari/iPhone). O app pede armazenamento persistente com uma linha (`navigator.storage.persist()`) e oferece exportar/importar o progresso. Atalho na tela inicial funciona pelo menu do Chrome sem PWA. | Fechada |
-| D5 | Duas formas de correção: **a cada mão** (padrão) ou **no fim**, o **modo prova**. No modo prova não há nota por mão nem painel do range; tudo aparece no relatório. Detalhes na seção 10. | Fechada (22/12) |
+| D5 | Dois modos. **Estudo** é para aprender: nota a cada mão, range à mão, dificuldade e número de mãos à escolha. **Desafio** é para medir: condições fixas (seção 5), sem nota por mão, sem range e sem voltar; tudo aparece no resultado. **Só o desafio conta na evolução.** O Desafio substitui o modo prova, e o ajuste "Correção" some. | Fechada (24/12) |
 | D6 | A referência do relatório é o próprio range do spot. Range de referência separado fica para a fase 3, se fizer falta. | Padrão adotado (sem resposta) |
 
 ## 2. Ranges e spots
@@ -42,7 +43,7 @@ Por que 15% e 85%: é uma convenção prática, não um número teórico. Abaixo
 | --- | --- | --- |
 | D11 | Modo leniente, sem RNG. Por decisão, sobre o range simplificado: **melhor** (✓✓) = a ação de maior frequência; **aceita** (✓) = outra ação com frequência > 0; **erro** (✗) = ação com frequência 0. Melhor e aceita valem 1 ponto; erro vale 0. | Fechada |
 | D12 | Gravidade do erro pelo nível de borda da mão (seção 5): nível 1 = **erro marginal**; nível 2 ou mais, ou mão sem borda = **erro grosseiro** (falha de memória do range, não de detalhe). Não usamos EV porque os ranges não trazem EV. Até 22/12 o limite era nível 2 e o nome era "erro de borda": quase todo erro caía ali. Decisões salvas antes disso guardam a gravidade antiga. | Fechada (22/12) |
-| D13 | Tempo: cada decisão grava o tempo. Acerto acima de `slowDecisionSeconds` (padrão 5 s) conta como **acerto lento**: certo, mas ainda não automatizado. Não muda a pontuação. Não haverá modo cronometrado; acertos lentos entram em "Treinar estas mãos" (seção 6). Na tela, o acerto lento mostra só um ⏱ com o tempo. | Fechada |
+| D13 | Tempo: cada decisão grava o tempo. Acerto acima de `slowDecisionSeconds` (padrão 5 s) conta como **acerto lento**: certo, mas ainda não automatizado. Não muda a pontuação. Não haverá modo cronometrado; o número de acertos lentos aparece no fim da sessão, e eles não viram leak (seção 6). Na tela, o acerto lento mostra só um ⏱ com o tempo. | Fechada |
 
 ## 5. Borda e modos de sorteio
 
@@ -50,7 +51,17 @@ Por que 15% e 85%: é uma convenção prática, não um número teórico. Abaixo
 
 **Modo difícil**: sorteia, com peso igual, as células com nível de borda ≤ N. N de 1 a 3, padrão 2.
 
-Algoritmo, sobre o range simplificado:
+No Estudo, as dificuldades são: **Fácil** (o modo fácil), **Borda larga** (N = 3), **Borda** (N = 2) e **Só a troca** (N = 1).
+
+**Desafio** (24/12): 30 mãos, sempre com N = 2.
+
+- Metade das mãos é de fold, metade é de jogo, pela ação dominante. Em spot com call e raise, as mãos de jogo se dividem entre os dois.
+- Vários spots: cada um recebe o mesmo número de mãos (30 em 3 spots = 10 de cada).
+- Uma mão só se repete no mesmo spot depois que todas as daquele tipo já saíram.
+- A ordem é embaralhada. Se fold e jogo se alternassem à vista, daria para acertar sem olhar as cartas.
+- Por que fixo: 90% no Fácil e 90% na Borda viravam o mesmo número. Com condições iguais, dá para comparar uma semana com a outra. O acerto do desafio é menor que o de uma sessão Fácil, porque só cai mão perto da borda.
+
+Algoritmo da borda, sobre o range simplificado:
 
 1. **Perfil** de uma mão = (ação dominante, é mista?). Mista = mais de uma ação com frequência > 0.
 2. **Vizinhas de família**: duas mãos são vizinhas só se estão na mesma linha da notação de range, a um degrau de distância:
@@ -94,7 +105,7 @@ Relatório de fim de sessão (MVP), nesta ordem:
    - Em **porcentagem dentro de cada lado** (seção "Tendência" abaixo).
 3. **Mãos para estudar**: lista dos erros (grosseiros primeiro) e dos acertos lentos, cada um com a grade do spot destacando a célula.
 
-**Tendência** (22/12), no relatório e no progresso, por spot:
+**Tendência** (22/12), por spot:
 
 - *Tight* = erros tight ÷ mãos em que a ação dominante do range não é fold.
 - *Loose* = erros loose ÷ mãos em que a ação dominante é fold.
@@ -102,18 +113,47 @@ Relatório de fim de sessão (MVP), nesta ordem:
 - Cada taxa mostra também "x de y". O lado com a taxa maior dá a frase "Você está tight" (ou loose). Taxas iguais: "equilibrado".
 - Por que taxa e não contagem: no modo fácil a maioria das mãos é fold, e contar erros faria qualquer um parecer loose.
 
-Tela de progresso:
+### Evolução (24/12)
 
-- **Período**: 7 dias, 30 dias ou tudo (padrão 30 dias). Vale para tudo na tela do spot.
-- Placar por spot ao longo das sessões e a tendência.
-- **Mapa de erros por direção** sobre a grade 13x13: a cor diz para que lado você errou naquela mão (a direção mais comum), e o tom mais forte quer dizer 2 erros ou mais. Substitui o mapa de calor.
-- **Treinar estas mãos**: até 12 mãos do período, as com mais erros primeiro, depois acertos lentos. O botão começa uma sessão só com elas (adianta o modo "meus erros").
+Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos". Responde três perguntas: para que lado eu erro (**Mira**), onde no range (**Mapa de erros**) e o que corrijo primeiro (**Leaks**).
+
+**O que entra na conta**
+
+- Só desafios. Sessão de estudo fica guardada, mas não entra.
+- Período: 7 dias, 30 dias ou tudo (padrão 30 dias).
+- Só mãos da `version` atual do range (C7).
+- Desafio encerrado antes do fim: as mãos jogadas contam na mira, no mapa e nos leaks. No gráfico "Acerto por desafio", só entra quem chegou às 30.
+- **Antes e agora**: primeira e segunda metade dos desafios do período. Número ímpar: o do meio conta como agora. Com um desafio só, não há antes. Em cada spot e em cada leak, só contam os desafios em que ele apareceu.
+
+**Mira**: o centro é o range.
+
+- Posição: horizontal = taxa loose − taxa tight; vertical = taxa aggressive − taxa passive. O desenho trava em ±36 pontos.
+- Tamanho da mancha: taxa total de erro. Quem erra muito para os dois lados fica no centro, mas com mancha grande.
+- Spot sem call só tem a horizontal.
+- Menos de 8 mãos de fold ou menos de 8 de jogo: sem veredito, só "x de y".
+
+**Mapa de erros**: a grade colorida pelo lado do erro.
+
+- Cada mão soma os próprios erros e metade dos erros das vizinhas de família (seção 5). A cor é o lado com a maior soma; no empate, o lado em que a própria mão errou mais.
+- Força = soma desse lado ÷ (mãos jogadas, com o mesmo peso, + 1,5). O 1,5 evita que um erro em uma mão só pinte com força total.
+
+**Leaks**: um leak é família de mãos + lado + spot. Só contas, sem IA: as mesmas mãos dão sempre o mesmo resultado.
+
+- **Famílias**, cada mão em uma só, sempre separando suited de offsuit: pares altos (AA a JJ), médios (TT a 77) e baixos (66 a 22); Ax; broadways (duas cartas de T a K); Kx; conectores suited (vizinhas ou com um buraco: 98s, 97s); Qx e Jx; suited baixas e offsuit baixas (o resto).
+- Taxa = erros daquele lado ÷ mãos da família em que aquele erro era possível, como na tendência.
+- **Entra na lista** com 3 erros ou mais e taxa de 20% ou mais.
+- **Ordem**: erros esperados a cada 100 mãos do baralho naquele spot = taxa × combos das mãos da família até o nível 2 de borda em que aquele erro é possível. Uma família que aparece muito passa na frente de uma rara. Fala de frequência, não de dinheiro (D12).
+- **Melhorando ou piorando**: compara antes e agora, com 4 mãos ou mais em cada um e diferença acima de 4 pontos.
+- Com menos de 8 mãos, avisa que ainda são poucas.
+- **Corrigido**: já foi leak (nos desafios de antes ou no total) e agora tem 5 mãos ou mais com taxa abaixo de 10%. Sai da lista e vai para "Corrigidos".
+- **Estudar** abre um estudo de 15 mãos só dessa família, até o nível 2 de borda.
+
+Os limites (3 erros, 20%, 8 mãos, 5 mãos e 10%) são palpites para calibrar com o uso.
 
 Depois:
 
 - **Mistura**: nas células mistas, a parcela de cada ação que você escolheu vs a esperada, por spot, só com 20+ decisões em mãos mistas. Responde "estou mixando certo?".
-- Erros por família de mão (pares, Ax suited, broadways offsuit, suited connectors).
-- Repetição espaçada de verdade (peso por data do erro) no lugar de "Treinar estas mãos".
+- Repetição espaçada de verdade (peso por data do erro).
 
 Por que mudou em relação ao plano anterior: a comparação de frequência agregada (seu fold % vs o do range) precisa de muitas mãos para não ser ruído, e é sensível ao modo de sorteio. Contar a direção dos erros, e dividir cada lado pelas mãos daquele lado (tendência), dá a mesma resposta prática e não depende do modo de sorteio. A matriz de confusão saiu porque a direção do erro diz a mesma coisa em linguagem de poker.
 
@@ -136,23 +176,24 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | C1 | **Empate** (ex.: 3bet 50% / call 50%): a ação mais agressiva é a dominante para o perfil da célula e para a direção do erro. Na pontuação, as duas são **melhor** (✓✓), porque as duas têm a maior frequência. |
 | C2 | **Notação estrita**: `AJ+` é recusado por ser ambíguo (escreva `AJs+` ou `AJo+`), e intervalos que mudam a carta alta (`T9s-76s`) também. |
 | C3 | **Direção do erro em mão mista**: vale a ação dominante. Se o range folda 70% e paga 30% e você deu 3bet, o erro é *loose* (a mão é principalmente fold). |
-| C4 | **Modo difícil com vários spots**: o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. Se um dos spots escolhidos não tem borda, o app diz qual e não começa. |
+| C4 | **Borda com vários spots**: no estudo, o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. No desafio, os spots dividem as mãos por igual (seção 5). Se um dos spots escolhidos não tem borda, o app diz qual e não começa. |
 | C5 | **Mãos para estudar**: uma linha por mão e spot, com quantas vezes você errou. Mão com erro e acerto lento aparece uma vez só, como erro. |
 | C6 | **Importar progresso junta, não substitui**: sessões do arquivo entram ao lado das que já existem; importar o mesmo arquivo duas vezes não duplica nada. |
-| C7 | **Mudou a `version` do range**: o progresso mostra só decisões da versão atual. As antigas continuam guardadas e o app diz quantas são. |
+| C7 | **Mudou a `version` do range**: a evolução mostra só decisões da versão atual. As antigas continuam guardadas e o app diz quantas são. |
 | C8 | **Cada mão é salva na hora**: fechar o app no meio da sessão não perde as mãos já jogadas. |
 | C9 | **Gravidade em decisões antigas**: decisões salvas antes de 22/12 guardam a gravidade da regra antiga (nível 1 ou 2 = borda). Não recalculamos: eram 3 dias de uso com ranges de exemplo. |
+| C10 | **Sessões antigas entram como desafio** (24/12): o formato salvo ganhou o modo da sessão, e tudo o que foi jogado antes disso vira desafio, para a evolução não nascer vazia. Foram jogadas em outras condições, mas saem da conta sozinhas quando os ranges de exemplo forem trocados (C7). |
 
-## 10. Tela de treino (22/12)
+## 10. Tela de treino (22/12, revista em 24/12)
 
 | # | Decisão |
 | --- | --- |
 | T1 | **Layout fixo**: a tela não troca mais da mesa para o range. Mesa, cartas e botões ficam no mesmo lugar antes e depois de responder. |
-| T2 | **Painel do range**: abre e fecha por um botão na barra de cima, e lembra a última escolha. Com o painel aberto, a mesa fica compacta. A mão atual só ganha destaque na grade depois de responder. Não existe no modo prova. |
-| T3 | **Mãos jogadas com o range aberto contam no progresso** como qualquer outra. Decisão do usuário, sabendo que ver o range enquanto decide é ler a resposta, não lembrar dela. |
-| T4 | **Nota nos botões**: depois de responder, cada botão mostra a própria nota (✓✓, ✓ ou ✗) e o tocado ganha um contorno. A linha de resposta diz só a nota ("✗ Erro grosseiro"), sem frase explicando. Acerto lento acrescenta "⏱ 6,2 s". |
-| T5 | **Avançar sozinho** (ligado por padrão, chave na tela inicial): acerto passa para a próxima em 1 s. Erro mostra uma barra de 3 s com **Pausar**; sem toque, segue. Pausado, aparece **Próxima**. Com a chave desligada, sempre aparece **Próxima**. |
-| T6 | **Voltar**: revê as mãos anteriores da sessão (cartas, notas e range), só para ler. Não dá para responder de novo. Revendo, o avanço automático para. |
-| T7 | **Modo prova**: sem nota, sem painel do range e sem voltar. Tocou numa ação, vem a próxima mão. O relatório do fim mostra tudo. |
-| T8 | **Última configuração**: a tela inicial volta com os spots, o modo, o N, o número de mãos, a correção e o avanço automático da última vez. |
-| T9 | **Cores**: fundo grafite, verde de feltro só na mesa, botão principal e destaques em branco. Ações: raise vermelho, call verde, fold azul-acinzentado. Nota: ✓✓ verde, ✓ verde-água, ✗ coral. Âmbar só para tempo. |
+| T2 | **Range numa aba, só no estudo**: desliza sobre a mesa desfocada e se guarda sozinha na próxima mão, então toda mão começa sem o range à vista. Dá para responder com ela aberta, e aberta ela segura o avanço automático. A mão atual só ganha destaque na grade depois de responder. |
+| T3 | **Mãos jogadas com o range aberto não contam na evolução**, porque o range só existe no estudo e o estudo não conta (D5). Inverte a decisão de 22/12, quando contavam. |
+| T4 | **Nota nos botões, só no estudo**: depois de responder, cada botão mostra a própria nota (✓✓, ✓ ou ✗) com a frequência, e o tocado ganha um contorno. A linha de resposta diz só a nota ("✗ Erro grosseiro"), sem frase explicando; acerto lento acrescenta o tempo. Embaixo da mesa aparece a **linha da mão**: a mesma carta alta e tipo, até 7 mãos de kicker vizinho (A7o: de ATo a A4o). Em pares, os pares vizinhos. |
+| T5 | **Avançar sozinho** (ligado por padrão, chave em Ajustes): acerto passa para a próxima em 1 s. Erro mostra uma barra de 3 s com **Pausar**; sem toque, segue. Pausado, aparece **Próxima**. Com a chave desligada, sempre aparece **Próxima**. |
+| T6 | **Anterior, só no estudo**: revê as mãos anteriores da sessão (cartas, notas e range), só para ler. Não dá para responder de novo. Revendo, o avanço automático para. Fica embaixo, ao lado de Próxima. |
+| T7 | **Desafio** (antes modo prova): sem nota, sem range e sem voltar. Tocou numa ação, vem a próxima mão. O resultado do fim mostra tudo. |
+| T8 | **Última configuração**: o início volta com os spots, o modo (Estudo ou Desafio), a dificuldade e o número de mãos da última vez. Os Ajustes guardam avançar sozinho, arrastar as cartas, vibrar e um nome opcional, só no aparelho. |
+| T9 | **Cores**: as do redesign (`planos/redesign/redesign.md`, seção 6). Uma cor por ação, usada só para ela: fold cinza-azulado, call verde, raise vermelho, all-in vinho. Mesa verde no estudo, azul no desafio. Nenhuma linha entre as mãos do range: só a cor separa. |
