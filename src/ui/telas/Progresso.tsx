@@ -10,7 +10,6 @@ import {
 } from '../../domain/progresso.ts'
 import type { Direcao } from '../../domain/relatorio.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
-import { exportar, importar } from '../../storage/progresso.ts'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { Grade } from '../componentes/Grade.tsx'
 import { Opcoes } from '../componentes/Opcoes.tsx'
@@ -49,78 +48,21 @@ function Evolucao({ sessoes }: { sessoes: ProgressoDoSpot['porSessao'] }) {
   )
 }
 
-function Backup({ sessoes, aoImportar }: { sessoes: SessaoSalva[]; aoImportar: (s: SessaoSalva[]) => void }) {
-  const [recado, setRecado] = useState<{ texto: string; erro: boolean } | null>(null)
-
-  const baixar = () => {
-    const url = URL.createObjectURL(new Blob([exportar(sessoes)], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `treino-preflop-${new Date().toLocaleDateString('sv')}.json`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  }
-  const ler = async (campo: HTMLInputElement) => {
-    const arquivo = campo.files?.[0]
-    if (!arquivo) return
-    try {
-      const novas = importar(await arquivo.text())
-      aoImportar(novas)
-      setRecado({ texto: `Importado: ${plural(novas.length, 'sessão', 'sessões')}.`, erro: false })
-    } catch (e) {
-      setRecado({ texto: (e as Error).message, erro: true })
-    }
-    campo.value = ''
-  }
-
-  return (
-    <>
-      <h2>Backup</h2>
-      <p class="ajuda">
-        O progresso fica só neste navegador. Exporte para guardar uma cópia ou levar para outro aparelho. Importar junta
-        com o que já existe aqui.
-      </p>
-      <div class="dupla">
-        <button type="button" class="secundario" disabled={sessoes.length === 0} onClick={baixar}>
-          Exportar
-        </button>
-        <label class="secundario">
-          Importar
-          <input
-            type="file"
-            class="so-leitor"
-            accept="application/json,.json"
-            onChange={(e) => void ler(e.currentTarget)}
-          />
-        </label>
-      </div>
-      {recado && (
-        <p role="status" class={recado.erro ? 'errou' : 'acertou'}>
-          {recado.texto}
-        </p>
-      )}
-    </>
-  )
-}
-
 interface Props {
   sessoes: SessaoSalva[]
-  aviso?: string | undefined
-  aoImportar: (s: SessaoSalva[]) => void
 }
 
-export function Progresso({ sessoes, aviso, aoImportar }: Props) {
+export function Progresso({ sessoes }: Props) {
   return (
     <main>
-      <Topo titulo="Progresso" />
-      {aviso && <p class="aviso" role="alert">{aviso}</p>}
+      <Topo titulo="Evolução" />
       <ul class="lista">
         {spots.map((spot) => {
           const p = progressoDoSpot(sessoes, spot)
           const recente = progressoDoSpot(porPeriodo(sessoes, PERIODO_PADRAO, Date.now()), spot)
           return (
             <li key={spot.id}>
-              <a class="linha" href={`#/progresso/${spot.id}`}>
+              <a class="linha" href={`#/evolucao/${spot.id}`}>
                 <span>
                   <strong>{spot.name}</strong>
                   <small>
@@ -138,7 +80,6 @@ export function Progresso({ sessoes, aviso, aoImportar }: Props) {
           )
         })}
       </ul>
-      <Backup sessoes={sessoes} aoImportar={aoImportar} />
     </main>
   )
 }
@@ -182,7 +123,7 @@ export function ProgressoNoSpot({ spot, sessoes, aoTreinarMaos }: PropsDoSpot) {
   }
   return (
     <main>
-      <Topo titulo={spot.name} voltar="#/progresso" />
+      <Topo titulo={spot.name} voltar="#/evolucao" />
       {tudo.maosDeOutraVersao > 0 && (
         <p class="ajuda">
           O range mudou: {plural(tudo.maosDeOutraVersao, 'mão de outra versão ficou', 'mãos de outras versões ficaram')}{' '}
@@ -237,8 +178,8 @@ export function ProgressoNoSpot({ spot, sessoes, aoTreinarMaos }: PropsDoSpot) {
             aoTocar={setMao}
             celula={(m) => {
               const h = p.porMao[m]
-              if (!h) return { fundo: 'none', classe: 'nunca', descricao: historico(m) }
-              return { fundo: h.direcao ? corDoErro(h) : 'var(--sem-erro)', descricao: historico(m) }
+              if (!h) return { fundo: 'var(--painel)', classe: 'nunca', descricao: historico(m) }
+              return { fundo: h.direcao ? corDoErro(h) : 'var(--sem-erro)', classe: h.erros >= 2 ? 'clara' : '', descricao: historico(m) }
             }}
           />
           <div class="detalhe" aria-live="polite">

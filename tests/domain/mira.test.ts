@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { mira, travarNaMira } from '../../src/domain/mira.ts'
+import { leituraDaMira, mira, travarNaMira } from '../../src/domain/mira.ts'
 import { bbVsUtg, btnOpen, jogar, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -39,4 +39,26 @@ describe('mira: o centro é o range', () => {
   test('sem mãos não há mira', () => expect(mira(btn, [])).toBeNull())
   test('o desenho trava em 36 pontos', () =>
     expect([-0.9, -0.36, 0.1, 0.5].map(travarNaMira)).toEqual([-0.36, -0.36, 0.1, 0.36]))
+})
+
+describe('a mira em uma frase', () => {
+  const btnCom = (tight: number, loose: number) =>
+    mira(btn, jogar(btn, ...vezes(20 - tight, 'AA', 'raise'), ...vezes(tight, 'KK', 'fold'), ...vezes(20 - loose, '72o', 'fold'), ...vezes(loose, '83o', 'raise')))!
+  test('o lado que mais pesa vira a frase', () => {
+    expect(leituraDaMira(btnCom(5, 1))).toBe('Você folda mais do que o range pede.')
+    expect(leituraDaMira(btnCom(1, 5))).toBe('Você joga mãos que o range folda.')
+  })
+  test('no BB: pagar com mão de 3bet e dar 3bet com mão de call', () => {
+    const bbCom = (aa: 'call' | 'raise', jj: 'call' | 'raise') =>
+      mira(bb, jogar(bb, ...vezes(8, '72o', 'fold'), ...vezes(4, 'AA', aa), ...vezes(4, 'JJ', jj)))!
+    expect(leituraDaMira(bbCom('call', 'call'))).toBe('Você paga onde o range aumenta.')
+    expect(leituraDaMira(bbCom('raise', 'raise'))).toBe('Você aumenta onde o range só paga.')
+  })
+  test('errar muito para os dois lados não é estar perto do range', () =>
+    expect(leituraDaMira(btnCom(6, 6))).toBe('Você erra para os dois lados.'))
+  test('quase sem erro: perto do range', () => expect(leituraDaMira(btnCom(1, 1))).toBe('Você está perto do range.'))
+  test('com menos de 8 mãos de um lado, não opina', () =>
+    expect(leituraDaMira(mira(btn, jogar(btn, ...vezes(7, 'AA', 'fold'), ...vezes(20, '72o', 'fold')))!)).toBe(
+      'Ainda são poucas mãos para dizer para que lado você erra.',
+    ))
 })

@@ -1,13 +1,14 @@
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { gravarPreferencias, lerPreferencias, type Preferencias } from '../storage/preferencias.ts'
 import { config } from './dados.ts'
 
 const PADRAO: Preferencias = {
+  modo: 'estudo',
   spots: null,
+  escolhidos: [],
   tipo: 'facil',
   n: config.hardMode.defaultN,
   total: 25,
-  correcao: 'mao',
   avancar: true,
   rangeAberto: false,
   gestos: true,
@@ -26,11 +27,13 @@ function ler(): Preferencias {
 /** Última configuração, gravada no aparelho a cada mudança. */
 export function usePreferencias(): [Preferencias, (mudanca: Partial<Preferencias>) => void] {
   const [prefs, setPrefs] = useState(ler)
+  // Duas mudanças antes de redesenhar (deslizar e trocar o modo) não podem se apagar.
+  const atuais = useRef(prefs)
   const mudar = (mudanca: Partial<Preferencias>) => {
-    const novas = { ...prefs, ...mudanca }
-    setPrefs(novas)
+    atuais.current = { ...atuais.current, ...mudanca }
+    setPrefs(atuais.current)
     try {
-      gravarPreferencias(localStorage, novas)
+      gravarPreferencias(localStorage, atuais.current)
     } catch {
       // Sem espaço: a escolha vale só até fechar o app.
     }

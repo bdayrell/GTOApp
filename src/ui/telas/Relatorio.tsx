@@ -58,7 +58,7 @@ export function Relatorio({ sessao, aviso, aoRepetir }: Props) {
   const r = relatorioDaSessao(sessao.decisoes, spots)
   return (
     <main class="com-rodape">
-      <Topo titulo={`Fim da sessão: ${plural(r.maos, 'mão', 'mãos')}`} />
+      <Topo titulo={`Fim da sessão: ${plural(r.maos, 'mão', 'mãos')}`} voltar="#/" />
       {aviso && <p class="aviso" role="alert">{aviso}</p>}
       <Placar dados={r} />
 
