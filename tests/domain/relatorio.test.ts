@@ -47,6 +47,11 @@ describe('mãos para estudar', () => {
     )
     expect(r.map((e) => [e.mao, e.motivo])).toEqual([['72o', 'grosseiro'], ['JJ', 'marginal'], ['TT', 'lento']])
   })
+  test('ação aceita que não é a principal entra depois dos erros, sem contar como erro', () => {
+    const misto = bbVsUtg({ raise: 'QQ+,AKs:0.3', call: 'JJ-22,AKs:0.7' })
+    const r = maosParaEstudar(jogar(misto, ['TT', 'call', 8000], ['AKs', 'raise'], ['JJ', 'fold']))
+    expect(r.map((e) => [e.mao, e.motivo, e.erros])).toEqual([['JJ', 'marginal', 1], ['AKs', 'aceita', 0], ['TT', 'lento', 0]])
+  })
   test('a mesma mão errada duas vezes é uma linha só, com a contagem', () => {
     const r = maosParaEstudar(jogar(bb, ['QQ', 'fold'], ['QQ', 'call'], ['QQ', 'raise', 9000]))
     expect(r).toHaveLength(1)

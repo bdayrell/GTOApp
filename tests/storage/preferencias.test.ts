@@ -43,7 +43,7 @@ describe('última configuração da tela inicial', () => {
       avancar: false,
       gestos: false,
       vibrar: false,
-      nome: 'Bruno',
+      nome: 'Ana',
     }
     gravarPreferencias(d, escolha)
     expect(lerPreferencias(d, padrao)).toEqual(escolha)

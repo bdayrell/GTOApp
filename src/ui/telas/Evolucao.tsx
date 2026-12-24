@@ -38,11 +38,8 @@ const APELIDOS = apelidosDosSpots(spots)
 const LEAKS_NA_TELA = 3
 const DESAFIOS_NO_GRAFICO = 8
 const ALTURA_DA_BARRA_PX = 62
-const O_CENTRO = 'O centro é o range; quanto maior a mancha, mais erros.'
 /** Só escreve o endereço quando a página parou, para não atrapalhar o dedo. */
 const PAROU_MS = 150
-
-const listar = (nomes: string[]) => new Intl.ListFormat('pt-BR').format(nomes)
 
 interface Props {
   sessoes: SessaoSalva[]
@@ -179,28 +176,13 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina
     return <Vazia>{nunca ? 'Nenhum desafio ainda. É ele que mostra para que lado você erra.' : `Nenhum desafio ${periodo.vazio}.`}</Vazia>
   }
   const naMira = jogados.filter((j) => j.mira.veredito !== null)
-  const semCall = naMira.filter((j) => j.mira.soHorizontal).map((j) => j.nome)
   const { abertos, corrigidos } = leaks(sessoes, spots)
   return (
     <div class="colunas">
       <section class="secao">
+        {naMira.length > 0 && <Mira dados={naMira} />}
         <h2>Sua mira</h2>
-        {naMira.length === 0 ? (
-          <p class="sub">{leituraDaMira(jogados[0]!.mira)}</p>
-        ) : (
-          <>
-            <p class="sub">
-              {jogados.map((j) => `${j.nome}: ${ladoDaMira(j.mira)}.`).join(' ')} {O_CENTRO}
-            </p>
-            <Mira dados={naMira} />
-            {semCall.length > 0 && semCall.length < naMira.length && (
-              <p class="nota-da-mira">
-                {listar(semCall)} {semCall.length === 1 ? 'fica' : 'ficam'} na linha do meio: ali não existe call, só raise ou
-                fold.
-              </p>
-            )}
-          </>
-        )}
+        <p class="sub">{naMira.length === 0 ? leituraDaMira(jogados[0]!.mira) : jogados.map((j) => `${j.nome}: ${ladoDaMira(j.mira)}.`).join(' ')}</p>
       </section>
       <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} />
       <div>
@@ -236,18 +218,16 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
   return (
     <div class="colunas">
       <section class="secao">
-        <h2>Sua mira</h2>
-        <p class="sub">
-          {leituraDaMira(agora)} {bastam && O_CENTRO}
-        </p>
         {bastam && (
           <Mira dados={[...(antes ? [{ mira: antes, nome: 'antes', antes: true }] : []), { mira: agora, nome: 'agora' }]} />
         )}
+        <h2>Sua mira</h2>
+        <p class="sub">{leituraDaMira(agora)}</p>
         <Balanca dados={e.mira.tendencia} />
       </section>
-      <MapaDeErros spot={spot} mapa={e.mapa} descrever={descrever} />
+      <MapaDeErros spot={spot} mapa={e.mapa} descrever={descrever} maos={e.progresso.placar.maos} />
       <div>
-        <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} />
+        <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} umSpot />
         <Corrigidos lista={corrigidos} />
         <Acertos desafios={e.completos} />
         {outraVersao}
@@ -264,15 +244,15 @@ const Vazia = ({ children, nota }: { children: string; nota?: preact.ComponentCh
   </div>
 )
 
-const Leaks = ({ abertos, aoEstudarLeak }: { abertos: Leak[]; aoEstudarLeak: (l: Leak) => void }) => (
+const Leaks = ({ abertos, aoEstudarLeak, umSpot = false }: { abertos: Leak[]; aoEstudarLeak: (l: Leak) => void; umSpot?: boolean }) => (
   <section class="secao">
     <h2>O que corrigir primeiro</h2>
     {abertos.length === 0 ? (
-      <p class="sub">Nenhum leak. Um leak aparece com 3 erros ou mais na mesma família de mãos.</p>
+      <p class="sub">Nenhum leak.</p>
     ) : (
       <ul class="leaks">
         {abertos.slice(0, LEAKS_NA_TELA).map((l) => (
-          <CartaoDoLeak key={`${l.spot}/${l.familia}/${l.direcao}`} leak={l} aoEstudar={() => aoEstudarLeak(l)} />
+          <CartaoDoLeak key={`${l.spot}/${l.familia}/${l.direcao}`} leak={l} comSpot={!umSpot} aoEstudar={() => aoEstudarLeak(l)} />
         ))}
       </ul>
     )}

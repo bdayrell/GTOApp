@@ -101,7 +101,8 @@ test('tela muito baixa: o Início rola para baixo e o spot continua o mesmo', as
   expect(await paginaAtual(page)).toBe('Todos os spots')
 })
 
-test('desafio: 30 mãos na borda, sem nota nem range, e fica salvo como desafio', async ({ page }) => {
+test('desafio: 30 mãos na borda, com certo ou errado e volta, sem range, e fica salvo como desafio', async ({ page }) => {
+  test.setTimeout(90_000) // 30 mãos, cada uma com a espera do avanço automático
   await comPreferencias(page, { spots: ['btn-rfi-2.5x-100bb'] })
   await page.goto('/?seed=7')
   await page.getByRole('button', { name: 'Desafio' }).click()
@@ -109,14 +110,18 @@ test('desafio: 30 mãos na borda, sem nota nem range, e fica salvo como desafio'
   await iniciar(page)
   for (let i = 1; i <= 30; i++) {
     await expect(page.locator('.onde')).toContainText(`Desafio, mão ${i} de 30`)
-    await expect(page.locator('.sinal, .nota, .vizinhas, .aba')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Anterior' })).toHaveCount(0)
-    await expect(page.locator('.trilha .feita')).toHaveCount(i - 1)
+    await expect(page.locator('.sinal, .nota')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Anterior' })).toHaveCount(i === 1 ? 0 : 1)
     // Só arrastando: esquerda é fold.
-    await arrastarCartas(page, -90, 0)
+    await arrastarCartas(page, -130, 0)
+    if (i < 30) await expect(page.locator('.meio.nota')).toContainText(/Melhor ação|Ação aceita|Erro/)
+    // Certo ou errado, e só: nem range, nem linha da mão, nem frequência.
+    await expect(page.locator('.vizinhas, .aba:not(.volta), .gaveta')).toHaveCount(0)
+    expect(await page.locator('.botoes').textContent()).not.toContain('%')
   }
   await expect(page.getByRole('heading', { name: 'Desafio: Open do BTN' })).toBeVisible()
-  await expect(page.locator('.manchete')).toHaveText(/^1\d de 30\. O erro mais comum foi foldar mão de jogo\.$/)
+  await expect(page.locator('.acerto')).toHaveText(/^1\d\/30$/)
+  await expect(page.getByRole('img', { name: /^Erro mais comum: Fold demais/ })).toBeVisible()
   const salvas = await sessoesSalvas(page)
   expect(salvas.map((s) => [s.modo, s.decisoes.length])).toEqual([['desafio', 30]])
   // Metade das mãos é de fold.

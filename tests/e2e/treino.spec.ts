@@ -39,7 +39,7 @@ for (const tela of TELAS) {
       await comPreferencias(page, { spots: [BB], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
-      const pecas = ['.placa', '.trilha', '.arena', '.cartas', '.faixa', '.botoes', '.seguir', '.aba']
+      const pecas = ['.placa', '.trilha', '.arena', '.cartas', '.faixa', '.botoes', '.aba']
       const lugares = () => Promise.all(pecas.map((p) => page.locator(p).boundingBox()))
       const antes = await lugares()
       for (const c of antes) {
@@ -65,13 +65,13 @@ for (const tela of TELAS) {
       await comPreferencias(page, { spots: [BB], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
-      for (const [dx, dy] of [[-55, 0], [55, 0], [0, -55], [0, 60]] as const) {
+      for (const [dx, dy] of [[-100, 0], [100, 0], [0, -100], [0, 60]] as const) {
         await arrastarCartas(page, dx, dy)
         await page.waitForTimeout(250)
         await expect(nota(page)).toHaveCount(0)
       }
       // Ir longe e voltar antes de soltar também cancela.
-      const ate = [[-90, 0, 'fold'], [90, 0, 'call'], [0, -90, 'raise']] as const
+      const ate = [[-130, 0, 'fold'], [130, 0, 'call'], [0, -130, 'raise']] as const
       for (const [i, [dx, dy, acao]] of ate.entries()) {
         const soltar = await arrastarCartas(page, dx, dy, { soltar: false })
         await expect(page.locator('.destino')).toHaveClass(/pronto/)
@@ -125,7 +125,7 @@ test('open do BTN: arrastar para a direita não responde, porque não existe cal
   await arrastarCartas(page, 140, 0)
   await page.waitForTimeout(300)
   expect(await quantas(page)).toBe(0)
-  await arrastarCartas(page, 0, -90)
+  await arrastarCartas(page, 0, -130)
   await expect.poll(() => quantas(page)).toBe(1)
 })
 
@@ -220,7 +220,7 @@ for (const densidade of [2, 2.625]) {
   })
 }
 
-test('avançar sozinho: acerto segue em seguida; erro mostra Pausar e, pausado, espera Próxima', async ({ page }) => {
+test('avançar sozinho: a próxima mão vem sem tocar em nada; abrir o range segura até você tocar em Próxima', async ({ page }) => {
   await comPreferencias(page, { total: 0 })
   await page.goto('/?seed=42')
   await iniciar(page)
@@ -232,8 +232,8 @@ test('avançar sozinho: acerto segue em seguida; erro mostra Pausar e, pausado, 
     const errou = (await nota(page).textContent())!.includes('Erro')
     if (errou && !viuErro) {
       viuErro = true
-      await page.getByRole('button', { name: 'Pausar' }).click()
-      await page.waitForTimeout(3300)
+      await aba(page).click()
+      await page.waitForTimeout(2000)
       await expect(onde(page)).toContainText(new RegExp(`mão ${i}$`))
       await page.getByRole('button', { name: 'Próxima' }).click()
     } else if (!errou) viuAcerto = true
@@ -253,13 +253,28 @@ test('Anterior revê a mão com a nota, sem deixar responder de novo', async ({ 
   await expect(onde(page)).toContainText('Revendo a mão 1')
   expect(await page.locator('.carta').allTextContents()).toEqual(primeira)
   for (const botao of await acoes(page).all()) await expect(botao).toBeDisabled()
-  await arrastarCartas(page, -120, 0)
+  await arrastarCartas(page, -130, 0)
   await page.keyboard.press('ArrowLeft')
   expect(await quantas(page)).toBe(1)
   await expect(nota(page)).toBeVisible()
-  await page.getByRole('button', { name: 'Voltar para a mão atual' }).click()
+  await page.waitForTimeout(300) // a proteção contra toque duplo ignora toques em 250 ms
+  await page.getByRole('button', { name: 'Próxima' }).click()
   await expect(onde(page)).toContainText('mão 2 de 25')
   await expect(acoes(page).first()).toBeEnabled()
+})
+
+test('na mesa: puxar para a direita volta uma mão, sem responder e sem abrir o range', async ({ page }) => {
+  await comPreferencias(page, { avancar: false })
+  await page.goto('/?seed=42')
+  await iniciar(page)
+  await puxarRange(page, -0.6)
+  await expect(onde(page)).toContainText('mão 1 de 25')
+  await responder(page)
+  await page.getByRole('button', { name: 'Próxima' }).click()
+  await arrastar(page, await pontoDaMesa(page).then((p) => ({ ...p, x: 40 })), 220, 0)
+  await expect(onde(page)).toContainText('Revendo a mão 1')
+  expect(await abertura(page)).toBe(0)
+  expect(await quantas(page)).toBe(1)
 })
 
 test('voltar do navegador no meio do treino não perde a sessão', async ({ page }) => {
@@ -279,10 +294,9 @@ test('fim do estudo: a última mão leva ao resultado', async ({ page }) => {
   await responder(page)
   await page.getByRole('button', { name: 'Próxima' }).click()
   await responder(page)
-  await page.getByRole('button', { name: 'Ver relatório' }).click()
+  await page.getByRole('button', { name: 'Ver resultado' }).click()
   await expect(page.getByRole('heading', { name: 'Fim do estudo' })).toBeVisible()
-  await expect(page.locator('.manchete')).toContainText('de 2.')
-  await expect(page.locator('.complemento')).toContainText('Estudo não conta na evolução')
+  await expect(page.locator('.acerto')).toContainText('/2')
 })
 
 test.describe('computador (1440x840)', () => {
@@ -315,7 +329,7 @@ test.describe('computador (1440x840)', () => {
     const c = await centro(page, '.cartas')
     await page.mouse.move(c.x, c.y)
     await page.mouse.down()
-    await page.mouse.move(c.x - 100, c.y, { steps: 5 })
+    await page.mouse.move(c.x - 130, c.y, { steps: 5 })
     await page.mouse.up()
     await expect(nota(page)).toBeVisible()
     expect(await abertura(page)).toBe(1)

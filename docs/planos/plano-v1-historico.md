@@ -1,6 +1,6 @@
 # Plano: app de treino de ranges pré-flop
 
-Dec 12, 2026 · @Bruno
+Dec 12, 2026
 
 **Versão 1, substituída em 19/12/2026 pelo [Plano v2: decisões do app de treino pré-flop](https://claude.ai/artifact/6ddBdU2GfjgUroVHtB6zPd).** Este documento fica como histórico das suas anotações.
 

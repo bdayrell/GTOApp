@@ -13,6 +13,9 @@ export interface CelulaDoMapa {
 }
 export type MapaDeErros = Record<Mao, CelulaDoMapa>
 
+/** Dois desafios no spot. Com menos, o mapa seriam pontos soltos: ele fica trancado. */
+export const MAOS_PARA_O_MAPA = 60
+
 const DIRECOES: Direcao[] = ['tight', 'loose', 'passive', 'aggressive']
 const PESO_DA_VIZINHA = 0.5
 /** Evita que um erro em uma mão só pinte com força total. */

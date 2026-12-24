@@ -10,8 +10,8 @@ import type { Preferencias } from '../storage/preferencias.ts'
 import { config, spotPorId } from './dados.ts'
 
 export type Configuracao =
-  /** Condições fixas: 30 mãos, sem nota a cada mão, sem range e sem voltar (decisões, T7). */
-  | { modo: 'desafio'; spots: SpotDeTreino[] }
+  /** Condições fixas: 30 mãos na borda, com nota a cada mão e sem range (decisões, T7). */
+  | { modo: 'desafio'; spots: SpotDeTreino[]; avancar: boolean }
   | {
       modo: 'estudo'
       spots: SpotDeTreino[]

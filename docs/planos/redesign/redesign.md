@@ -1,8 +1,8 @@
 # Redesign: proposta e especificação (revisão 4)
 
-Status: **aprovado pelo Bruno em 24/12/2026**. Aplicar pelas sessões da seção 9.
+Status: **aprovado pelo usuário em 24/12/2026**. Aplicar pelas sessões da seção 9.
 Imagens: `telas-onde-erro.png`, `telas-celular.png` e `telas-desktop.png`; `ideia-extra.png` é o exercício opcional da R6. A pasta `telas/` tem cada tela em tamanho cheio. Ranges de exemplo, histórico inventado.
-Para o Claude Code: `referencia.html` é o código que gerou as imagens. Serve para copiar cores, medidas e cálculos. O Bruno não precisa abrir.
+Para o Claude Code: `referencia.html` é o código que gerou as imagens. Serve para copiar cores, medidas e cálculos. O usuário não precisa abrir.
 Base: branch `fase-3.3-progresso` (commit `a609c00`). A `main` ainda está na fase 2.2; as fases 3.1 a 3.3 não foram mescladas. A R1 parte da `fase-3.3-progresso`, não da `main`.
 
 Em caso de conflito: `docs/decisoes.md` manda nas regras de poker, este arquivo manda no comportamento das telas, as imagens mandam na aparência.
@@ -17,7 +17,7 @@ Em caso de conflito: `docs/decisoes.md` manda nas regras de poker, este arquivo 
 
 O ciclo: fazer o desafio, ver o leak, estudar o leak, desafiar de novo e ver se fechou.
 
-## 2. O que o Bruno decidiu
+## 2. O que o usuário decidiu
 
 | Assunto | Decisão |
 | --- | --- |
@@ -156,14 +156,14 @@ O `referencia.html` é JavaScript simples. **Não copie a estrutura dele**: use 
 ## 8. Decisões que mudam em `decisoes.md`
 
 - **D5 e T7**: modo prova vira Desafio.
-- **T3**: mãos com o range aberto **deixam de contar** no progresso. Inverte uma decisão do Bruno, por consequência dos dois modos.
+- **T3**: mãos com o range aberto **deixam de contar** no progresso. Inverte uma decisão do usuário, por consequência dos dois modos.
 - **T2, T4, T6, T8, T9** e a seção 6 (progresso, mapa, "Treinar estas mãos").
 
 A sessão R1 atualiza esse arquivo **antes** do código.
 
 ## 9. Sessões do Claude Code
 
-A pasta inteira vai para `docs/planos/redesign/` no projeto. Uma branch e um pull request por sessão, cada uma a partir da anterior. **Nada entra na `main` sem o ok do Bruno**, porque a `main` publica o app.
+A pasta inteira vai para `docs/planos/redesign/` no projeto. Uma branch e um pull request por sessão, cada uma a partir da anterior. **Nada entra na `main` sem o ok do usuário**, porque a `main` publica o app.
 
 **R1: regras, sem mudar tela**
 
@@ -221,7 +221,7 @@ Compare screenshots nos mesmos três tamanhos.
 
 Pronto quando: o progresso que já estava no celular continua lá.
 
-**R6, opcional: pintar a linha** (`ideia-extra.png`). Um exercício do **estudo**, não do desafio. O app mostra uma família inteira ("Ax offsuit"), você pinta cada mão com a ação que faria e toca em Conferir. O conteúdo começa no alto da tela. As erradas ganham contorno coral e a ação certa embaixo do nome. **Só se houver erro**, entre as mãos e os botões aparece a legenda: um quadrado de exemplo com contorno coral, "AXo" e "Ação" em destaque, e ao lado "Mão que você errou". Não entra nas sessões R1 a R5; o Bruno decide depois de usar o resto.
+**R6, opcional: pintar a linha** (`ideia-extra.png`). Um exercício do **estudo**, não do desafio. O app mostra uma família inteira ("Ax offsuit"), você pinta cada mão com a ação que faria e toca em Conferir. O conteúdo começa no alto da tela. As erradas ganham contorno coral e a ação certa embaixo do nome. **Só se houver erro**, entre as mãos e os botões aparece a legenda: um quadrado de exemplo com contorno coral, "AXo" e "Ação" em destaque, e ao lado "Mão que você errou". Não entra nas sessões R1 a R5; o usuário decide depois de usar o resto.
 
 ## 10. Riscos
 

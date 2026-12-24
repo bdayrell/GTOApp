@@ -1,7 +1,7 @@
 import type { IdAcao } from './spot.ts'
 
 /** Quanto as cartas precisam andar para responder. Soltar antes cancela. */
-export const LIMITE_DO_ARRASTO_PX = 64
+export const LIMITE_DO_ARRASTO_PX = 120
 
 export interface Arrasto {
   /** A ação daquela direção; null quando a direção não tem ação neste spot. */

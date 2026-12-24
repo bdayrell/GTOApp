@@ -687,7 +687,7 @@ function paginaEvolucao(ev) {
         <div class="bloco"><h2>Sua mira</h2><p class="sub">${s ? leitura(novas) : SPOTS.filter(x => ds.some(d => d.spot === x.id)).map(x => { const p = ponto(ds.filter(d => d.spot === x.id)), m = Math.max(Math.abs(p.x), Math.abs(p.y)); return `${x.heroi}: ${m < .06 ? 'perto do range' : m === Math.abs(p.x) ? (p.x < 0 ? 'tight' : 'loose') : p.y < 0 ? 'passive' : 'aggressive'}`; }).join('. ') + '.'} O centro é o range; quanto maior a mancha, mais erros.</p>${mira(pontos, s && velhas.length ? [ponto(velhas), ponto(novas)] : [], reta)}${s ? `<div style="margin-top:14px">${balanca(tendencia(ds), !reta)}</div>` : '<p class="sub" style="margin:12px 0 0">BTN e SB ficam na linha do meio: ali não existe call, só open ou fold.</p>'}</div></div>
         ${s ? `<div class="bloco mapa"><h2>Mapa de erros</h2><p class="sub">${m ? `<b style="color:var(--texto)">${m}</b> ${freq(s, m)}. ${h ? `Errou ${h.e} de ${h.n}` : 'Ainda não caiu num desafio'}` : 'Mais forte, mais erros. Toque numa mão.'}</p>${mapa(s, ds, m)}</div>` : ''}${s ? `<div>${blocoLeaks}${blocoSes}</div>` : `${blocoLeaks}<div>${blocoSes}</div>`}</div>`}`;
 }
-const saudacao = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? 'Boa noite, Bruno' : h < 12 ? 'Bom dia, Bruno' : 'Boa tarde, Bruno'; };
+const saudacao = () => { const h = new Date().getHours(); return h < 5 || h >= 18 ? 'Boa noite, Ana' : h < 12 ? 'Bom dia, Ana' : 'Boa tarde, Ana'; };
 function resumo(s) {
   const ds = doSpot('todos').filter(d => s.spots.some(x => x.id === d.spot)); if (!ds.length) return 'Você ainda não fez um desafio aqui.';
   const dias = Math.floor((Date.now() - Math.max(...ds.map(d => d.em))) / DIA);
