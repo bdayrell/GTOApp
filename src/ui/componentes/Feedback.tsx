@@ -10,7 +10,7 @@ import { Grade, fundoDaMao } from './Grade.tsx'
 function titulo(d: Decisao): string {
   if (d.nota === 'melhor') return '✓✓ Melhor ação'
   if (d.nota === 'aceita') return '✓ Ação aceita'
-  return d.gravidade === 'grave' ? '✗ Erro grave' : '✗ Erro de borda'
+  return d.gravidade === 'grosseiro' ? '✗ Erro grosseiro' : '✗ Erro marginal'
 }
 
 interface Props {

@@ -15,7 +15,7 @@ import {
 } from '../../src/storage/progresso.ts'
 
 const decisao = (mao: string, em = 1): Decisao => ({
-  spot: 'bb-vs-utg', versao: 1, mao, acao: 'fold', esperada: 'call', nota: 'erro', gravidade: 'borda', lento: false, ms: 900, em,
+  spot: 'bb-vs-utg', versao: 1, mao, acao: 'fold', esperada: 'call', nota: 'erro', gravidade: 'marginal', lento: false, ms: 900, em,
 })
 const sessao = (id: string, ...maos: string[]): SessaoSalva => ({ id, inicio: 1, decisoes: maos.map((m) => decisao(m)) })
 
@@ -86,4 +86,13 @@ describe('migrações', () => {
     expect(migrar({ schemaVersion: 3, a: 0 }, migracoes, 3)).toEqual({ schemaVersion: 3, a: 0 }))
   test('falta uma migração no caminho: erro, em vez de dado estragado', () =>
     expect(() => migrar({ schemaVersion: 1 }, {}, 2)).toThrow(/migração/))
+  test('progresso da versão 1: "erro de borda" vira erro marginal e "erro grave" vira erro grosseiro', () => {
+    const v1 = (gravidade?: string) => ({ ...decisao('KK'), gravidade })
+    const antigo = JSON.stringify({
+      schemaVersion: 1,
+      sessoes: [{ id: 'a', inicio: 1, decisoes: [v1('borda'), v1('grave'), { ...v1(), nota: 'melhor' }] }],
+    })
+    const [s] = importar(antigo)
+    expect(s!.decisoes.map((d) => d.gravidade)).toEqual(['marginal', 'grosseiro', undefined])
+  })
 })

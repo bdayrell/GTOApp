@@ -7,12 +7,24 @@ import { ACOES } from '../domain/spot.ts'
  * Mudou o formato salvo? Some 1 aqui, escreva em MIGRACOES a função que leva da
  * versão anterior para a nova e adicione um teste.
  */
-export const VERSAO_DO_ESQUEMA = 1
+export const VERSAO_DO_ESQUEMA = 2
 
 type Dado = Record<string, unknown>
 /** A chave é a versão de origem: MIGRACOES[1] leva da versão 1 para a 2. */
 type Migracoes = Record<number, (d: Dado) => Dado>
-const MIGRACOES: Migracoes = {}
+const GRAVIDADE_V1: Record<string, string> = { borda: 'marginal', grave: 'grosseiro' }
+const MIGRACOES: Migracoes = {
+  // 22/12/2026: "erro de borda" virou erro marginal e "erro grave" virou erro grosseiro (D12, C9).
+  1: (d) => ({
+    ...d,
+    sessoes: (d.sessoes as Dado[]).map((s) => ({
+      ...s,
+      decisoes: (s.decisoes as Dado[]).map((x) =>
+        x.gravidade === undefined ? x : { ...x, gravidade: GRAVIDADE_V1[x.gravidade as string] ?? x.gravidade },
+      ),
+    })),
+  }),
+}
 
 export const CHAVE = 'treino-preflop'
 export const CHAVE_ILEGIVEL = 'treino-preflop:ilegivel'
@@ -35,7 +47,7 @@ const esquema = z.object({
           acao,
           esperada: acao,
           nota: z.enum(['melhor', 'aceita', 'erro']),
-          gravidade: z.enum(['borda', 'grave']).optional(),
+          gravidade: z.enum(['marginal', 'grosseiro']).optional(),
           lento: z.boolean(),
           ms: z.number().min(0),
           em: z.number(),
@@ -71,7 +83,13 @@ export function importar(texto: string): SessaoSalva[] {
   if ((dado.schemaVersion as number) > VERSAO_DO_ESQUEMA) {
     throw new Error('Este progresso foi salvo por uma versão mais nova do app. Recarregue a página e tente de novo.')
   }
-  const lido = esquema.safeParse(migrar(dado))
+  let migrado: Dado
+  try {
+    migrado = migrar(dado)
+  } catch {
+    throw recusa
+  }
+  const lido = esquema.safeParse(migrado)
   if (!lido.success) throw recusa
   return lido.data.sessoes as SessaoSalva[]
 }

@@ -3,8 +3,8 @@ import type { Decisao } from './pontuacao.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 import { nomeDaAcao, type IdAcao } from './spot.ts'
 
-export type Direcao = 'apertado' | 'solto' | 'passivo' | 'agressivo'
-export type Motivo = 'grave' | 'borda' | 'lento'
+export type Direcao = 'tight' | 'loose' | 'passive' | 'aggressive'
+export type Motivo = 'grosseiro' | 'marginal' | 'lento'
 
 export interface ErrosNaDirecao {
   direcao: Direcao
@@ -38,7 +38,7 @@ export interface Placar {
   maos: number
   acertos: number
   erros: number
-  errosGraves: number
+  errosGrosseiros: number
   /** De 0 a 1. */
   parcelaDeAcertos: number
   tempoMedioMs: number
@@ -51,9 +51,9 @@ export interface Relatorio extends Placar {
 
 /** Para que lado foi o erro, comparando com a ação dominante do range (decisões, seção 6 e C3). */
 export function direcaoDoErro(acao: IdAcao, esperada: IdAcao): Direcao {
-  if (acao === 'fold') return 'apertado'
-  if (esperada === 'fold') return 'solto'
-  return acao === 'call' ? 'passivo' : 'agressivo'
+  if (acao === 'fold') return 'tight'
+  if (esperada === 'fold') return 'loose'
+  return acao === 'call' ? 'passive' : 'aggressive'
 }
 
 const ehErro = (d: Decisao) => d.nota === 'erro'
@@ -66,7 +66,7 @@ export function placar(decisoes: Decisao[]): Placar {
     maos,
     acertos: maos - erros,
     erros,
-    errosGraves: decisoes.filter((d) => d.gravidade === 'grave').length,
+    errosGrosseiros: decisoes.filter((d) => d.gravidade === 'grosseiro').length,
     parcelaDeAcertos: maos ? (maos - erros) / maos : 0,
     tempoMedioMs: maos ? tempo / maos : 0,
   }
@@ -102,21 +102,21 @@ function frase(nome: string, erros: number, direcoes: ErrosNaDirecao[]): string 
   if (erros === 1) return `${nome}: o único erro foi ${principais[0]!.direcao} (${principais[0]!.exemplo})`
   const partes = principais.map((d, i) => {
     const quantos = i === 0 ? `${d.quantidade} de ${erros} erros` : `${d.quantidade}`
-    const verbo = d.quantidade === 1 ? `foi ${d.direcao}` : `foram ${d.direcao}s`
+    const verbo = `${d.quantidade === 1 ? 'foi' : 'foram'} ${d.direcao}`
     return `${quantos} ${verbo} (${d.exemplo})`
   })
   const texto = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`
   return `${nome}: ${texto}`
 }
 
-const ORDEM: Motivo[] = ['grave', 'borda', 'lento']
+const ORDEM: Motivo[] = ['grosseiro', 'marginal', 'lento']
 
 function maosParaEstudar(decisoes: Decisao[]): MaoParaEstudar[] {
   return agrupar(decisoes, (d) => `${d.spot}/${d.mao}`)
     .filter((grupo) => grupo.some((d) => ehErro(d) || d.lento))
     .map((grupo): MaoParaEstudar => {
       const erros = grupo.filter(ehErro)
-      const motivo = erros.some((d) => d.gravidade === 'grave') ? 'grave' : erros.length > 0 ? 'borda' : 'lento'
+      const motivo = erros.some((d) => d.gravidade === 'grosseiro') ? 'grosseiro' : erros.length > 0 ? 'marginal' : 'lento'
       return {
         spot: grupo[0]!.spot,
         mao: grupo[0]!.mao,

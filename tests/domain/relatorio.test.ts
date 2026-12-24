@@ -12,16 +12,16 @@ const jogar = (spot: SpotDeTreino, ...maos: [string, IdAcao, number?][]): Decisa
   maos.map(([mao, acao, ms = 2000], i) => decidir(spot, mao, acao, { ms, em: i, limiteLento: 5 }))
 
 describe('direção do erro', () => {
-  test('fold com mão de call ou de 3bet é apertado', () => {
-    expect(direcaoDoErro('fold', 'call')).toBe('apertado')
-    expect(direcaoDoErro('fold', 'raise')).toBe('apertado')
+  test('fold com mão de call ou de 3bet é tight', () => {
+    expect(direcaoDoErro('fold', 'call')).toBe('tight')
+    expect(direcaoDoErro('fold', 'raise')).toBe('tight')
   })
-  test('call ou 3bet com mão de fold é solto', () => {
-    expect(direcaoDoErro('call', 'fold')).toBe('solto')
-    expect(direcaoDoErro('raise', 'fold')).toBe('solto')
+  test('call ou 3bet com mão de fold é loose', () => {
+    expect(direcaoDoErro('call', 'fold')).toBe('loose')
+    expect(direcaoDoErro('raise', 'fold')).toBe('loose')
   })
-  test('call com mão de 3bet é passivo', () => expect(direcaoDoErro('call', 'raise')).toBe('passivo'))
-  test('3bet com mão de call é agressivo', () => expect(direcaoDoErro('raise', 'call')).toBe('agressivo'))
+  test('call com mão de 3bet é passive', () => expect(direcaoDoErro('call', 'raise')).toBe('passive'))
+  test('3bet com mão de call é aggressive', () => expect(direcaoDoErro('raise', 'call')).toBe('aggressive'))
 })
 
 describe('placar', () => {
@@ -33,39 +33,39 @@ describe('placar', () => {
     expect(r).toMatchObject({ maos: 4, acertos: 3, erros: 1, tempoMedioMs: 2000 })
     expect(r.parcelaDeAcertos).toBe(0.75)
   })
-  test('erros graves são contados à parte: 3bet com 72o é grave, fold com KK é de borda', () => {
-    const r = relatorioDaSessao(jogar(bb, ['72o', 'raise'], ['KK', 'fold']), [bb])
-    expect(r).toMatchObject({ erros: 2, errosGraves: 1 })
+  test('erros grosseiros são contados à parte: 3bet com 72o é grosseiro, fold com JJ é marginal', () => {
+    const r = relatorioDaSessao(jogar(bb, ['72o', 'raise'], ['JJ', 'fold']), [bb])
+    expect(r).toMatchObject({ erros: 2, errosGrosseiros: 1 })
   })
   test('sessão sem mãos não quebra', () =>
     expect(relatorioDaSessao([], [bb])).toMatchObject({ maos: 0, parcelaDeAcertos: 0, porSpot: [], estudar: [] }))
 })
 
 describe('direção do erro por spot', () => {
-  test('sessão que folda tudo aparece como "apertado", e folds certos não contam como erro', () => {
+  test('sessão que folda tudo aparece como "tight", e folds certos não contam como erro', () => {
     const r = relatorioDaSessao(jogar(bb, ['AA', 'fold'], ['JJ', 'fold'], ['TT', 'fold'], ['72o', 'fold']), [bb])
-    expect(r.porSpot[0]!.direcoes).toMatchObject([{ direcao: 'apertado', quantidade: 3 }])
-    expect(r.porSpot[0]!.frase).toBe('BB vs UTG: 3 de 3 erros foram apertados (fold com mão de call)')
+    expect(r.porSpot[0]!.direcoes).toMatchObject([{ direcao: 'tight', quantidade: 3 }])
+    expect(r.porSpot[0]!.frase).toBe('BB vs UTG: 3 de 3 erros foram tight (fold com mão de call)')
   })
-  test('7 de 9 erros apertados no BB vs UTG', () => {
-    const apertados = ['JJ', 'TT', '99', '88', '77', '66', '55'].map((m): [string, IdAcao] => [m, 'fold'])
-    const r = relatorioDaSessao(jogar(bb, ...apertados, ['72o', 'call'], ['AA', 'call']), [bb])
-    expect(r.porSpot[0]!.frase).toBe('BB vs UTG: 7 de 9 erros foram apertados (fold com mão de call)')
+  test('7 de 9 erros tight no BB vs UTG', () => {
+    const tight = ['JJ', 'TT', '99', '88', '77', '66', '55'].map((m): [string, IdAcao] => [m, 'fold'])
+    const r = relatorioDaSessao(jogar(bb, ...tight, ['72o', 'call'], ['AA', 'call']), [bb])
+    expect(r.porSpot[0]!.frase).toBe('BB vs UTG: 7 de 9 erros foram tight (fold com mão de call)')
     expect(r.porSpot[0]!.direcoes.map((d) => [d.direcao, d.quantidade])).toEqual([
-      ['apertado', 7],
-      ['solto', 1],
-      ['passivo', 1],
+      ['tight', 7],
+      ['loose', 1],
+      ['passive', 1],
     ])
   })
   test('empate: a frase diz as duas direções', () => {
     const r = relatorioDaSessao(jogar(bb, ['JJ', 'fold'], ['72o', 'call']), [bb])
     expect(r.porSpot[0]!.frase).toBe(
-      'BB vs UTG: 1 de 2 erros foi apertado (fold com mão de call) e 1 foi solto (call com mão de fold)',
+      'BB vs UTG: 1 de 2 erros foi tight (fold com mão de call) e 1 foi loose (call com mão de fold)',
     )
   })
   test('um erro só fica no singular', () => {
     const r = relatorioDaSessao(jogar(btn, ['AA', 'fold']), [btn])
-    expect(r.porSpot[0]!.frase).toBe('Open do BTN: o único erro foi apertado (fold com mão de open)')
+    expect(r.porSpot[0]!.frase).toBe('Open do BTN: o único erro foi tight (fold com mão de open)')
   })
   test('spot sem erros diz isso, e cada spot tem o próprio placar', () => {
     const r = relatorioDaSessao([...jogar(btn, ['AA', 'raise']), ...jogar(bb, ['AA', 'fold'])], [bb, btn])
@@ -75,17 +75,17 @@ describe('direção do erro por spot', () => {
 })
 
 describe('mãos para estudar', () => {
-  test('erros graves primeiro, depois erros de borda, depois acertos lentos', () => {
+  test('erros grosseiros primeiro, depois marginais, depois acertos lentos', () => {
     const r = relatorioDaSessao(
-      jogar(bb, ['JJ', 'call', 8000], ['KK', 'fold'], ['AA', 'raise', 1000], ['72o', 'raise']),
+      jogar(bb, ['TT', 'call', 8000], ['JJ', 'fold'], ['AA', 'raise', 1000], ['72o', 'raise']),
       [bb],
     )
-    expect(r.estudar.map((e) => [e.mao, e.motivo])).toEqual([['72o', 'grave'], ['KK', 'borda'], ['JJ', 'lento']])
+    expect(r.estudar.map((e) => [e.mao, e.motivo])).toEqual([['72o', 'grosseiro'], ['JJ', 'marginal'], ['TT', 'lento']])
   })
   test('a mesma mão errada duas vezes é uma linha só, com a contagem', () => {
-    const r = relatorioDaSessao(jogar(bb, ['KK', 'fold'], ['KK', 'call'], ['KK', 'raise', 9000]), [bb])
+    const r = relatorioDaSessao(jogar(bb, ['QQ', 'fold'], ['QQ', 'call'], ['QQ', 'raise', 9000]), [bb])
     expect(r.estudar).toHaveLength(1)
-    expect(r.estudar[0]).toMatchObject({ mao: 'KK', motivo: 'borda', erros: 2, vezes: 3, acoesErradas: ['fold', 'call'] })
+    expect(r.estudar[0]).toMatchObject({ mao: 'QQ', motivo: 'marginal', erros: 2, vezes: 3, acoesErradas: ['fold', 'call'] })
   })
   test('a mesma mão errada em dois spots são duas linhas', () => {
     const r = relatorioDaSessao([...jogar(bb, ['AA', 'fold']), ...jogar(btn, ['AA', 'fold'])], [bb, btn])

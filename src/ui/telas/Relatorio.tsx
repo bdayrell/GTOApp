@@ -9,7 +9,7 @@ import { Topo } from '../componentes/Topo.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, segundos } from '../formato.ts'
 
-const MOTIVO = { grave: 'erro grave', borda: 'erro de borda', lento: 'acerto lento' }
+const MOTIVO = { grosseiro: 'erro grosseiro', marginal: 'erro marginal', lento: 'acerto lento' }
 
 function LinhaDeEstudo({ item }: { item: MaoParaEstudar }) {
   const [aberta, setAberta] = useState(false)
@@ -72,7 +72,7 @@ export function Relatorio({ sessao, aviso, aoRepetir }: Props) {
               <small class="bloco">
                 {s.acertos} de {plural(s.maos, 'mão certa', 'mãos certas')}
                 {outras.length > 0 &&
-                  ` · outros erros: ${outras.map((d) => plural(d.quantidade, d.direcao, `${d.direcao}s`)).join(', ')}`}
+                  ` · outros erros: ${outras.map((d) => `${d.quantidade} ${d.direcao}`).join(', ')}`}
               </small>
             </li>
           )

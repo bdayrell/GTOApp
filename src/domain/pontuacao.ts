@@ -4,7 +4,8 @@ import type { SpotDeTreino } from './spot-de-treino.ts'
 import { FOLGA, type IdAcao } from './spot.ts'
 
 export type Nota = 'melhor' | 'aceita' | 'erro'
-export type Gravidade = 'borda' | 'grave'
+/** Seção 4, D12: marginal = nível 1; grosseiro = nível 2 ou mais, ou mão sem borda. */
+export type Gravidade = 'marginal' | 'grosseiro'
 
 export interface Avaliacao {
   nota: Nota
@@ -38,7 +39,7 @@ export function avaliar(spot: SpotDeTreino, mao: Mao, acao: IdAcao, ms: number, 
 
   if (escolhida <= 0) {
     const nivel = spot.niveis[mao] ?? Infinity
-    return { nota: 'erro', gravidade: nivel <= 2 ? 'borda' : 'grave', lento: false, esperada }
+    return { nota: 'erro', gravidade: nivel === 1 ? 'marginal' : 'grosseiro', lento: false, esperada }
   }
   return {
     nota: escolhida >= f[esperada]! - FOLGA ? 'melhor' : 'aceita',
