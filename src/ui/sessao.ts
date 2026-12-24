@@ -6,6 +6,7 @@ import { repetirMaisTarde, type MaoParaRever } from '../domain/rever.ts'
 import { criarSorteador, sortearMao, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import type { IdAcao } from '../domain/spot.ts'
+import type { Preferencias } from '../storage/preferencias.ts'
 import { config, spotPorId } from './dados.ts'
 
 export type Configuracao =
@@ -21,6 +22,15 @@ export type Configuracao =
       /** Avança sozinho depois da resposta (T5). */
       avancar: boolean
     }
+
+/** Estudo com as suas preferências. */
+export const estudoDe = (spots: SpotDeTreino[], prefs: Preferencias): Configuracao => ({
+  modo: 'estudo',
+  spots,
+  sorteio: prefs.tipo === 'facil' ? { tipo: 'facil' } : { tipo: 'dificil', n: prefs.n },
+  total: prefs.total === 0 ? null : prefs.total,
+  avancar: prefs.avancar,
+})
 
 export interface Sessao {
   id: string

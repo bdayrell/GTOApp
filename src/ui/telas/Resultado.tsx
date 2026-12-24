@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact'
 import type { Mao } from '../../domain/maos.ts'
 import { leituraDaMira } from '../../domain/mira.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
-import { relatorioDaSessao, type MaoParaEstudar } from '../../domain/relatorio.ts'
+import { maosParaEstudar, type MaoParaEstudar } from '../../domain/relatorio.ts'
 import { conclusao, resultadoDaSessao, type ResultadoDaSessao } from '../../domain/resultado.ts'
 import { nomeDaAcao } from '../../domain/spot.ts'
 import type { Tendencia } from '../../domain/tendencia.ts'
@@ -31,7 +31,7 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
   const onde = umSpot ? umSpot.name : plural(r.spots.length, 'spot', 'spots')
 
-  const rever = relatorioDaSessao(sessao.decisoes, spots).estudar
+  const rever = maosParaEstudar(sessao.decisoes)
   const mostraMapa = umSpot !== null && r.mapa !== null && r.placar.erros > 0
   // No desafio de um spot o mapa já mostra os erros; sem mapa, vem a lista.
   const mostraLista = rever.length > 0 && !(desafio && mostraMapa)

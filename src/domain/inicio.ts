@@ -16,10 +16,17 @@ function decisoesDosDesafios(sessoes: SessaoSalva[], spots: SpotDeTreino[]) {
   return soDesafios(sessoes).flatMap((s) => s.decisoes.filter((d) => versoes.get(d.spot) === d.versao))
 }
 
-/** Parcela de acerto nos desafios dos últimos 30 dias; null sem desafio no período. */
-export function acertoNosDesafios(sessoes: SessaoSalva[], spots: SpotDeTreino[], agora: number): number | null {
-  const decisoes = decisoesDosDesafios(porPeriodo(sessoes, PERIODO_DIAS, agora), spots)
-  return decisoes.length > 0 ? placar(decisoes).parcelaDeAcertos : null
+/** Quantos desafios de um spot nos últimos 30 dias, e a parcela de acerto; null sem nenhum. */
+export function desafiosRecentes(
+  sessoes: SessaoSalva[],
+  spot: SpotDeTreino,
+  agora: number,
+): { desafios: number; acerto: number } | null {
+  const porDesafio = porPeriodo(sessoes, PERIODO_DIAS, agora)
+    .map((s) => decisoesDosDesafios([s], [spot]))
+    .filter((ds) => ds.length > 0)
+  if (porDesafio.length === 0) return null
+  return { desafios: porDesafio.length, acerto: placar(porDesafio.flat()).parcelaDeAcertos }
 }
 
 /** A frase embaixo do nome do spot no início: como você está nos desafios dos últimos 30 dias. */

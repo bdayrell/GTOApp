@@ -14,6 +14,7 @@ import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { IconeAbrir } from '../componentes/Icones.tsx'
 import { MapaDeErros } from '../componentes/MapaDeErros.tsx'
 import { Mira } from '../componentes/Mira.tsx'
+import { OutraVersao } from '../componentes/OutraVersao.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
@@ -218,12 +219,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina
 function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina & { spot: SpotDeTreino }) {
   const e = evolucaoDoSpot(sessoes, spot)
   const sempre = evolucaoDoSpot(todas, spot).progresso
-  const outraVersao = sempre.maosDeOutraVersao > 0 && (
-    <p class="sub">
-      O range mudou: {plural(sempre.maosDeOutraVersao, 'mão de outra versão ficou', 'mãos de outras versões ficaram')} fora da
-      conta.
-    </p>
-  )
+  const outraVersao = <OutraVersao maos={sempre.maosDeOutraVersao} />
   const pontos = pontosDaMira(e)
   if (!e.mira || !pontos) {
     const quando = sempre.placar.maos === 0 ? 'ainda' : periodo.vazio

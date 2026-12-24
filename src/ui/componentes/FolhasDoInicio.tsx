@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { maosAteNivel } from '../../domain/borda.ts'
-import { acertoNosDesafios } from '../../domain/inicio.ts'
+import { desafiosRecentes } from '../../domain/inicio.ts'
 import { TODAS_AS_MAOS } from '../../domain/maos.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
@@ -88,13 +88,13 @@ export function FolhaDeSpots({ sessoes, marcadosAntes, aoFechar, aoMudar }: Prop
         <>
           <div role="group" aria-label="Spots" class="opcoes-de-spot">
             {spots.map((s) => {
-              const acerto = acertoNosDesafios(sessoes, [s], Date.now())
+              const acerto = desafiosRecentes(sessoes, s, Date.now())?.acerto
               return (
                 <button key={s.id} type="button" class="opcao" role="checkbox" aria-checked={marcados.includes(s.id)} onClick={() => alternar(s.id)}>
                   <IconeDoSpot spot={s} />
                   <span>
                     <b>{s.name}</b>
-                    <small>{acerto === null ? 'Sem desafio em 30 dias' : `${porcento(acerto)} em 30 dias`}</small>
+                    <small>{acerto === undefined ? 'Sem desafio em 30 dias' : `${porcento(acerto)} em 30 dias`}</small>
                   </span>
                 </button>
               )

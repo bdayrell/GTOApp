@@ -27,3 +27,18 @@ export function paginaDaSelecao(paginas: PaginaDeSpots[], selecao: string[] | nu
   const i = paginas.findIndex((p) => p.spots.length === ids.size && p.spots.every((s) => ids.has(s.id)))
   return Math.max(0, i)
 }
+
+/** Daqui para cima a lista de spots é dividida por tipo. */
+const SPOTS_SEM_GRUPO = 6
+
+/** Os spots da lista, agrupados pelo que o herói enfrenta: ninguém abriu, um open, um 3bet... `nome` null = lista única. */
+export function gruposDeSpots(spots: SpotDeTreino[]): { nome: string | null; spots: SpotDeTreino[] }[] {
+  if (spots.length <= SPOTS_SEM_GRUPO) return [{ nome: null, spots }]
+  const raises = (s: SpotDeTreino) => s.history.filter((h) => h.action === 'raise').length
+  return [...new Set(spots.map(raises))]
+    .sort((a, b) => a - b)
+    .map((n) => {
+      const doTipo = spots.filter((s) => raises(s) === n)
+      return { nome: n === 0 ? 'Open' : `Contra ${n === 1 ? 'open' : `${n + 1}bet`}`, spots: doTipo }
+    })
+}
