@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { avaliar, pontos } from '../../src/domain/pontuacao.ts'
-import { bbVsUtg } from './ajuda.ts'
+import { avaliar, notasDasAcoes, pontos } from '../../src/domain/pontuacao.ts'
+import { bbVsUtg, btnOpen } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+, AKs, AKo, KQs:0.3, A5s:0.5, 98s:0.04', call: 'JJ-22, AQs-A6s, KQs:0.7, A5s:0.5, 98s:0.16' })
 const nota = (mao: string, acao: 'fold' | 'call' | 'raise') => avaliar(bb, mao, acao, 1000, 5).nota
@@ -9,6 +9,13 @@ describe('KQs no BB vs UTG: 30% 3bet, 70% call', () => {
   test('call é melhor', () => expect(nota('KQs', 'call')).toBe('melhor'))
   test('3bet é aceita', () => expect(nota('KQs', 'raise')).toBe('aceita'))
   test('fold é erro', () => expect(nota('KQs', 'fold')).toBe('erro'))
+})
+
+describe('nota de cada botão, para mostrar depois de responder', () => {
+  test('KQs 30% 3bet e 70% call: call ✓✓, 3bet ✓, fold ✗', () =>
+    expect(notasDasAcoes(bb, 'KQs')).toEqual({ call: 'melhor', raise: 'aceita', fold: 'erro' }))
+  test('só as ações do spot entram: no open do BTN, fold e raise', () =>
+    expect(notasDasAcoes(btnOpen('AA'), 'AA')).toEqual({ fold: 'erro', raise: 'melhor' }))
 })
 
 describe('notas', () => {

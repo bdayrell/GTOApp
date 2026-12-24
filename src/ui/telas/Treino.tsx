@@ -1,81 +1,182 @@
-import { useEffect, useRef } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { notasDasAcoes, type Decisao, type Nota } from '../../domain/pontuacao.ts'
 import { rotuloDaAcao, type IdAcao } from '../../domain/spot.ts'
 import { Cartas } from '../componentes/Cartas.tsx'
-import { Feedback } from '../componentes/Feedback.tsx'
-import { Mesa } from '../componentes/Mesa.tsx'
+import { Legenda } from '../componentes/Frequencias.tsx'
+import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
+import { Mesa, MesaCompacta } from '../componentes/Mesa.tsx'
 import { spotPorId } from '../dados.ts'
+import { segundos } from '../formato.ts'
 import { acabou, type Sessao } from '../sessao.ts'
 
 interface Props {
   sessao: Sessao
+  rangeAberto: boolean
+  aoAlternarRange: () => void
   aoResponder: (acao: IdAcao, ms: number) => void
   aoAvancar: () => void
   aoEncerrar: () => void
 }
 
-/** Ignora o segundo toque de um toque duplo, para não pular o feedback sem querer. */
+/** Ignora o segundo toque de um toque duplo, para não responder ou pular sem querer. */
 const ESPERA_TOQUE_MS = 250
+/** Avançar sozinho (decisões, T5). */
+const ESPERA_ACERTO_MS = 1000
+const ESPERA_ACERTO_LENTO_MS = 1500
+const ESPERA_ERRO_MS = 3000
 
-export function Treino({ sessao, aoResponder, aoAvancar, aoEncerrar }: Props) {
-  const { atual, decisoes, respondida, configuracao } = sessao
-  const spot = spotPorId.get(atual.spot)!
-  const ultima = decisoes.at(-1)
-  const numero = decisoes.length + (respondida ? 0 : 1)
+const SINAL: Record<Nota, string> = { melhor: '✓✓', aceita: '✓', erro: '✗' }
 
+function resposta(d: Decisao): string {
+  if (d.nota === 'melhor') return '✓✓ Melhor ação'
+  if (d.nota === 'aceita') return '✓ Ação aceita'
+  return d.gravidade === 'grosseiro' ? '✗ Erro grosseiro' : '✗ Erro marginal'
+}
+
+const esperaDepoisDe = (d: Decisao) =>
+  d.nota === 'erro' ? ESPERA_ERRO_MS : d.lento ? ESPERA_ACERTO_LENTO_MS : ESPERA_ACERTO_MS
+
+export function Treino({ sessao, rangeAberto, aoAlternarRange, aoResponder, aoAvancar, aoEncerrar }: Props) {
+  const { atual, decisoes, jogadas, respondida, configuracao } = sessao
+  const { prova, avancar, total } = configuracao
+  /** Índice da mão anterior que está sendo revista; null = mão atual. */
+  const [vendo, setVendo] = useState<number | null>(null)
+  const [pausado, setPausado] = useState(false)
+
+  const mostrada = vendo === null ? atual : jogadas[vendo]!
+  const decisao = vendo !== null ? decisoes[vendo] : respondida ? decisoes.at(-1) : undefined
+  const spot = spotPorId.get(mostrada.spot)!
+  const comRange = rangeAberto && !prova
+  const numero = vendo !== null ? vendo + 1 : decisoes.length + (respondida ? 0 : 1)
+  const anterior = vendo !== null ? vendo - 1 : decisoes.length - (respondida ? 2 : 1)
+  const esperando = !prova && avancar && respondida && vendo === null && !pausado
+  const espera = esperando ? esperaDepoisDe(decisoes.at(-1)!) : 0
+
+  // Tempo da decisão: começa quando a mão aparece e recomeça ao voltar ao app.
   const desde = useRef(0)
   useEffect(() => {
     desde.current = performance.now()
-    scrollTo(0, 0)
-    // Saiu do app e voltou: o tempo da decisão recomeça.
     const voltou = () => {
       if (!document.hidden) desde.current = performance.now()
     }
     document.addEventListener('visibilitychange', voltou)
     return () => document.removeEventListener('visibilitychange', voltou)
-  }, [atual, respondida])
-
+  }, [atual, respondida, vendo === null])
   const tempo = () => performance.now() - desde.current
 
+  useEffect(() => {
+    setPausado(false)
+    scrollTo(0, 0)
+  }, [atual])
+
+  const avancarAgora = useRef(aoAvancar)
+  avancarAgora.current = aoAvancar
+  useEffect(() => {
+    if (!esperando) return
+    const t = setTimeout(() => avancarAgora.current(), espera)
+    return () => clearTimeout(t)
+  }, [esperando, espera, atual])
+
+  const notas = decisao ? notasDasAcoes(spot, mostrada.mao) : null
+  const voltar = () => {
+    setVendo(anterior)
+    setPausado(true)
+  }
+
   return (
-    <main class="treino">
+    <main class={`treino ${comRange ? 'com-range' : ''}`}>
       <header class="barra">
-        <span>
+        <span class="onde">
           <b>
             {numero}
-            {configuracao.total !== null && `/${configuracao.total}`}
+            {total !== null && `/${total}`}
           </b>{' '}
+          {vendo !== null && <em class="revendo">revendo · </em>}
           {spot.name}
         </span>
+        {!prova && (
+          <button type="button" class="alternar" aria-pressed={rangeAberto} onClick={aoAlternarRange}>
+            Range
+          </button>
+        )}
         <button type="button" class="texto" onClick={aoEncerrar}>
           Encerrar
         </button>
       </header>
 
-      {respondida && ultima ? (
-        <Feedback spot={spot} decisao={ultima} cartas={atual.cartas} />
+      {comRange ? (
+        <MesaCompacta spot={spot}>
+          <Cartas cartas={mostrada.cartas} pequenas />
+        </MesaCompacta>
       ) : (
         <Mesa spot={spot}>
-          <Cartas cartas={atual.cartas} />
+          <Cartas cartas={mostrada.cartas} />
         </Mesa>
       )}
 
+      {comRange && (
+        <section class="painel-range">
+          <Grade
+            rotulo={decisao ? `Range: ${spot.name}, mão ${mostrada.mao} em destaque` : `Range: ${spot.name}`}
+            destaque={decisao ? mostrada.mao : null}
+            celula={(m) => ({ fundo: fundoDaMao(spot.simples[m]!) })}
+          />
+          <Legenda spot={spot} />
+        </section>
+      )}
+
       <div class="acoes">
-        {respondida ? (
-          <button type="button" class="principal" onClick={() => tempo() > ESPERA_TOQUE_MS && aoAvancar()}>
-            {acabou(sessao) ? 'Ver relatório' : 'Próxima mão'}
-          </button>
-        ) : (
-          spot.actions.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              class="acao"
-              style={{ background: `var(--botao-${a.id})` }}
-              onClick={() => tempo() > ESPERA_TOQUE_MS && aoResponder(a.id, tempo())}
-            >
-              {rotuloDaAcao(spot, a.id)}
+        {!prova && (
+          <p class={`resposta ${decisao?.nota ?? ''}`} role="status">
+            {decisao && resposta(decisao)}
+            {decisao?.lento && <span class="tempo"> · ⏱ {segundos(decisao.ms)}</span>}
+          </p>
+        )}
+        <div class="botoes">
+          {spot.actions.map((a) => {
+            const nota = notas?.[a.id]
+            return (
+              <button
+                key={a.id}
+                type="button"
+                class={`acao ${decisao ? (decisao.acao === a.id ? 'escolhida' : 'outra') : ''}`}
+                style={{ background: `var(--botao-${a.id})` }}
+                disabled={decisao !== undefined}
+                aria-label={nota ? `${rotuloDaAcao(spot, a.id)}: ${SINAL[nota]}` : undefined}
+                onClick={() => tempo() > ESPERA_TOQUE_MS && aoResponder(a.id, tempo())}
+              >
+                {rotuloDaAcao(spot, a.id)}
+                {nota && <span class={`sinal ${nota}`}>{SINAL[nota]}</span>}
+              </button>
+            )
+          })}
+        </div>
+        {!prova && (
+          <div class="controles">
+            <button type="button" class="secundario" disabled={anterior < 0} onClick={voltar}>
+              ‹ Voltar
             </button>
-          ))
+            {vendo !== null ? (
+              <button type="button" class="secundario" onClick={() => setVendo(null)}>
+                Mão atual ›
+              </button>
+            ) : esperando ? (
+              <button type="button" class="secundario contando" onClick={() => setPausado(true)}>
+                <i class="contagem" style={{ animationDuration: `${espera}ms` }} aria-hidden="true" />
+                Pausar
+              </button>
+            ) : respondida ? (
+              <button
+                type="button"
+                class="principal"
+                onClick={() => tempo() > ESPERA_TOQUE_MS && aoAvancar()}
+              >
+                {acabou(sessao) ? 'Ver relatório' : 'Próxima'}
+              </button>
+            ) : (
+              <span class="vazio" />
+            )}
+          </div>
         )}
       </div>
     </main>
