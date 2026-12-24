@@ -18,7 +18,7 @@ const FORCA_VISIVEL = 0.04
 /** Daqui para cima o fundo é claro e o nome da mão fica escuro. */
 const FORCA_CLARA = 0.34
 
-function cor(spot: SpotDeTreino, mapa: Dados, mao: Mao): string {
+export function corDoErro(spot: SpotDeTreino, mapa: Dados, mao: Mao): string {
   const { direcao, forca } = mapa[mao]!
   // Ao fundo, a silhueta do range.
   const fundo = (spot.simples[mao]!.fold ?? 0) < 1 ? '#29474e' : '#162a30'
@@ -57,7 +57,7 @@ export function MapaDeErros({ spot, mapa, descrever, maos }: Props) {
         destaque={mao}
         aoTocar={setMao}
         celula={(m) => ({
-          fundo: cor(spot, mapa, m),
+          fundo: corDoErro(spot, mapa, m),
           classe: `${mapa[m]!.errada ? '' : 'quieta'} ${mapa[m]!.forca > FORCA_CLARA ? 'clara' : ''}`,
         })}
       />
@@ -83,7 +83,7 @@ const Trancado = ({ spot, mapa, maos }: Omit<Props, 'descrever'>) => (
     <h2>Mapa de erros</h2>
     <div class="cofre" role="img" aria-label={`Trancado: ${maos} de ${MAOS_PARA_O_MAPA} mãos de desafio neste spot`}>
       <div class="ofuscado" aria-hidden="true" inert>
-        <Grade rotulo="" celula={(m) => ({ fundo: cor(spot, mapa, m), classe: 'quieta' })} />
+        <Grade rotulo="" celula={(m) => ({ fundo: corDoErro(spot, mapa, m), classe: 'quieta' })} />
       </div>
       <div class="cadeado">
         <svg viewBox="0 0 100 100" aria-hidden="true">

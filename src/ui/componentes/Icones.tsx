@@ -1,5 +1,4 @@
 import type { ComponentChildren } from 'preact'
-import type { Direcao } from '../../domain/relatorio.ts'
 
 const Icone = ({ children }: { children: ComponentChildren }) => (
   <svg class="icone-traco" viewBox="0 0 24 24" aria-hidden="true">
@@ -40,6 +39,7 @@ export const IconeTempo = () => (
     <path d="M12 8.8V13l2.8 1.8M9.5 2.8h5" />
   </Icone>
 )
+export const IconePausar = () => <Icone><path d="M8.5 6v12M15.5 6v12" stroke-width="3" /></Icone>
 export const IconeCadeado = () => (
   <Icone>
     <rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" />
@@ -47,17 +47,4 @@ export const IconeCadeado = () => (
   </Icone>
 )
 
-/** Uma carta e para onde ela foi: a mesma direção de arrastar as cartas. Loose é uma carta a mais. */
-const SETA_DO_ERRO: Record<Direcao, string> = {
-  tight: 'M10.5 12H2.5M6 8.5L2.5 12 6 15.5',
-  loose: 'M6 8.5v7M2.5 12h7',
-  passive: 'M2.5 12h8M7 8.5l3.5 3.5L7 15.5',
-  aggressive: 'M6.5 16V8M3 11.5L6.5 8l3.5 3.5',
-}
-export const IconeDoErro = ({ direcao }: { direcao: Direcao }) => (
-  <Icone>
-    <rect x="13" y="5" width="9" height="14" rx="2" />
-    <path d={SETA_DO_ERRO[direcao]} />
-  </Icone>
-)
 export const IconeAbrir = () => <Icone><path d="M6 9.5l6 6 6-6" /></Icone>

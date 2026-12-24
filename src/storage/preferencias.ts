@@ -15,7 +15,16 @@ export interface Preferencias {
   n: number
   /** 0 = livre. */
   total: number
+  /** Mãos do desafio. */
+  totalDesafio: number
+  /** Dificuldade do desafio, separada da do estudo: 0 = qualquer mão, 1 a 3 = nível de borda. */
+  nDesafio: number
   avancar: boolean
+  /** Quanto a resposta fica na tela, em ms. */
+  esperaAcerto: number
+  esperaErro: number
+  /** Quando a linha da mão aparece no estudo. */
+  linha: 'nunca' | 'erro' | 'sempre'
   /** Arrastar as cartas para responder. */
   gestos: boolean
   vibrar: boolean
@@ -34,7 +43,12 @@ const campos = {
   tipo: z.enum(['facil', 'dificil']),
   n: z.number().int().min(1).max(3),
   total: z.number().int().min(0),
+  totalDesafio: z.number().int().min(20),
+  nDesafio: z.number().int().min(0).max(3),
   avancar: z.boolean(),
+  esperaAcerto: z.number().min(500).max(3000),
+  esperaErro: z.number().min(500).max(5000),
+  linha: z.enum(['nunca', 'erro', 'sempre']),
   gestos: z.boolean(),
   vibrar: z.boolean(),
   nome: z.string(),

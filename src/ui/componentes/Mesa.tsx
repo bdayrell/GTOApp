@@ -1,7 +1,6 @@
 import { acaoAnterior, lugaresDaMesa, poteBB, type Lugar } from '../../domain/mesa.ts'
 import type { Decisao } from '../../domain/pontuacao.ts'
 import { segundos } from '../formato.ts'
-import { LinhaDaMao } from './LinhaDaMao.tsx'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 
 const DESCRICAO: Record<Lugar['situacao'], string> = {
@@ -20,7 +19,7 @@ function nota(d: Decisao): string {
 }
 
 /** Mesa vista do lugar do herói, com as cartas perto do polegar. Depois da resposta, a nota entra no lugar da ação anterior. */
-export function Mesa({ spot, decisao, comLinha }: { spot: SpotDeTreino; decisao: Decisao | undefined; comLinha: boolean }) {
+export function Mesa({ spot, decisao }: { spot: SpotDeTreino; decisao: Decisao | undefined }) {
   return (
     <section class="mesa" aria-label={`Mesa: você está no ${spot.hero}`}>
       <div class="mesa-fundo">
@@ -41,7 +40,6 @@ export function Mesa({ spot, decisao, comLinha }: { spot: SpotDeTreino; decisao:
           {decisao ? nota(decisao) : acaoAnterior(spot)}
           {!decisao && <small>pote {poteBB(spot)}bb</small>}
           {decisao?.lento && <small>⏱ {segundos(decisao.ms)}</small>}
-          {decisao && comLinha && <LinhaDaMao spot={spot} mao={decisao.mao} />}
         </div>
       </div>
     </section>

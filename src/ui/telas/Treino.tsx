@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
+import { notasDasAcoes, type Nota } from '../../domain/pontuacao.ts'
 import type { MaoSorteada } from '../../domain/sorteio.ts'
-import { notasDasAcoes, type Decisao, type Nota } from '../../domain/pontuacao.ts'
-import { nomeDaAcao, rotuloDaAcao, type IdAcao, type Spot } from '../../domain/spot.ts'
+import { rotuloDaAcao, type IdAcao } from '../../domain/spot.ts'
+import type { Preferencias } from '../../storage/preferencias.ts'
 import { Arena } from '../componentes/Arena.tsx'
 import { Cartas } from '../componentes/Cartas.tsx'
-import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
-import { IconeFechar } from '../componentes/Icones.tsx'
+import { Filme } from '../componentes/Filme.tsx'
+import { fundoDaMao, Grade } from '../componentes/Grade.tsx'
+import { IconeFechar, IconePausar, IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
+import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
 import { Mesa } from '../componentes/Mesa.tsx'
 import { Trilha } from '../componentes/Trilha.tsx'
 import { spotPorId } from '../dados.ts'
@@ -14,8 +18,11 @@ import { acabou, totalDeMaos, type Sessao } from '../sessao.ts'
 
 interface Props {
   sessao: Sessao
-  /** Arrastar as cartas responde (Ajustes). */
-  arrastar: boolean
+  /** Na pausa o tempo para, e as mãos jogadas ficam à mão para rever. */
+  pausado: boolean
+  prefs: Preferencias
+  aoPausar: () => void
+  aoContinuar: () => void
   aoResponder: (acao: IdAcao, ms: number) => void
   aoAvancar: () => void
   aoEncerrar: () => void
@@ -23,98 +30,124 @@ interface Props {
 
 /** Ignora o segundo toque de um toque duplo, para não responder ou pular sem querer. */
 const ESPERA_TOQUE_MS = 250
-/** Avançar sozinho (decisões, T5). */
-const ESPERA_ACERTO_MS = 1000
-const ESPERA_ERRO_MS = 1300
 
 const SINAL: Record<Nota, string> = { melhor: '✓✓', aceita: '✓', erro: '✗' }
 const SETA: Record<IdAcao, string> = { fold: '←', call: '→', raise: '↑' }
 const TECLA: Record<string, IdAcao> = { ArrowLeft: 'fold', ArrowRight: 'call', ArrowUp: 'raise' }
 
-const esperaDepoisDe = (d: Decisao) =>
-  d.nota === 'erro' ? ESPERA_ERRO_MS : ESPERA_ACERTO_MS
-const dicaDoGesto = (spot: Spot) =>
-  `Arraste as cartas: ${spot.actions.map((a) => `${SETA[a.id]} ${nomeDaAcao(spot, a.id)}`).join(', ')}`
-
-export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }: Props) {
+export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoAvancar, aoEncerrar }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
-  const { avancar } = configuracao
   const total = totalDeMaos(sessao)
-  /** Índice da mão anterior que está sendo revista; null = mão atual. */
-  const [vendo, setVendo] = useState<number | null>(null)
-  // Guardam a mão em que valem: na próxima, o range já nasce guardado e o avanço volta a correr.
+  /** Índice da mão que está sendo revista; null = mão atual. Só na pausa. */
+  const [revendo, setRevendo] = useState<number | null>(null)
+  // Guarda a mão em que vale: na próxima, o range já nasce guardado.
   const [abertoNa, setAbertoNa] = useState<MaoSorteada | null>(null)
-  const [pausadoNa, setPausadoNa] = useState<MaoSorteada | null>(null)
-  const aberto = !desafio && abertoNa === atual
 
-  const mostrada = vendo === null ? atual : jogadas[vendo]!
-  const decisao = vendo !== null ? decisoes[vendo] : respondida ? decisoes.at(-1) : undefined
-  const spot = spotPorId.get(mostrada.spot)!
   /** Índice da mão atual: não muda ao responder, só na próxima. */
   const indice = decisoes.length - (respondida ? 1 : 0)
-  const anterior = (vendo ?? indice) - 1
-  const podeResponder = !respondida && vendo === null
-  const esperando = avancar && respondida && vendo === null && !aberto && pausadoNa !== atual
-  const espera = esperando ? esperaDepoisDe(decisoes.at(-1)!) : 0
+  const vendo = revendo ?? indice
+  const naAtual = vendo === indice
+  const mostrada = naAtual ? atual : jogadas[vendo]!
+  const decisao = decisoes[vendo]
+  const aberto = !desafio && abertoNa === mostrada
+  const spot = spotPorId.get(mostrada.spot)!
+  const podeResponder = !respondida && naAtual && !pausado
+  const esperando = prefs.avancar && respondida && !pausado && !aberto
+  const espera = esperando ? (decisao!.nota === 'erro' ? prefs.esperaErro : prefs.esperaAcerto) : 0
 
-  // Tempo da decisão: começa quando a mão aparece e recomeça ao voltar ao app.
+  // Tempo da decisão: começa quando a mão aparece e recomeça ao voltar da pausa.
   const desde = useRef(0)
   useEffect(() => {
     desde.current = performance.now()
-    const voltou = () => {
-      if (!document.hidden) desde.current = performance.now()
-    }
-    document.addEventListener('visibilitychange', voltou)
-    return () => document.removeEventListener('visibilitychange', voltou)
-  }, [atual, respondida, vendo === null])
+  }, [atual, respondida, pausado])
   const tempo = () => performance.now() - desde.current
   const semToqueDuplo = (acao: () => void) => {
     if (tempo() > ESPERA_TOQUE_MS) acao()
   }
 
-  const avancarAgora = useRef(aoAvancar)
-  avancarAgora.current = aoAvancar
+  // O range aberto ocupa um passo no histórico: o voltar do Android fecha ele antes de pausar.
+  const abrir = (sim: boolean) => {
+    if (sim === aberto) return
+    if (!sim) return history.back()
+    history.pushState(null, '')
+    setAbertoNa(mostrada)
+  }
+  useEffect(() => {
+    const voltou = () => setAbertoNa(null)
+    addEventListener('popstate', voltou)
+    return () => removeEventListener('popstate', voltou)
+  }, [])
+  const pausar = () => {
+    if (!aberto) return aoPausar()
+    setAbertoNa(null)
+    history.go(-2)
+  }
+  const avancar = () => {
+    if (aberto && !acabou(sessao)) history.back()
+    aoAvancar()
+  }
+
+  const agora = useRef({ pausar, avancar, pausado })
+  agora.current = { pausar, avancar, pausado }
   useEffect(() => {
     if (!esperando) return
-    const t = setTimeout(() => avancarAgora.current(), espera)
+    const t = setTimeout(() => agora.current.avancar(), espera)
     return () => clearTimeout(t)
   }, [esperando, espera, atual])
+  // Saiu do app: a mão espera você voltar.
+  useEffect(() => {
+    const saiu = () => document.hidden && !agora.current.pausado && agora.current.pausar()
+    document.addEventListener('visibilitychange', saiu)
+    return () => document.removeEventListener('visibilitychange', saiu)
+  }, [])
 
   const responder = (acao: IdAcao) => aoResponder(acao, tempo())
-  const segurar = () => setPausadoNa(atual)
-  const abrir = (sim: boolean) => {
-    setAbertoNa(sim ? atual : null)
-    // Abrir ou guardar depois de responder deixa a mão na tela até você pedir a próxima.
-    if (respondida) segurar()
+  const ver = (i: number) => {
+    if (i < 0 || i > indice) return
+    setRevendo(i === indice ? null : i)
+    if (!pausado) pausar()
+    else setAbertoNa(null)
   }
-  const voltar = () => {
-    setVendo(anterior)
-    // Voltar antes de responder não tira o avanço automático da mão atual.
-    if (respondida) segurar()
+  const continuar = () => {
+    setRevendo(null)
+    setAbertoNa(null)
+    if (respondida) {
+      const fim = acabou(sessao)
+      aoAvancar()
+      if (fim) return
+    }
+    aoContinuar()
   }
-
-  const avancarNaRevisao = () => setVendo(vendo! + 1 >= indice ? null : vendo! + 1)
 
   const teclado = useRef<(e: KeyboardEvent) => void>(() => {})
   teclado.current = (e) => {
     if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return
+    const tecla = e.key.toLowerCase()
+    if (tecla === 'r' && !desafio) return abrir(!aberto)
+    if (tecla === 'escape' && aberto) return abrir(false)
+    const segue = e.key === ' ' || e.key === 'Enter'
+    // Quem anda com Tab usa espaço e Enter no botão em que está.
+    if (segue && (e.target as Element).matches('button:enabled:focus-visible')) return
+    if (pausado) {
+      // Na pausa as setas andam nas mãos; jogando, elas respondem.
+      const passo = { arrowleft: -1, arrowright: 1 }[tecla]
+      if (passo) ver(vendo + passo)
+      else if (segue || tecla === 'p' || tecla === 'escape') continuar()
+      else return
+      return e.preventDefault()
+    }
+    if (tecla === 'p' || tecla === 'escape') return pausar()
     const acao = TECLA[e.key]
     if (acao) {
       if (!podeResponder || !spot.actions.some((a) => a.id === acao)) return
       e.preventDefault()
       return semToqueDuplo(() => responder(acao))
     }
-    if (e.key === ' ' || e.key === 'Enter') {
-      // Quem anda com Tab usa espaço e Enter no botão em que está.
-      if ((e.target as Element).matches('button:enabled:focus-visible')) return
-      if (!respondida || vendo !== null) return
+    if (segue && respondida) {
       e.preventDefault()
-      return semToqueDuplo(aoAvancar)
+      semToqueDuplo(avancar)
     }
-    if (desafio) return
-    if (e.key.toLowerCase() === 'r') abrir(!aberto)
-    else if (e.key === 'Escape' && aberto) abrir(false)
   }
   // Antes de a tela aparecer, para a primeira tecla não se perder.
   useLayoutEffect(() => {
@@ -124,33 +157,44 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
   }, [])
 
   const notas = decisao ? notasDasAcoes(spot, mostrada.mao) : null
-  const numero = `${indice + 1}${total === null ? '' : ` de ${total}`}`
+  const comLinha = !desafio && decisao && (pausado || prefs.linha === 'sempre' || (prefs.linha === 'erro' && decisao.nota === 'erro'))
+  const numero = `${vendo + 1}${total === null ? '' : `/${total}`}`
 
   return (
-    <main class={`treino ${desafio ? 'desafio' : ''}`}>
+    <main class={`treino ${desafio ? 'desafio' : ''} ${pausado ? 'pausado' : ''}`}>
       <header class="placa">
         <button type="button" class="redondo" aria-label="Encerrar" onClick={aoEncerrar}>
           <IconeFechar />
         </button>
-        <p class="onde">
-          <b>{spot.name}</b>
-          <small>
-            {vendo !== null ? `Revendo a mão ${vendo + 1}` : `${desafio ? 'Desafio' : 'Estudo'}, mão ${numero}`}
-          </small>
-        </p>
+        {pausado ? (
+          <p class="onde">
+            <b>{spot.name}</b>
+            <small>
+              {configuracao.modo === 'desafio' ? `Desafio ${nomeDaDificuldade(configuracao.n)}` : 'Estudo'}, mão {vendo + 1}
+              {total === null ? '' : ` de ${total}`}
+            </small>
+          </p>
+        ) : (
+          <button type="button" class="andamento" aria-label={`Mão ${numero}. Rever as mãos`} disabled={decisoes.length === 0} onClick={() => ver(respondida ? indice : indice - 1)}>
+            <Trilha decisoes={decisoes} total={total} agora={respondida ? null : indice} />
+            <small>
+              <span>{desafio ? 'Desafio' : 'Estudo'}</span>
+              <span>{numero}</span>
+            </small>
+          </button>
+        )}
+        <button type="button" class={`redondo pausar ${pausado ? 'sol' : ''}`} aria-label={pausado ? 'Continuar' : 'Pausar'} onClick={pausado ? continuar : pausar}>
+          {pausado ? <IconeTreinar /> : <IconePausar />}
+        </button>
       </header>
-      <Trilha
-        decisoes={decisoes}
-        total={total}
-        agora={vendo ?? (respondida ? null : indice)}
-      />
+      {pausado && <Filme jogadas={jogadas} decisoes={decisoes} atual={respondida ? undefined : atual} vendo={vendo} aoVer={ver} />}
 
       <Arena
-        key={vendo ?? indice}
+        key={vendo}
         aberta={aberto}
         aoAbrir={abrir}
-        aoVoltar={anterior >= 0 ? voltar : undefined}
-        aoPuxar={() => respondida && segurar()}
+        aoAnterior={vendo > 0 ? () => ver(vendo - 1) : undefined}
+        aoProxima={pausado && vendo < indice ? () => ver(vendo + 1) : undefined}
         range={
           desafio ? undefined : (
             <Grade
@@ -164,34 +208,27 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
           )
         }
       >
-        <Mesa spot={spot} decisao={decisao} comLinha={!desafio} />
+        <Mesa spot={spot} decisao={decisao} />
         <Cartas
           cartas={mostrada.cartas}
           spot={spot}
           saiEm={espera}
-          aoResponder={arrastar && podeResponder ? responder : null} />
+          aoResponder={prefs.gestos && podeResponder ? responder : null} />
+        {comLinha && <LinhaDaMao spot={spot} mao={mostrada.mao} />}
+        {respondida && !prefs.avancar && !pausado && (
+          <button type="button" class="seguir" aria-label={acabou(sessao) ? 'Ver resultado' : 'Próxima'} onClick={() => semToqueDuplo(avancar)}>
+            <IconeProximo />
+          </button>
+        )}
       </Arena>
 
       <div class="comandos">
-        <div class="faixa">
-          {decisao ? (
-            !esperando && (
-              <button type="button" class="principal" onClick={() => semToqueDuplo(vendo === null ? aoAvancar : avancarNaRevisao)}>
-                {vendo === null && acabou(sessao) ? 'Ver resultado' : 'Próxima'}
-              </button>
-            )
-          ) : aberto ? (
-            <p>
-              Sua mão: <b>{mostrada.mao}</b>
-            </p>
-          ) : (
-            <>
-              <p class="so-celular">{arrastar ? dicaDoGesto(spot) : 'Qual é a sua ação?'}</p>
-              <p class="so-largo">{arrastar ? 'Clique, use o teclado ou arraste as cartas' : 'Clique ou use o teclado'}</p>
-            </>
-          )}
-        </div>
-        <div class="botoes">
+        {pausado && (
+          <button type="button" class="principal" onClick={continuar}>
+            {!naAtual ? 'Voltar para a mão atual' : respondida && acabou(sessao) ? 'Ver resultado' : 'Continuar'}
+          </button>
+        )}
+        <div class="botoes" hidden={pausado && !decisao}>
           {spot.actions.map(({ id }) => {
             const nota = notas?.[id]
             const parcela = spot.simples[mostrada.mao]![id] ?? 0

@@ -1,21 +1,22 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { MAOS_DO_DESAFIO } from '../../domain/desafio.ts'
+import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import { maosDaSemana, resumoDosDesafios, saudacao } from '../../domain/inicio.ts'
 import { fraseDoLeak, leaks, type Leak } from '../../domain/leaks.ts'
 import { porPeriodo, type ModoDaSessao, type SessaoSalva } from '../../domain/progresso.ts'
+import { MAOS_DO_DESAFIO_A_ESCOLHER, MAOS_DO_ESTUDO } from '../../domain/quantidade.ts'
 import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
 import { spotsSemBorda } from '../../domain/sorteio.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
-import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots, nomeDaDificuldade } from '../componentes/FolhasDoInicio.tsx'
+import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots } from '../componentes/FolhasDoInicio.tsx'
 import { IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
 import { spots } from '../dados.ts'
 import { plural } from '../formato.ts'
 import { desenharSerra } from '../serra.ts'
-import { estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
+import { desafioDe, estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
 import { semMovimento, useCarrossel } from '../useCarrossel.ts'
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   aviso?: string | undefined
   prefs: Preferencias
   aoMudar: (mudanca: Partial<Preferencias>) => void
+  /** Volta para a mão em que o treino parou. */
+  aoContinuar: () => void
   aoComecar: (c: Configuracao) => void
   aoEstudarLeak: (l: Leak) => void
 }
@@ -35,7 +38,7 @@ const DURACAO_DO_CEU_MS = 480
 
 const ceuDo = (modo: ModoDaSessao) => (modo === 'desafio' ? 1 : 0)
 
-export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoEstudarLeak }: Props) {
+export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar, aoEstudarLeak }: Props) {
   const [folha, setFolha] = useState<'spots' | 'dificuldade' | 'maos' | null>(null)
   const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [prefs.escolhidos])
   const pagina = paginaDaSelecao(paginas, prefs.spots)
@@ -95,18 +98,14 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
   })
   useEffect(() => () => cancelAnimationFrame(paisagem.current.voo), [])
 
-  const semBorda = desafio || prefs.tipo === 'dificil' ? spotsSemBorda(selecionados) : []
+  const dificuldade = desafio ? prefs.nDesafio : prefs.tipo === 'facil' ? 0 : prefs.n
+  const semBorda = dificuldade === 0 ? [] : spotsSemBorda(selecionados)
   const impedimento =
     semBorda.length > 0 && !emAndamento
-      ? `${semBorda.map((s) => s.name).join(', ')} não tem borda. ${desafio ? 'Escolha outro spot.' : 'Use a dificuldade Fácil.'}`
+      ? `${semBorda.map((s) => s.name).join(', ')} não tem borda. Use a dificuldade Easy.`
       : null
 
-  const iniciar = () =>
-    aoComecar(
-      desafio
-        ? { modo: 'desafio', spots: selecionados, avancar: prefs.avancar }
-        : estudoDe(selecionados, prefs),
-    )
+  const iniciar = () => aoComecar((desafio ? desafioDe : estudoDe)(selecionados, prefs))
   const escolherSpots = (classe: string) => (
     <button type="button" class={`escolher ${classe}`} onClick={() => setFolha('spots')}>
       Escolher spots
@@ -152,10 +151,10 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
           />
         )}
         {emAndamento ? (
-          <a class="principal" href="#/treino">
+          <button type="button" class="principal" onClick={aoContinuar}>
             <IconeTreinar />
             Continuar
-          </a>
+          </button>
         ) : (
           <button type="button" class="principal" disabled={impedimento !== null} onClick={iniciar}>
             <IconeTreinar />
@@ -172,11 +171,11 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
           </button>
         )}
         <div class="ajustes-treino">
-          <Ajuste nome="Dificuldade" aoTocar={desafio ? null : () => setFolha('dificuldade')}>
-            {desafio ? 'Borda, fixa' : nomeDaDificuldade(prefs)}
+          <Ajuste nome="Dificuldade" aoTocar={() => setFolha('dificuldade')}>
+            {nomeDaDificuldade(dificuldade)}
           </Ajuste>
-          <Ajuste nome="Mãos" aoTocar={desafio ? null : () => setFolha('maos')}>
-            {desafio ? `${MAOS_DO_DESAFIO}, fixas` : prefs.total || 'Livre'}
+          <Ajuste nome="Mãos" aoTocar={() => setFolha('maos')}>
+            {desafio ? prefs.totalDesafio : prefs.total || 'Livre'}
           </Ajuste>
         </div>
         <div class="semana">
@@ -200,25 +199,29 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
         <FolhaDeSpots sessoes={sessoes} marcadosAntes={selecionados.map((s) => s.id)} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
       )}
       {folha === 'dificuldade' && (
-        <FolhaDeDificuldade prefs={prefs} exemplo={selecionados[0]!} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
+        <FolhaDeDificuldade
+          valor={dificuldade}
+          exemplo={selecionados[0]!}
+          nota={desafio ? 'O acerto só se compara com desafios desta dificuldade.' : undefined}
+          aoFechar={() => setFolha(null)}
+          aoMudar={(n) => aoMudar(desafio ? { nDesafio: n } : n === 0 ? { tipo: 'facil' } : { tipo: 'dificil', n })}
+        />
       )}
-      {folha === 'maos' && <FolhaDeMaos total={prefs.total} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />}
+      {folha === 'maos' && (
+        <FolhaDeMaos
+          curva={desafio ? MAOS_DO_DESAFIO_A_ESCOLHER : MAOS_DO_ESTUDO}
+          total={desafio ? prefs.totalDesafio : prefs.total}
+          aoFechar={() => setFolha(null)}
+          aoMudar={(n) => aoMudar(desafio ? { totalDesafio: n } : { total: n })}
+        />
+      )}
     </main>
   )
 }
 
-/** Com ação é botão; fixo (no desafio) é só texto com contorno. */
-function Ajuste({ nome, aoTocar, children }: { nome: string; aoTocar: (() => void) | null; children: ComponentChildren }) {
-  const conteudo = (
-    <>
-      <small>{nome}</small>
-      <b>{children}</b>
-    </>
-  )
-  if (!aoTocar) return <p class="ajuste fixo">{conteudo}</p>
-  return (
-    <button type="button" class="ajuste" onClick={aoTocar}>
-      {conteudo}
-    </button>
-  )
-}
+const Ajuste = ({ nome, aoTocar, children }: { nome: string; aoTocar: () => void; children: ComponentChildren }) => (
+  <button type="button" class="ajuste" onClick={aoTocar}>
+    <small>{nome}</small>
+    <b>{children}</b>
+  </button>
+)

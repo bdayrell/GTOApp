@@ -1,7 +1,9 @@
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { Backup } from '../componentes/Backup.tsx'
+import { Regua, ReguaDeOpcoes } from '../componentes/Regua.tsx'
 import { Topo } from '../componentes/Topo.tsx'
+import { segundos } from '../formato.ts'
 
 interface Props {
   prefs: Preferencias
@@ -11,6 +13,14 @@ interface Props {
   aoImportar: (s: SessaoSalva[]) => void
 }
 
+const LINHAS: { valor: Preferencias['linha']; nome: string }[] = [
+  { valor: 'nunca', nome: 'Nunca' },
+  { valor: 'erro', nome: 'No erro' },
+  { valor: 'sempre', nome: 'Sempre' },
+]
+const ESPERA_MINIMA_MS = 500
+const PASSO_MS = 100
+
 export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
   return (
     <main class="estreito">
@@ -18,10 +28,21 @@ export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
       {aviso && <p class="aviso" role="alert">{aviso}</p>}
       <Chave
         nome="Avançar sozinho"
-        explica="Acerto segue em 1 s. Erro espera 3 s e dá para pausar"
+        explica="A próxima mão vem sem você tocar"
         ligada={prefs.avancar}
         aoMudar={(avancar) => aoMudar({ avancar })}
       />
+      {prefs.avancar && (
+        <div class="esperas">
+          <Espera nome="Depois do acerto" valor={prefs.esperaAcerto} ate={3000} aoMudar={(esperaAcerto) => aoMudar({ esperaAcerto })} />
+          <Espera nome="Depois do erro" valor={prefs.esperaErro} ate={5000} aoMudar={(esperaErro) => aoMudar({ esperaErro })} />
+        </div>
+      )}
+      <div class="esperas">
+        <b>Linha da mão no estudo</b>
+        <small>As mãos vizinhas, depois da resposta</small>
+        <ReguaDeOpcoes rotulo="Linha da mão no estudo" opcoes={LINHAS} valor={prefs.linha} aoMudar={(linha) => aoMudar({ linha })} />
+      </div>
       <Chave
         nome="Arrastar as cartas"
         explica="Responder por gesto, além dos botões"
@@ -51,6 +72,17 @@ export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
       </label>
       <Backup sessoes={sessoes} aoImportar={aoImportar} />
     </main>
+  )
+}
+
+function Espera({ nome, valor, ate, aoMudar }: { nome: string; valor: number; ate: number; aoMudar: (ms: number) => void }) {
+  const casas = Array.from({ length: (ate - ESPERA_MINIMA_MS) / PASSO_MS + 1 }, (_, i) => ESPERA_MINIMA_MS + i * PASSO_MS)
+  return (
+    <div class="espera">
+      <span>{nome}</span>
+      <b>{segundos(valor)}</b>
+      <Regua rotulo={nome} casas={casas.map(segundos)} casa={casas.indexOf(valor)} aoMudar={(i) => aoMudar(casas[i]!)} />
+    </div>
   )
 }
 

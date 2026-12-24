@@ -1,15 +1,21 @@
 import { leituraDaMira } from '../../domain/mira.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
-import { maosParaEstudar, type Direcao, type MaoParaEstudar, type Motivo } from '../../domain/relatorio.ts'
-import { erroMaisComum, resultadoDaSessao, type ErroMaisComum } from '../../domain/resultado.ts'
+import { maosParaEstudar, type MaoParaEstudar, type Motivo } from '../../domain/relatorio.ts'
+import { resultadoDaSessao } from '../../domain/resultado.ts'
 import { acaoDominante } from '../../domain/simplificacao.ts'
 import { nomeDaAcao, type IdAcao, type Spot } from '../../domain/spot.ts'
+import { dificuldadeDe, nomeDaDificuldade } from '../../domain/dificuldade.ts'
+import { fichaDoJogador } from '../../domain/personagem.ts'
+import { Ficha } from '../componentes/Ficha.tsx'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
-import { IconeCaindo, IconeDoErro, IconeEstavel, IconeFechar, IconeProximo, IconeSubindo, IconeTempo } from '../componentes/Icones.tsx'
+import { IconeFechar, IconeProximo, IconeTempo } from '../componentes/Icones.tsx'
 import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
 import { Mira } from '../componentes/Mira.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, segundos } from '../formato.ts'
+
+/** Resultados que já fizeram a conta na frente de você. */
+const revelados = new Set<string>()
 
 interface Props {
   sessao: SessaoSalva
@@ -29,7 +35,7 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   const onde = umSpot ? umSpot.name : plural(r.spots.length, 'spot', 'spots')
 
   const rever = maosParaEstudar(sessao.decisoes)
-  const erro = erroMaisComum(sessao.decisoes, desafio ? r.hoje : null)
+  const ficha = fichaDoJogador(sessao.decisoes, desafio ? r.hoje : null)
 
   const botoes = (classe: string) =>
     (aoEstudarErros || aoDesafiar) && (
@@ -51,7 +57,7 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
     <main class="resultado">
       <header class="topo">
         <h1>
-          {desafio ? `Desafio: ${onde}` : 'Fim do estudo'}
+          {desafio ? `Desafio ${nomeDaDificuldade(dificuldadeDe(sessao))}: ${onde}` : 'Fim do estudo'}
         </h1>
         <a class="redondo" href="#/" aria-label="Fechar">
           <IconeFechar />
@@ -61,15 +67,17 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
         <div class="colunas">
           <div class="conclusao">
             {aviso && <p class="aviso" role="alert">{aviso}</p>}
-            <p class="acerto" role="group" aria-label={`${r.placar.acertos} de ${r.placar.maos} acertos`}>
-              <b>
-                {r.placar.acertos}
-                <span>/{r.placar.maos}</span>
-              </b>
-              {r.diferenca !== null && <Tendencia diferenca={r.diferenca} />}
-            </p>
+            {ficha ? (
+              <Ficha ficha={ficha} placar={r.placar} diferenca={r.diferenca} revelar={!revelados.has(sessao.id)} aoRevelar={() => revelados.add(sessao.id)} />
+            ) : (
+              <p class="acerto" role="group" aria-label={`${r.placar.acertos} de ${r.placar.maos} acertos`}>
+                <b>
+                  {r.placar.acertos}
+                  <span>/{r.placar.maos}</span>
+                </b>
+              </p>
+            )}
             {desafio && !r.completo && <p class="complemento">Incompleto: não conta no acerto por desafio.</p>}
-            {erro && <MaisComum erro={erro} />}
             {botoes('so-largo')}
           </div>
           {desafio && r.hoje && (
@@ -85,41 +93,6 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
       </div>
       {botoes('so-celular')}
     </main>
-  )
-}
-
-const Tendencia = ({ diferenca: d }: { diferenca: number }) => (
-  <span
-    class={`rumo ${d > 0 ? 'bom' : d < 0 ? 'ruim' : ''}`}
-    role="img"
-    aria-label={d === 0 ? 'Na sua média' : `${plural(Math.abs(d), 'ponto', 'pontos')} ${d > 0 ? 'acima' : 'abaixo'} da sua média`}
-  >
-    {d > 0 ? <IconeSubindo /> : d < 0 ? <IconeCaindo /> : <IconeEstavel />}
-  </span>
-)
-
-const NOME_DO_ERRO: Record<Direcao, string> = {
-  tight: 'Fold demais',
-  loose: 'Mãos demais',
-  passive: 'Call demais',
-  aggressive: 'Raise demais',
-}
-
-/** O erro mais comum, com um ponto por erro: os cheios são os desse tipo. */
-function MaisComum({ erro: { direcao, vezes, de } }: { erro: ErroMaisComum }) {
-  if (!direcao) return null
-  return (
-    <p class="mais-comum" role="img" style={{ '--cor': `var(--${direcao})` }} aria-label={`Erro mais comum: ${NOME_DO_ERRO[direcao]}, ${vezes} de ${de}`}>
-      <span class="selo">
-        <IconeDoErro direcao={direcao} />
-      </span>
-      <b>{NOME_DO_ERRO[direcao]}</b>
-      <span class="contas">
-        {Array.from({ length: de }, (_, i) => (
-          <i key={i} class={i < vezes ? 'cheia' : ''} />
-        ))}
-      </span>
-    </p>
   )
 }
 

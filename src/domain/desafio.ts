@@ -1,13 +1,16 @@
-import { maosAteNivel, temBorda } from './borda.ts'
+import { temBorda } from './borda.ts'
+import { DIFICULDADE_PADRAO, maosDaDificuldade } from './dificuldade.ts'
 import { combosDaMao, type Mao } from './maos.ts'
 import { acaoDominante } from './simplificacao.ts'
 import { umDe, type MaoSorteada, type Sorteador } from './sorteio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 import type { IdAcao } from './spot.ts'
 
-/** Condições fixas do desafio (seção 5 de docs/decisoes.md): é o que permite comparar uma semana com a outra. */
+/** Tamanho de quem ainda não escolheu, e dos desafios antigos, que não guardavam o total. */
 export const MAOS_DO_DESAFIO = 30
-export const N_DO_DESAFIO = 2
+
+/** Foi até o fim. Só desafio inteiro entra em "Acerto por desafio". */
+export const foiAteOFim = (s: { decisoes: unknown[]; total?: number | undefined }) => s.decisoes.length >= (s.total ?? MAOS_DO_DESAFIO)
 
 function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
   const r = [...itens]
@@ -22,13 +25,13 @@ function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
  * Todas as mãos de um desafio: metade de fold e metade de jogo, com call e raise divididos por igual,
  * e o mesmo número de mãos para cada spot. A ordem sai embaralhada para não entregar a resposta.
  */
-export function sortearDesafio(spots: SpotDeTreino[], aleatorio: Sorteador, total = MAOS_DO_DESAFIO): MaoSorteada[] {
-  const semBorda = spots.filter((s) => !temBorda(s.niveis))
+export function sortearDesafio(spots: SpotDeTreino[], aleatorio: Sorteador, total = MAOS_DO_DESAFIO, n = DIFICULDADE_PADRAO): MaoSorteada[] {
+  const semBorda = n === 0 ? [] : spots.filter((s) => !temBorda(s.niveis))
   if (semBorda.length > 0) throw new Error(`${semBorda.map((s) => s.name).join(', ')} não tem borda para o desafio`)
 
   const maos: MaoSorteada[] = []
   embaralhar(spots, aleatorio).forEach((spot, i) => {
-    const faixa = maosAteNivel(spot.niveis, N_DO_DESAFIO)
+    const faixa = maosDaDificuldade(spot.niveis, n)
     const daAcao = (id: IdAcao) => faixa.filter((m) => acaoDominante(spot.simples[m]!) === id)
     const folds = daAcao('fold')
     // Só as ações que aparecem na faixa: há spot com call em que nenhuma mão da borda é de call.

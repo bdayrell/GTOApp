@@ -1,3 +1,4 @@
+import { daMesmaDificuldadeDoUltimo, dificuldadeDe, nomeDaDificuldade } from './dificuldade.ts'
 import { soDesafios } from './evolucao.ts'
 import { leituraDaMira, mira } from './mira.ts'
 import { porPeriodo, type SessaoSalva } from './progresso.ts'
@@ -11,9 +12,14 @@ const meiaNoite = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
 /** Dias de calendário entre as duas datas: ontem às 23h é 1, mesmo com menos de 24 horas. */
 const diasEntre = (antes: number, depois: number) => Math.round((meiaNoite(depois) - meiaNoite(antes)) / DIA_MS)
 
-function decisoesDosDesafios(sessoes: SessaoSalva[], spots: SpotDeTreino[]) {
+/** Os desafios nestes spots, cada um só com as mãos deles, na dificuldade do mais novo. */
+function desafiosEm(sessoes: SessaoSalva[], spots: SpotDeTreino[]): SessaoSalva[] {
   const versoes = new Map(spots.map((s) => [s.id, s.version]))
-  return soDesafios(sessoes).flatMap((s) => s.decisoes.filter((d) => versoes.get(d.spot) === d.versao))
+  return daMesmaDificuldadeDoUltimo(
+    soDesafios(sessoes)
+      .map((s) => ({ ...s, decisoes: s.decisoes.filter((d) => versoes.get(d.spot) === d.versao) }))
+      .filter((s) => s.decisoes.length > 0),
+  )
 }
 
 /** Quantos desafios de um spot nos últimos 30 dias, e a parcela de acerto; null sem nenhum. */
@@ -22,22 +28,21 @@ export function desafiosRecentes(
   spot: SpotDeTreino,
   agora: number,
 ): { desafios: number; acerto: number } | null {
-  const porDesafio = porPeriodo(sessoes, PERIODO_DIAS, agora)
-    .map((s) => decisoesDosDesafios([s], [spot]))
-    .filter((ds) => ds.length > 0)
-  if (porDesafio.length === 0) return null
-  return { desafios: porDesafio.length, acerto: placar(porDesafio.flat()).parcelaDeAcertos }
+  const recentes = desafiosEm(porPeriodo(sessoes, PERIODO_DIAS, agora), [spot])
+  if (recentes.length === 0) return null
+  return { desafios: recentes.length, acerto: placar(recentes.flatMap((s) => s.decisoes)).parcelaDeAcertos }
 }
 
 /** A frase embaixo do nome do spot no início: como você está nos desafios dos últimos 30 dias. */
 export function resumoDosDesafios(sessoes: SessaoSalva[], spots: SpotDeTreino[], agora: number): string {
-  const decisoes = decisoesDosDesafios(porPeriodo(sessoes, PERIODO_DIAS, agora), spots)
+  const recentes = desafiosEm(porPeriodo(sessoes, PERIODO_DIAS, agora), spots)
+  const decisoes = recentes.flatMap((s) => s.decisoes)
   if (decisoes.length === 0) {
-    return decisoesDosDesafios(sessoes, spots).length > 0
+    return desafiosEm(sessoes, spots).length > 0
       ? `Nenhum desafio nos últimos ${PERIODO_DIAS} dias.`
       : 'Você ainda não fez um desafio aqui.'
   }
-  const acerto = `${Math.round(placar(decisoes).parcelaDeAcertos * 100)}% de acerto nos desafios.`
+  const acerto = `${Math.round(placar(decisoes).parcelaDeAcertos * 100)}% de acerto nos desafios ${nomeDaDificuldade(dificuldadeDe(recentes[0]!))}.`
   if (spots.length === 1) return `${acerto} ${leituraDaMira(mira(spots[0]!, decisoes)!)}`
 
   const dias = diasEntre(Math.max(...decisoes.map((d) => d.em)), agora)

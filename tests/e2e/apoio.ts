@@ -17,6 +17,9 @@ export async function iniciar(page: Page) {
 export const sessoesSalvas = (page: Page): Promise<SessaoSalva[]> =>
   page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop') ?? '{"sessoes":[]}').sessoes)
 
+/** "8/25": a mão na mesa e o total, embaixo da trilha. */
+export const contador = (page: Page) => page.locator('.andamento small span').last()
+
 interface Ponto { x: number; y: number }
 
 /** Dedo que encosta, anda em passos e solta. Devolve a função que solta, para olhar a tela no meio do gesto. */

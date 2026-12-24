@@ -15,7 +15,7 @@ describe('frase do spot no início', () => {
   })
   test('um spot: acerto e para que lado erra', () => {
     const d = sessaoDe('desafio', 'd', em(23), jogar(btn, ...vezes(5, 'AA', 'raise'), ...vezes(5, 'KK', 'fold'), ...vezes(10, '72o', 'fold')))
-    expect(resumoDosDesafios([d], [btn], agora)).toBe('75% de acerto nos desafios. Você folda mais do que o range pede.')
+    expect(resumoDosDesafios([d], [btn], agora)).toBe('75% de acerto nos desafios Hard. Você folda mais do que o range pede.')
   })
   test('desafio de outro spot não conta neste', () => {
     const d = sessaoDe('desafio', 'd', em(23), jogar(btn, ['AA', 'raise']))
@@ -27,9 +27,13 @@ describe('frase do spot no início', () => {
       return { ...s, decisoes: s.decisoes.map((x) => ({ ...x, em: s.inicio })) }
     }
     const frase = (dia: number, hora?: number) => resumoDosDesafios([d(dia, hora)], [bb, btn], agora)
-    expect(frase(24, 1)).toBe('50% de acerto nos desafios. Último desafio hoje.')
-    expect(frase(23, 23)).toBe('50% de acerto nos desafios. Último desafio ontem.')
-    expect(frase(20)).toBe('50% de acerto nos desafios. Último desafio há 4 dias.')
+    expect(frase(24, 1)).toBe('50% de acerto nos desafios Hard. Último desafio hoje.')
+    expect(frase(23, 23)).toBe('50% de acerto nos desafios Hard. Último desafio ontem.')
+    expect(frase(20)).toBe('50% de acerto nos desafios Hard. Último desafio há 4 dias.')
+  })
+  test('passou do Easy para o Insane: a frase fala só do Insane', () => {
+    const d = (id: string, dia: number, n: number, acao: 'raise' | 'fold') => ({ ...sessaoDe('desafio', id, em(dia), jogar(btn, ...vezes(10, 'AA', acao), ...vezes(10, '72o', 'fold'))), n })
+    expect(resumoDosDesafios([d('i', 23, 1, 'fold'), d('e', 20, 0, 'raise')], [btn], agora)).toMatch(/^50% de acerto nos desafios Insane\./)
   })
   test('só desafios com mais de 30 dias: não diz que nunca fez', () => {
     const velho = sessaoDe('desafio', 'v', em(24) - 40 * 86_400_000, jogar(btn, ['AA', 'raise']))

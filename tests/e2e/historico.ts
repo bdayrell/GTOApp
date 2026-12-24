@@ -10,6 +10,7 @@ import { acaoDominante } from '../../src/domain/simplificacao.ts'
 import { criarSorteador } from '../../src/domain/sorteio.ts'
 import { prepararSpot } from '../../src/domain/spot-de-treino.ts'
 import { carregarSpots, type IdAcao } from '../../src/domain/spot.ts'
+import { VERSAO_DO_ESQUEMA } from '../../src/storage/progresso.ts'
 
 const dados = lerDados(process.cwd())
 const config = lerConfig(dados.config)
@@ -49,5 +50,5 @@ export const foldaTudo = (): IdAcao => 'fold'
 export async function comHistorico(page: Page, sessoes: SessaoSalva[]) {
   await page.addInitScript((texto) => {
     if (!localStorage.getItem('treino-preflop')) localStorage.setItem('treino-preflop', texto)
-  }, JSON.stringify({ schemaVersion: 3, sessoes }))
+  }, JSON.stringify({ schemaVersion: VERSAO_DO_ESQUEMA, sessoes }))
 }

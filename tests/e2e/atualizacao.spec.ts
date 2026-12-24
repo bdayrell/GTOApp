@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Decisao } from '../../src/domain/pontuacao.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
+import { VERSAO_DO_ESQUEMA } from '../../src/storage/progresso.ts'
 import { SPOTS } from './historico.ts'
 import { comPreferencias, iniciar, sessoesSalvas } from './apoio.ts'
 
@@ -57,7 +58,7 @@ for (const formato of [1, 2] as const) {
     const agora = await sessoesSalvas(page)
     expect(maos(agora)).toHaveLength(37)
     expect(maos(agora)).toEqual(expect.arrayContaining(maos(antigas)))
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop')!).schemaVersion)).toBe(3)
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop')!).schemaVersion)).toBe(VERSAO_DO_ESQUEMA)
     expect(await page.evaluate(() => localStorage.getItem('treino-preflop:ilegivel'))).toBeNull()
   })
 

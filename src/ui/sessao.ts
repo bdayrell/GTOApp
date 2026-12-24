@@ -10,8 +10,8 @@ import type { Preferencias } from '../storage/preferencias.ts'
 import { config, spotPorId } from './dados.ts'
 
 export type Configuracao =
-  /** Condições fixas: 30 mãos na borda, com nota a cada mão e sem range (decisões, T7). */
-  | { modo: 'desafio'; spots: SpotDeTreino[]; avancar: boolean }
+  /** Metade fold e metade jogo, com nota a cada mão e sem range (decisões, T7). `n` é a dificuldade. */
+  | { modo: 'desafio'; spots: SpotDeTreino[]; total: number; n: number }
   | {
       modo: 'estudo'
       spots: SpotDeTreino[]
@@ -19,8 +19,6 @@ export type Configuracao =
       sorteio: ModoDeSorteio | { tipo: 'rever'; maos: MaoParaRever[] }
       /** null = livre, até encerrar (ou até acabar a fila). */
       total: number | null
-      /** Avança sozinho depois da resposta (T5). */
-      avancar: boolean
     }
 
 /** Estudo com as suas preferências. */
@@ -29,7 +27,14 @@ export const estudoDe = (spots: SpotDeTreino[], prefs: Preferencias): Configurac
   spots,
   sorteio: prefs.tipo === 'facil' ? { tipo: 'facil' } : { tipo: 'dificil', n: prefs.n },
   total: prefs.total === 0 ? null : prefs.total,
-  avancar: prefs.avancar,
+})
+
+/** Desafio com as suas preferências. */
+export const desafioDe = (spots: SpotDeTreino[], prefs: Preferencias): Configuracao => ({
+  modo: 'desafio',
+  spots,
+  total: prefs.totalDesafio,
+  n: prefs.nDesafio,
 })
 
 export interface Sessao {
@@ -37,7 +42,7 @@ export interface Sessao {
   inicio: number
   configuracao: Configuracao
   aleatorio: Sorteador
-  /** As mãos já definidas no começo: as 30 do desafio ou os erros a rever. Vazia no estudo com sorteio. */
+  /** As mãos já definidas no começo: as do desafio ou os erros a rever. Vazia no estudo com sorteio. */
   fila: MaoSorteada[]
   atual: MaoSorteada
   decisoes: Decisao[]
@@ -57,7 +62,7 @@ function novaSemente(): number {
 const novoId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('')
 
 function filaDe(c: Configuracao, aleatorio: Sorteador): MaoSorteada[] {
-  if (c.modo === 'desafio') return sortearDesafio(c.spots, aleatorio)
+  if (c.modo === 'desafio') return sortearDesafio(c.spots, aleatorio, c.total, c.n)
   if (c.sorteio.tipo !== 'rever') return []
   return c.sorteio.maos.map((m) => ({ ...m, cartas: umDe(combosDaMao(m.mao), aleatorio) }))
 }
@@ -113,4 +118,27 @@ export function acabou(s: Sessao): boolean {
 
 export function proxima(s: Sessao): Sessao {
   return { ...s, atual: s.fila[s.decisoes.length] ?? sortear(s.configuracao, s.aleatorio), respondida: false }
+}
+
+const CHAVE_DA_SESSAO = 'treino-preflop:em-andamento'
+
+/** O navegador pode recarregar a página quando você sai do app e volta. A sessão fica guardada até a aba fechar. */
+export function guardarSessao(s: Sessao | null): void {
+  try {
+    if (!s) return sessionStorage.removeItem(CHAVE_DA_SESSAO)
+    const { aleatorio: _, configuracao, ...resto } = s
+    sessionStorage.setItem(CHAVE_DA_SESSAO, JSON.stringify({ ...resto, configuracao: { ...configuracao, spots: configuracao.spots.map((x) => x.id) } }))
+  } catch {
+    // Sem espaço: só não volta depois de recarregar.
+  }
+}
+export function recuperarSessao(): Sessao | null {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(CHAVE_DA_SESSAO) ?? 'null')
+    if (!s) return null
+    const spots = s.configuracao.spots.map((id: string) => spotPorId.get(id))
+    return spots.every(Boolean) ? { ...s, configuracao: { ...s.configuracao, spots }, aleatorio: criarSorteador(novaSemente()) } : null
+  } catch {
+    return null
+  }
 }

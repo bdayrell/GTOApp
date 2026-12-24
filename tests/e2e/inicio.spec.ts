@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { arrastar, arrastarCartas, comPreferencias, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { arrastar, arrastarCartas, comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
 
 const TELAS = [
   { width: 360, height: 560 },
@@ -101,34 +101,33 @@ test('tela muito baixa: o Início rola para baixo e o spot continua o mesmo', as
   expect(await paginaAtual(page)).toBe('Todos os spots')
 })
 
-test('desafio: 30 mãos na borda, com certo ou errado e volta, sem range, e fica salvo como desafio', async ({ page }) => {
+test('desafio Hard de 30 mãos: com certo ou errado e volta, sem range, e fica salvo como desafio', async ({ page }) => {
   test.setTimeout(90_000) // 30 mãos, cada uma com a espera do avanço automático
   await comPreferencias(page, { spots: ['btn-rfi-2.5x-100bb'] })
   await page.goto('/?seed=7')
   await page.getByRole('button', { name: 'Desafio' }).click()
-  await expect(page.locator('.ajuste.fixo')).toHaveText(['DificuldadeBorda, fixa', 'Mãos30, fixas'])
+  await expect(page.locator('.ajuste')).toHaveText(['DificuldadeHard', 'Mãos30'])
   await iniciar(page)
   for (let i = 1; i <= 30; i++) {
-    await expect(page.locator('.onde')).toContainText(`Desafio, mão ${i} de 30`)
+    await expect(contador(page)).toHaveText(`${i}/30`)
     await expect(page.locator('.sinal, .nota')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Anterior' })).toHaveCount(i === 1 ? 0 : 1)
     // Só arrastando: esquerda é fold.
     await arrastarCartas(page, -130, 0)
     if (i < 30) await expect(page.locator('.meio.nota')).toContainText(/Melhor ação|Ação aceita|Erro/)
     // Certo ou errado, e só: nem range, nem linha da mão, nem frequência.
-    await expect(page.locator('.vizinhas, .aba:not(.volta), .gaveta')).toHaveCount(0)
+    await expect(page.locator('.vizinhas, .botao-range, .painel-range')).toHaveCount(0)
     expect(await page.locator('.botoes').textContent()).not.toContain('%')
   }
-  await expect(page.getByRole('heading', { name: 'Desafio: Open do BTN' })).toBeVisible()
-  await expect(page.locator('.acerto')).toHaveText(/^1\d\/30$/)
-  await expect(page.getByRole('img', { name: /^Erro mais comum: Fold demais/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desafio Hard: Open do BTN' })).toBeVisible()
+  await expect(page.getByRole('group', { name: /^1\d de 30 acertos$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fold demais' })).toBeVisible()
   const salvas = await sessoesSalvas(page)
-  expect(salvas.map((s) => [s.modo, s.decisoes.length])).toEqual([['desafio', 30]])
+  expect(salvas.map((s) => [s.modo, s.decisoes.length, s.total, s.n])).toEqual([['desafio', 30, 30, 2]])
   // Metade das mãos é de fold.
   expect(salvas[0]!.decisoes.filter((d) => d.esperada === 'fold')).toHaveLength(15)
 })
 
-test('estudo Fácil fica salvo como estudo, não como desafio', async ({ page }) => {
+test('estudo Easy fica salvo como estudo, não como desafio', async ({ page }) => {
   await page.goto('/?seed=7')
   await iniciar(page)
   await page.waitForTimeout(300)
@@ -140,17 +139,18 @@ test('estudo Fácil fica salvo como estudo, não como desafio', async ({ page })
 test('o Início lembra modo, spot, dificuldade e mãos', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /^Dificuldade/ }).click()
-  await page.getByRole('radio', { name: /Borda larga/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Medium' }).click()
   await page.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: /^Mãos/ }).click()
-  await page.getByRole('radio', { name: /50 mãos/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: '50', exact: true }).click()
+  await page.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: 'Open do BTN', exact: true }).click()
   await expect.poll(() => paginaAtual(page)).toBe('Open do BTN')
   await page.waitForTimeout(400)
   await page.reload()
   expect(await paginaAtual(page)).toBe('Open do BTN')
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 })
-  await expect(page.getByRole('button', { name: /^Dificuldade/ })).toContainText('Borda larga')
+  await expect(page.getByRole('button', { name: /^Dificuldade/ })).toContainText('Medium')
   await expect(page.getByRole('button', { name: /^Mãos/ })).toContainText('50')
   await page.getByRole('button', { name: 'Desafio' }).click()
   await page.reload()
@@ -171,7 +171,32 @@ test('escolher 2 spots cria a página deles; sem nenhum marcado não dá para us
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('.ponto')).toHaveCount(5)
   await iniciar(page)
+  await page.getByRole('button', { name: 'Pausar' }).click()
   await expect(page.locator('.onde')).toContainText(/Open do (BTN|SB)/)
+})
+
+test('desafio com a sua dificuldade e o seu número de mãos, sem mexer nas do estudo', async ({ page }) => {
+  await comPreferencias(page, { modo: 'desafio', spots: ['btn-rfi-2.5x-100bb'] })
+  await page.goto('/?seed=7')
+  await page.getByRole('button', { name: /^Dificuldade/ }).click()
+  // Quatro posições: a última é Insane.
+  const barra = page.getByRole('slider', { name: 'Dificuldade' })
+  await barra.fill('3')
+  await expect(barra).toHaveAttribute('aria-valuetext', 'Insane')
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await page.getByRole('button', { name: /^Mãos/ }).click()
+  await page.getByRole('slider', { name: 'Quantas mãos' }).fill('0')
+  await expect(page.locator('.numero')).toContainText('20')
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.locator('.ajuste')).toHaveText(['DificuldadeInsane', 'Mãos20'])
+  await page.getByRole('button', { name: 'Estudo' }).click()
+  await expect(page.locator('.ajuste')).toHaveText(['DificuldadeEasy', 'Mãos25'])
+  await page.getByRole('button', { name: 'Desafio' }).click()
+  await iniciar(page)
+  await expect(contador(page)).toHaveText('1/20')
+  await page.waitForTimeout(300)
+  await page.locator('.botoes .acao').first().click()
+  await expect.poll(async () => (await sessoesSalvas(page)).map((s) => [s.modo, s.total, s.n])).toEqual([['desafio', 20, 1]])
 })
 
 test('as folhas fecham no fundo escuro, no X e no Esc', async ({ page }) => {

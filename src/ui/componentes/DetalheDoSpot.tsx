@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
+import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import { soDesafios } from '../../domain/evolucao.ts'
 import { TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
 import { progressoDoSpot, type SessaoSalva } from '../../domain/progresso.ts'
@@ -13,7 +14,7 @@ import { IconeEvolucao, IconeTreinar } from './Icones.tsx'
 import { OutraVersao } from './OutraVersao.tsx'
 
 /** As faixas da lente Borda têm os nomes da Dificuldade. Mais longe que isso não pinta. */
-const FAIXAS = ['só a troca', 'borda', 'borda larga']
+const FAIXAS = [1, 2, 3].map(nomeDaDificuldade)
 const LENTES = { range: 'Range', borda: 'Borda' }
 type Lente = keyof typeof LENTES
 

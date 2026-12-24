@@ -13,7 +13,12 @@ const padrao: Preferencias = {
   tipo: 'facil',
   n: 2,
   total: 25,
+  totalDesafio: 30,
+  nDesafio: 2,
   avancar: true,
+  esperaAcerto: 1000,
+  esperaErro: 1300,
+  linha: 'erro',
   gestos: true,
   vibrar: true,
   nome: '',
@@ -40,7 +45,12 @@ describe('última configuração da tela inicial', () => {
       tipo: 'dificil',
       n: 3,
       total: 50,
+      totalDesafio: 100,
+      nDesafio: 0,
       avancar: false,
+      esperaAcerto: 600,
+      esperaErro: 4000,
+      linha: 'sempre',
       gestos: false,
       vibrar: false,
       nome: 'Ana',
@@ -65,6 +75,10 @@ describe('última configuração da tela inicial', () => {
   test('o "range aberto" que o app guardava antes é ignorado: toda mão começa sem o range', () => {
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ rangeAberto: true, n: 1 }) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 1 })
+  })
+  test('espera fora dos limites e desafio de 5 mãos voltam ao padrão', () => {
+    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ esperaAcerto: 0, esperaErro: 99_000, totalDesafio: 5, nDesafio: 7 }) })
+    expect(lerPreferencias(d, padrao)).toEqual(padrao)
   })
   test('texto ilegível: tudo no padrão', () =>
     expect(lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: '{quebrado' }), padrao)).toEqual(padrao))

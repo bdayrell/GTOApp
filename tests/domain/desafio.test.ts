@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { MAOS_DO_DESAFIO, sortearDesafio } from '../../src/domain/desafio.ts'
+import { foiAteOFim, MAOS_DO_DESAFIO, sortearDesafio } from '../../src/domain/desafio.ts'
 import { combosDaMao } from '../../src/domain/maos.ts'
 import { acaoDominante } from '../../src/domain/simplificacao.ts'
 import { criarSorteador } from '../../src/domain/sorteio.ts'
@@ -39,7 +39,7 @@ describe('mãos do desafio', () => {
       expect(dele.filter((m) => acaoDominante(spot.simples[m.mao]!) === 'fold')).toHaveLength(5)
     }
   })
-  test('só cai mão até o nível 2 de borda: 72o nunca aparece', () => {
+  test('Hard, a dificuldade que vem marcada: só cai mão até o nível 2 de borda, 72o nunca aparece', () => {
     for (const s of SEMENTES) {
       for (const { mao } of desafio([bb], s)) {
         expect(bb.niveis[mao]).not.toBeNull()
@@ -72,6 +72,28 @@ describe('mãos do desafio', () => {
   })
   test('spot com call que nunca paga perto da borda: as mãos de jogo viram todas 3bet', () =>
     expect(contar([bbVsUtg({ raise: 'TT+, AQs+' })])).toEqual({ fold: 15, call: 0, raise: 15 }))
-  test('range 100% fold não tem borda: o desafio não começa', () =>
-    expect(() => desafio([bb, bbVsUtg({}, 'so-fold')])).toThrow(/borda/))
+  test('range 100% fold não tem borda: só o desafio Easy começa', () => {
+    const soFold = bbVsUtg({}, 'so-fold')
+    expect(() => desafio([bb, soFold])).toThrow(/borda/)
+    expect(sortearDesafio([bb, soFold], criarSorteador(1), 30, 0)).toHaveLength(30)
+  })
+  test('Easy: qualquer mão pode cair, mas metade continua sendo de fold', () => {
+    const maos = SEMENTES.flatMap((s) => {
+      const d = sortearDesafio([bb], criarSorteador(s), 30, 0)
+      expect(d.filter((m) => acaoDominante(bb.simples[m.mao]!) === 'fold')).toHaveLength(15)
+      return d.map((m) => m.mao)
+    })
+    expect(maos).toContain('72o')
+  })
+  test('Insane: só cai mão colada na mudança', () => {
+    for (const { mao } of sortearDesafio([bb], criarSorteador(1), 60, 1)) expect(bb.niveis[mao]).toBe(1)
+  })
+  test('100 mãos: 50 de fold e 50 de jogo; menos que o pedido não é desafio inteiro', () => {
+    const maos = sortearDesafio([btn], criarSorteador(1), 100)
+    expect(maos).toHaveLength(100)
+    expect(maos.filter((m) => acaoDominante(btn.simples[m.mao]!) === 'fold')).toHaveLength(50)
+    expect(foiAteOFim({ decisoes: maos.slice(0, 40), total: 100 })).toBe(false)
+    expect(foiAteOFim({ decisoes: maos.slice(0, 20), total: 20 })).toBe(true)
+    expect(foiAteOFim({ decisoes: maos.slice(0, 29) })).toBe(false)
+  })
 })

@@ -1,5 +1,5 @@
 import { maosAteNivel } from './borda.ts'
-import { N_DO_DESAFIO } from './desafio.ts'
+import { DIFICULDADE_PADRAO } from './dificuldade.ts'
 import { antesEAgora, soDesafios } from './evolucao.ts'
 import { familiaDaMao, maosDaFamilia, type Familia } from './familias.ts'
 import { TODAS_AS_MAOS, numeroDeCombos, type Mao } from './maos.ts'
@@ -77,7 +77,7 @@ function maisErrada(decisoes: Decisao[], direcao: Direcao): Mao {
 }
 
 function leaksDoSpot(desafios: SessaoSalva[], spot: SpotDeTreino): { leak: Leak; corrigido: boolean }[] {
-  const naBorda = new Set(maosAteNivel(spot.niveis, N_DO_DESAFIO))
+  const naBorda = new Set(maosAteNivel(spot.niveis, DIFICULDADE_PADRAO))
   const familias = [...new Set(TODAS_AS_MAOS.map(familiaDaMao))]
 
   return familias.flatMap((familia) =>

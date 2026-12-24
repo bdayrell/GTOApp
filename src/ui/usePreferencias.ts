@@ -1,5 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { gravarPreferencias, lerPreferencias, type Preferencias } from '../storage/preferencias.ts'
+import { MAOS_DO_DESAFIO } from '../domain/desafio.ts'
+import { DIFICULDADE_PADRAO } from '../domain/dificuldade.ts'
 import { config } from './dados.ts'
 
 const PADRAO: Preferencias = {
@@ -9,7 +11,12 @@ const PADRAO: Preferencias = {
   tipo: 'facil',
   n: config.hardMode.defaultN,
   total: 25,
+  totalDesafio: MAOS_DO_DESAFIO,
+  nDesafio: DIFICULDADE_PADRAO,
   avancar: true,
+  esperaAcerto: 1000,
+  esperaErro: 1300,
+  linha: 'erro',
   gestos: true,
   vibrar: true,
   nome: '',

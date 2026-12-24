@@ -7,7 +7,7 @@ import { ACOES } from '../domain/spot.ts'
  * Mudou o formato salvo? Some 1 aqui, escreva em MIGRACOES a função que leva da
  * versão anterior para a nova e adicione um teste.
  */
-export const VERSAO_DO_ESQUEMA = 3
+export const VERSAO_DO_ESQUEMA = 4
 
 type Dado = Record<string, unknown>
 /** A chave é a versão de origem: MIGRACOES[1] leva da versão 1 para a 2. */
@@ -26,6 +26,8 @@ const MIGRACOES: Migracoes = {
   }),
   // 24/12/2026: a sessão ganhou o modo. As antigas entram como desafio (C10).
   2: (d) => ({ ...d, sessoes: (d.sessoes as Dado[]).map((s) => ({ ...s, modo: 'desafio' })) }),
+  // 24/12/2026: o desafio ganhou número de mãos e dificuldade. Antes eram sempre 30 mãos com N = 2.
+  3: (d) => ({ ...d, sessoes: (d.sessoes as Dado[]).map((s) => (s.modo === 'desafio' ? { ...s, total: 30, n: 2 } : s)) }),
 }
 
 export const CHAVE = 'treino-preflop'
@@ -42,6 +44,8 @@ const esquema = z.object({
       id: z.string().min(1),
       inicio: z.number(),
       modo: z.enum(MODOS_DA_SESSAO),
+      total: z.number().int().positive().optional(),
+      n: z.number().int().min(0).max(3).optional(),
       decisoes: z.array(
         z.object({
           spot: z.string(),
