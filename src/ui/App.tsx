@@ -88,7 +88,7 @@ export function App() {
             : undefined
         }
         aoDesafiar={
-          jogados.length > 0 && spotsSemBorda(jogados).length === 0 ? seguirCom({ modo: 'desafio', spots: jogados }) : undefined
+          jogados.length > 0 && spotsSemBorda(jogados).length === 0 ? seguirCom({ modo: 'desafio', spots: jogados, avancar: prefs.avancar }) : undefined
         }
       />
     )
@@ -104,7 +104,6 @@ export function App() {
           const nova = responder(sessao, acao, ms)
           progresso.acrescentar([{ id: nova.id, inicio: nova.inicio, modo, decisoes: nova.decisoes }])
           // Desafio: sem nota, nem na vibração; vem logo a próxima mão.
-          if (modo === 'desafio') return seguir(nova)
           if (prefs.vibrar) vibrar(nova.decisoes.at(-1)!)
           setSessao(nova)
         }}

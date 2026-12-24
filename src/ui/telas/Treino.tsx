@@ -5,8 +5,7 @@ import { nomeDaAcao, rotuloDaAcao, type IdAcao, type Spot } from '../../domain/s
 import { Arena } from '../componentes/Arena.tsx'
 import { Cartas } from '../componentes/Cartas.tsx'
 import { Grade, fundoDaMao } from '../componentes/Grade.tsx'
-import { IconeAnterior, IconeFechar } from '../componentes/Icones.tsx'
-import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
+import { IconeFechar } from '../componentes/Icones.tsx'
 import { Mesa } from '../componentes/Mesa.tsx'
 import { Trilha } from '../componentes/Trilha.tsx'
 import { spotPorId } from '../dados.ts'
@@ -26,22 +25,21 @@ interface Props {
 const ESPERA_TOQUE_MS = 250
 /** Avançar sozinho (decisões, T5). */
 const ESPERA_ACERTO_MS = 1000
-const ESPERA_ACERTO_LENTO_MS = 1500
-const ESPERA_ERRO_MS = 3000
+const ESPERA_ERRO_MS = 1300
 
 const SINAL: Record<Nota, string> = { melhor: '✓✓', aceita: '✓', erro: '✗' }
 const SETA: Record<IdAcao, string> = { fold: '←', call: '→', raise: '↑' }
 const TECLA: Record<string, IdAcao> = { ArrowLeft: 'fold', ArrowRight: 'call', ArrowUp: 'raise' }
 
 const esperaDepoisDe = (d: Decisao) =>
-  d.nota === 'erro' ? ESPERA_ERRO_MS : d.lento ? ESPERA_ACERTO_LENTO_MS : ESPERA_ACERTO_MS
+  d.nota === 'erro' ? ESPERA_ERRO_MS : ESPERA_ACERTO_MS
 const dicaDoGesto = (spot: Spot) =>
   `Arraste as cartas: ${spot.actions.map((a) => `${SETA[a.id]} ${nomeDaAcao(spot, a.id)}`).join(', ')}`
 
 export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
-  const avancar = configuracao.modo === 'estudo' && configuracao.avancar
+  const { avancar } = configuracao
   const total = totalDeMaos(sessao)
   /** Índice da mão anterior que está sendo revista; null = mão atual. */
   const [vendo, setVendo] = useState<number | null>(null)
@@ -92,8 +90,11 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
   }
   const voltar = () => {
     setVendo(anterior)
-    segurar()
+    // Voltar antes de responder não tira o avanço automático da mão atual.
+    if (respondida) segurar()
   }
+
+  const avancarNaRevisao = () => setVendo(vendo! + 1 >= indice ? null : vendo! + 1)
 
   const teclado = useRef<(e: KeyboardEvent) => void>(() => {})
   teclado.current = (e) => {
@@ -142,13 +143,13 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
         decisoes={decisoes}
         total={total}
         agora={vendo ?? (respondida ? null : indice)}
-        semNota={desafio}
       />
 
       <Arena
-        key={indice}
+        key={vendo ?? indice}
         aberta={aberto}
         aoAbrir={abrir}
+        aoVoltar={anterior >= 0 ? voltar : undefined}
         aoPuxar={() => respondida && segurar()}
         range={
           desafio ? undefined : (
@@ -163,27 +164,33 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
           )
         }
       >
-        <Mesa spot={spot} decisao={decisao} />
-        <Cartas cartas={mostrada.cartas} spot={spot} aoResponder={arrastar && podeResponder ? responder : null} />
+        <Mesa spot={spot} decisao={decisao} comLinha={!desafio} />
+        <Cartas
+          cartas={mostrada.cartas}
+          spot={spot}
+          saiEm={espera}
+          aoResponder={arrastar && podeResponder ? responder : null} />
       </Arena>
 
       <div class="comandos">
-        {!desafio && (
-          <div class="faixa">
-            {decisao ? (
-              <LinhaDaMao spot={spot} mao={mostrada.mao} />
-            ) : aberto ? (
-              <p>
-                Sua mão: <b>{mostrada.mao}</b>
-              </p>
-            ) : (
-              <>
-                <p class="so-celular">{arrastar ? dicaDoGesto(spot) : 'Qual é a sua ação?'}</p>
-                <p class="so-largo">{arrastar ? 'Clique, use o teclado ou arraste as cartas' : 'Clique ou use o teclado'}</p>
-              </>
-            )}
-          </div>
-        )}
+        <div class="faixa">
+          {decisao ? (
+            !esperando && (
+              <button type="button" class="principal" onClick={() => semToqueDuplo(vendo === null ? aoAvancar : avancarNaRevisao)}>
+                {vendo === null && acabou(sessao) ? 'Ver resultado' : 'Próxima'}
+              </button>
+            )
+          ) : aberto ? (
+            <p>
+              Sua mão: <b>{mostrada.mao}</b>
+            </p>
+          ) : (
+            <>
+              <p class="so-celular">{arrastar ? dicaDoGesto(spot) : 'Qual é a sua ação?'}</p>
+              <p class="so-largo">{arrastar ? 'Clique, use o teclado ou arraste as cartas' : 'Clique ou use o teclado'}</p>
+            </>
+          )}
+        </div>
         <div class="botoes">
           {spot.actions.map(({ id }) => {
             const nota = notas?.[id]
@@ -207,39 +214,15 @@ export function Treino({ sessao, arrastar, aoResponder, aoAvancar, aoEncerrar }:
                 {nota && (
                   <>
                     <span class={`sinal ${nota}`}>
-                      {SINAL[nota]} {porcento(parcela)}
+                      {SINAL[nota]} {!desafio && porcento(parcela)}
                     </span>
-                    <i style={{ width: `${parcela * 100}%` }} />
+                    {!desafio && <i style={{ width: `${parcela * 100}%` }} />}
                   </>
                 )}
               </button>
             )
           })}
         </div>
-        {!desafio && (
-          <div class="seguir">
-            {anterior >= 0 && (
-              <button type="button" class="antes" onClick={voltar}>
-                <IconeAnterior />
-                Anterior
-              </button>
-            )}
-            {vendo !== null ? (
-              <button type="button" class="secundario" onClick={() => setVendo(null)}>
-                Voltar para a mão atual
-              </button>
-            ) : esperando ? (
-              <button type="button" class="secundario" onClick={segurar}>
-                <i class="conta" style={{ animationDuration: `${espera}ms` }} aria-hidden="true" />
-                <span>Pausar</span>
-              </button>
-            ) : respondida ? (
-              <button type="button" class="principal" onClick={() => semToqueDuplo(aoAvancar)}>
-                {acabou(sessao) ? 'Ver relatório' : 'Próxima'}
-              </button>
-            ) : null}
-          </div>
-        )}
       </div>
     </main>
   )

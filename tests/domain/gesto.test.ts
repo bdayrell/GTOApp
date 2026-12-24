@@ -17,6 +17,10 @@ describe('arrastar as cartas', () => {
     expect(lerArrasto(-perto, 0, bbVsOpen)).toMatchObject({ acao: 'fold', responde: false })
     expect(lerArrasto(0, -perto, bbVsOpen)).toMatchObject({ acao: 'raise', responde: false })
   })
+  test('100 px ainda é ensaio: só responde depois de 120, para não responder sem querer', () => {
+    expect(lerArrasto(-100, 0, bbVsOpen).responde).toBe(false)
+    expect(lerArrasto(-125, 0, bbVsOpen).responde).toBe(true)
+  })
   test('open do BTN não tem call: arrastar para a direita não responde, por mais longe que vá', () =>
     expect(lerArrasto(300, 0, rfi)).toMatchObject({ acao: null, responde: false }))
   test('na diagonal vale a direção em que o dedo andou mais', () => {

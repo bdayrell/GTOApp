@@ -1,26 +1,29 @@
 import { describe, expect, test } from 'vitest'
-import { conclusao, resultadoDaSessao } from '../../src/domain/resultado.ts'
+import { mira } from '../../src/domain/mira.ts'
+import { erroMaisComum, resultadoDaSessao } from '../../src/domain/resultado.ts'
 import { bbVsUtg, btnOpen, jogar, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
 const btn = btnOpen('22+')
 const spots = [bb, btn]
 
-describe('a conclusão em uma frase', () => {
-  test('3 calls com mão de 3bet e 1 fold com mão de call: o erro mais comum é pagar mão de raise', () =>
-    expect(conclusao(jogar(bb, ...vezes(3, 'AA', 'call'), ['JJ', 'fold'], ['72o', 'fold']))).toBe(
-      '1 de 5. O erro mais comum foi pagar mão de raise.',
-    ))
-  test('cada lado tem o seu nome', () => {
-    expect(conclusao(jogar(bb, ...vezes(2, 'JJ', 'fold')))).toContain('foldar mão de jogo')
-    expect(conclusao(jogar(bb, ...vezes(2, '72o', 'call')))).toContain('jogar mão de fold')
-    expect(conclusao(jogar(bb, ...vezes(2, 'JJ', 'raise')))).toContain('aumentar mão de call')
+describe('o erro mais comum', () => {
+  test('3 calls com mão de 3bet e 1 fold com mão de call: o erro mais comum é passive, 3 de 4', () =>
+    expect(erroMaisComum(jogar(bb, ...vezes(3, 'AA', 'call'), ['JJ', 'fold'], ['72o', 'fold']))).toEqual({ direcao: 'passive', vezes: 3, de: 4 }))
+  test('cada lado tem a sua direção', () => {
+    expect(erroMaisComum(jogar(bb, ...vezes(2, 'JJ', 'fold')))!.direcao).toBe('tight')
+    expect(erroMaisComum(jogar(bb, ...vezes(2, '72o', 'call')))!.direcao).toBe('loose')
+    expect(erroMaisComum(jogar(bb, ...vezes(2, 'JJ', 'raise')))!.direcao).toBe('aggressive')
   })
-  test('um erro só não é "o mais comum"', () =>
-    expect(conclusao(jogar(btn, ['AA', 'fold'], ['KK', 'raise']))).toBe('1 de 2. O único erro foi foldar mão de jogo.'))
   test('empate entre tight e loose: nenhum se destacou', () =>
-    expect(conclusao(jogar(btn, ['AA', 'fold'], ['72o', 'raise']))).toBe('0 de 2. Nenhum tipo de erro se destacou.'))
-  test('sem erro', () => expect(conclusao(jogar(btn, ['AA', 'raise']))).toBe('1 de 1. Nenhum erro.'))
+    expect(erroMaisComum(jogar(btn, ['AA', 'fold'], ['72o', 'raise']))).toEqual({ direcao: null, vezes: 1, de: 2 }))
+  test('sem erro não há erro mais comum', () => expect(erroMaisComum(jogar(btn, ['AA', 'raise']))).toBeNull())
+  test('3 folds em 20 mãos de jogo e 2 opens em 5 de fold: mais folds, mas a mira é loose, então nenhum se destaca', () => {
+    const maos = jogar(btn, ...vezes(3, 'AA', 'fold'), ...vezes(17, 'AA', 'raise'), ...vezes(2, '72o', 'raise'), ...vezes(3, '72o', 'fold'))
+    expect(mira(btn, maos)!.x).toBeGreaterThan(0)
+    expect(erroMaisComum(maos)!.direcao).toBe('tight')
+    expect(erroMaisComum(maos, mira(btn, maos))).toEqual({ direcao: null, vezes: 3, de: 5 })
+  })
 })
 
 describe('resultado do desafio', () => {
@@ -79,5 +82,5 @@ test('um desafio só no BB tem 7 mãos de 3bet: hoje fica na altura do centro, e
   expect(r.hoje).toMatchObject({ y: 0, faltaVertical: true })
   // Se "antes" descesse sozinho, pareceria que hoje você parou de pagar demais.
   expect(r.antes!.y).toBe(0)
-  expect(conclusao(c.decisoes)).toBe('23 de 30. O erro mais comum foi pagar mão de raise.')
+  expect(erroMaisComum(c.decisoes, r.hoje)).toEqual({ direcao: 'passive', vezes: 7, de: 7 })
 })

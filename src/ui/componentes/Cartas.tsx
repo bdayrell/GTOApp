@@ -15,12 +15,14 @@ const RESISTENCIA = 0.2
 interface Props {
   cartas: readonly [Carta, Carta]
   spot: Spot
+  /** Milissegundos até a próxima mão entrar sozinha; 0 = espera você. */
+  saiEm: number
   /** null = cartas paradas: já respondida, ou arrastar desligado em Ajustes. */
   aoResponder: ((acao: IdAcao) => void) | null
 }
 
 /** As suas duas cartas. Arrastar responde; soltar antes do limite cancela. */
-export function Cartas({ cartas, spot, aoResponder }: Props) {
+export function Cartas({ cartas, spot, saiEm, aoResponder }: Props) {
   const leva = useRef<HTMLDivElement>(null)
   const destino = useRef<HTMLDivElement>(null)
   const gesto = useRef<{ dedo: number; x: number; y: number; arrasto: Arrasto | null } | null>(null)
@@ -44,7 +46,7 @@ export function Cartas({ cartas, spot, aoResponder }: Props) {
     const peso = a.acao ? 1 : RESISTENCIA
     leva.current!.style.transform = `translate(${dx * peso}px, ${Math.min(DESCIDA_MAXIMA_PX, dy) * peso}px) rotate(${dx * peso * 0.06}deg)`
     const alvo = destino.current!
-    alvo.style.opacity = a.acao ? String(Math.min(1, Math.max(0, (a.distancia - 14) / 40))) : '0'
+    alvo.style.opacity = a.acao ? String(Math.min(1, Math.max(0, (a.distancia - 30) / 80))) : '0'
     alvo.classList.toggle('pronto', a.responde)
     if (!a.acao) return
     alvo.style.background = `var(--${a.acao})`
@@ -63,7 +65,8 @@ export function Cartas({ cartas, spot, aoResponder }: Props) {
   return (
     <>
       <div
-        class={`cartas ${aoResponder ? 'arrastavel' : ''}`}
+        class={`cartas ${aoResponder ? 'arrastavel' : ''} ${saiEm ? 'saindo' : ''}`}
+        style={{ '--sai': `${saiEm}ms` }}
         onPointerDown={comecou}
         onPointerMove={moveu}
         onPointerUp={soltou}
@@ -74,8 +77,11 @@ export function Cartas({ cartas, spot, aoResponder }: Props) {
             const naipe = c[1] as Naipe
             return (
               <span key={c} class={`carta naipe-${naipe}`} role="img" aria-label={`${c[0]} de ${NOME[naipe]}`}>
-                <b>{c[0]}</b>
-                <i>{SIMBOLO[naipe]}</i>
+                <span class="face">
+                  <b>{c[0]}</b>
+                  <i>{SIMBOLO[naipe]}</i>
+                </span>
+                <span class="verso" />
               </span>
             )
           })}

@@ -7,16 +7,19 @@ import { progressoDoSpot, type SessaoSalva } from './progresso.ts'
 import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 
-const ERRO_EM_PALAVRAS: Record<Direcao, string> = {
-  tight: 'foldar mão de jogo',
-  loose: 'jogar mão de fold',
-  passive: 'pagar mão de raise',
-  aggressive: 'aumentar mão de call',
+export interface ErroMaisComum {
+  /** null = dois tipos de erro empataram. */
+  direcao: Direcao | null
+  vezes: number
+  /** Total de erros da sessão. */
+  de: number
 }
 
-/** "24 de 30. O erro mais comum foi pagar mão de raise." */
-export function conclusao(decisoes: Decisao[]): string {
-  const { maos, acertos, erros } = placar(decisoes)
+/**
+ * null quando não houve erro. Conta erros, e a mira mede proporção (erros por mão de jogo, ou por mão de fold):
+ * quando as duas apontam para lados opostos, nenhum tipo se destacou.
+ */
+export function erroMaisComum(decisoes: Decisao[], mira: Mira | null = null): ErroMaisComum | null {
   const conta = new Map<Direcao, number>()
   for (const d of decisoes) {
     if (d.nota !== 'erro') continue
@@ -24,12 +27,11 @@ export function conclusao(decisoes: Decisao[]): string {
     conta.set(direcao, (conta.get(direcao) ?? 0) + 1)
   }
   const [maior, segundo] = [...conta].sort(([, a], [, b]) => b - a)
-  const frase = !maior
-    ? 'Nenhum erro.'
-    : maior[1] === segundo?.[1]
-      ? 'Nenhum tipo de erro se destacou.'
-      : `O ${erros === 1 ? 'único erro' : 'erro mais comum'} foi ${ERRO_EM_PALAVRAS[maior[0]]}.`
-  return `${acertos} de ${maos}. ${frase}`
+  if (!maior) return null
+  const de = [...conta.values()].reduce((a, b) => a + b, 0)
+  const [direcao, vezes] = maior
+  const miraDiscorda = mira !== null && ((direcao === 'tight' && mira.x > 0) || (direcao === 'loose' && mira.x < 0))
+  return { direcao: vezes === segundo?.[1] || miraDiscorda ? null : direcao, vezes, de }
 }
 
 export interface ResultadoDaSessao {

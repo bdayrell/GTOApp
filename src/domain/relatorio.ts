@@ -3,7 +3,7 @@ import type { Decisao } from './pontuacao.ts'
 import type { IdAcao } from './spot.ts'
 
 export type Direcao = 'tight' | 'loose' | 'passive' | 'aggressive'
-export type Motivo = 'grosseiro' | 'marginal' | 'lento'
+export type Motivo = 'grosseiro' | 'marginal' | 'aceita' | 'lento'
 
 export interface MaoParaEstudar {
   spot: string
@@ -57,22 +57,22 @@ function agrupar<T>(itens: T[], chave: (t: T) => string): T[][] {
   return [...grupos.values()]
 }
 
-const ORDEM: Motivo[] = ['grosseiro', 'marginal', 'lento']
+const ORDEM: Motivo[] = ['grosseiro', 'marginal', 'aceita', 'lento']
 
 /** Mãos erradas ou lentas da sessão: grosseiros, marginais e acertos lentos, nesta ordem. */
 export function maosParaEstudar(decisoes: Decisao[]): MaoParaEstudar[] {
   return agrupar(decisoes, (d) => `${d.spot}/${d.mao}`)
-    .filter((grupo) => grupo.some((d) => ehErro(d) || d.lento))
+    .filter((grupo) => grupo.some((d) => ehErro(d) || d.nota === 'aceita' || d.lento))
     .map((grupo): MaoParaEstudar => {
       const erros = grupo.filter(ehErro)
-      const motivo = erros.some((d) => d.gravidade === 'grosseiro') ? 'grosseiro' : erros.length > 0 ? 'marginal' : 'lento'
+      const motivo = erros.some((d) => d.gravidade === 'grosseiro') ? 'grosseiro' : erros.length > 0 ? 'marginal' : grupo.some((d) => d.nota === 'aceita') ? 'aceita' : 'lento'
       return {
         spot: grupo[0]!.spot,
         mao: grupo[0]!.mao,
         motivo,
         vezes: grupo.length,
         erros: erros.length,
-        acoesErradas: [...new Set(erros.map((d) => d.acao))],
+        acoesErradas: [...new Set((erros.length > 0 ? erros : grupo.filter((d) => d.nota === 'aceita')).map((d) => d.acao))],
         ms: Math.max(0, ...grupo.filter((d) => d.lento).map((d) => d.ms)),
       }
     })

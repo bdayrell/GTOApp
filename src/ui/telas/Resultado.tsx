@@ -1,15 +1,12 @@
-import type { ComponentChildren } from 'preact'
-import type { Mao } from '../../domain/maos.ts'
 import { leituraDaMira } from '../../domain/mira.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
-import { maosParaEstudar, type MaoParaEstudar } from '../../domain/relatorio.ts'
-import { conclusao, resultadoDaSessao, type ResultadoDaSessao } from '../../domain/resultado.ts'
-import { nomeDaAcao } from '../../domain/spot.ts'
-import type { Tendencia } from '../../domain/tendencia.ts'
+import { maosParaEstudar, type Direcao, type MaoParaEstudar, type Motivo } from '../../domain/relatorio.ts'
+import { erroMaisComum, resultadoDaSessao, type ErroMaisComum } from '../../domain/resultado.ts'
+import { acaoDominante } from '../../domain/simplificacao.ts'
+import { nomeDaAcao, type IdAcao, type Spot } from '../../domain/spot.ts'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
-import { IconeFechar } from '../componentes/Icones.tsx'
+import { IconeCaindo, IconeDoErro, IconeEstavel, IconeFechar, IconeProximo, IconeSubindo, IconeTempo } from '../componentes/Icones.tsx'
 import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
-import { MapaDeErros } from '../componentes/MapaDeErros.tsx'
 import { Mira } from '../componentes/Mira.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, segundos } from '../formato.ts'
@@ -24,7 +21,7 @@ interface Props {
   aoDesafiar?: (() => void) | undefined
 }
 
-/** Fim do desafio e fim do estudo: a conclusão em uma frase, onde errou e o próximo passo. */
+/** Fim do desafio e fim do estudo: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
 export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }: Props) {
   const r = resultadoDaSessao(sessao, sessoes, spots)
   const desafio = sessao.modo === 'desafio'
@@ -32,14 +29,8 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   const onde = umSpot ? umSpot.name : plural(r.spots.length, 'spot', 'spots')
 
   const rever = maosParaEstudar(sessao.decisoes)
-  const mostraMapa = umSpot !== null && r.mapa !== null && r.placar.erros > 0
-  // No desafio de um spot o mapa já mostra os erros; sem mapa, vem a lista.
-  const mostraLista = rever.length > 0 && !(desafio && mostraMapa)
+  const erro = erroMaisComum(sessao.decisoes, desafio ? r.hoje : null)
 
-  const descrever = (m: Mao) => {
-    const minhas = sessao.decisoes.filter((d) => d.mao === m).map((d) => nomeDaAcao(umSpot!, d.acao))
-    return `Range: ${textoDasFrequencias(umSpot!, umSpot!.simples[m]!)}. ${minhas.length ? `Você: ${minhas.join(', ')}` : 'Não caiu'}`
-  }
   const botoes = (classe: string) =>
     (aoEstudarErros || aoDesafiar) && (
       <div class={`pe ${classe}`}>
@@ -70,28 +61,26 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
         <div class="colunas">
           <div class="conclusao">
             {aviso && <p class="aviso" role="alert">{aviso}</p>}
-            <p class="manchete">{conclusao(sessao.decisoes)}</p>
-            <p class="complemento">{complemento(r, desafio, umSpot !== null)}</p>
+            <p class="acerto" role="group" aria-label={`${r.placar.acertos} de ${r.placar.maos} acertos`}>
+              <b>
+                {r.placar.acertos}
+                <span>/{r.placar.maos}</span>
+              </b>
+              {r.diferenca !== null && <Tendencia diferenca={r.diferenca} />}
+            </p>
+            {desafio && !r.completo && <p class="complemento">Incompleto: não conta no acerto por desafio.</p>}
+            {erro && <MaisComum erro={erro} />}
             {botoes('so-largo')}
           </div>
-          {mostraMapa && <MapaDeErros spot={umSpot} mapa={r.mapa!} descrever={descrever} />}
-          {mostraLista && <MaosParaRever maos={rever} comSpot={!umSpot} />}
           {desafio && r.hoje && (
             <section class="secao">
-              <h2>Sua mira hoje</h2>
-              {r.hoje.veredito === null ? (
-                <p class="sub">{leituraDaMira(r.hoje)}</p>
-              ) : (
-                <>
-                  <p class="sub">
-                    O centro é o range.{r.antes && ' O ponto vazado é a sua média de antes.'}
-                    {r.hoje.faltaVertical && soOsNumeros(r.hoje.tendencia)}
-                  </p>
-                  <Mira dados={[...(r.antes ? [{ mira: r.antes, nome: '', antes: true }] : []), { mira: r.hoje, nome: 'hoje' }]} />
-                </>
+              {r.hoje.veredito !== null && (
+                <Mira dados={[...(r.antes ? [{ mira: r.antes, nome: 'antes', antes: true }] : []), { mira: r.hoje, nome: 'hoje' }]} />
               )}
+              {r.hoje.veredito === null && <p class="sub">{leituraDaMira(r.hoje)}</p>}
             </section>
           )}
+          {rever.length > 0 && <MaosParaRever maos={rever} comSpot={!umSpot} />}
         </div>
       </div>
       {botoes('so-celular')}
@@ -99,47 +88,106 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   )
 }
 
-/** Um desafio tem poucas mãos de raise e de call para dizer se você está passive ou aggressive. */
-const soOsNumeros = ({ passive, aggressive }: Tendencia) =>
-  passive && aggressive && ` Passive: ${passive.erros} de ${passive.maos}. Aggressive: ${aggressive.erros} de ${aggressive.maos}.`
+const Tendencia = ({ diferenca: d }: { diferenca: number }) => (
+  <span
+    class={`rumo ${d > 0 ? 'bom' : d < 0 ? 'ruim' : ''}`}
+    role="img"
+    aria-label={d === 0 ? 'Na sua média' : `${plural(Math.abs(d), 'ponto', 'pontos')} ${d > 0 ? 'acima' : 'abaixo'} da sua média`}
+  >
+    {d > 0 ? <IconeSubindo /> : d < 0 ? <IconeCaindo /> : <IconeEstavel />}
+  </span>
+)
 
-function complemento(r: ResultadoDaSessao, desafio: boolean, umSpot: boolean): ComponentChildren {
-  const { diferenca: d } = r
-  const media = `da sua média ${umSpot ? 'neste spot' : 'nestes spots'}`
-  const frases = [
-    d ? `${plural(Math.abs(d), 'ponto', 'pontos')} ${d > 0 ? 'acima' : 'abaixo'} ${media}` : null,
-    r.placar.errosGrosseiros > 0 && plural(r.placar.errosGrosseiros, 'erro grosseiro', 'erros grosseiros'),
-    r.lentos > 0 && plural(r.lentos, 'acerto lento', 'acertos lentos'),
-    desafio ? !r.completo && 'Parou antes das 30 mãos: fica fora do acerto por desafio' : 'Estudo não conta na evolução',
-  ].filter(Boolean)
-  return frases.length > 0 && `${frases.join('. ')}.`
+const NOME_DO_ERRO: Record<Direcao, string> = {
+  tight: 'Fold demais',
+  loose: 'Mãos demais',
+  passive: 'Call demais',
+  aggressive: 'Raise demais',
 }
 
-function MaosParaRever({ maos, comSpot }: { maos: MaoParaEstudar[]; comSpot: boolean }) {
+/** O erro mais comum, com um ponto por erro: os cheios são os desse tipo. */
+function MaisComum({ erro: { direcao, vezes, de } }: { erro: ErroMaisComum }) {
+  if (!direcao) return null
   return (
-    <section class="secao">
-      <h2>Mãos para rever</h2>
-      <ul class="rever">
-        {maos.map((m) => {
-          const spot = spotPorId.get(m.spot)!
-          const voce =
-            m.motivo === 'lento'
-              ? `Acertou em ${segundos(m.ms)}`
-              : `Você: ${m.acoesErradas.map((a) => nomeDaAcao(spot, a)).join(', ')}`
-          return (
-            <li key={`${m.spot}/${m.mao}`}>
+    <p class="mais-comum" role="img" style={{ '--cor': `var(--${direcao})` }} aria-label={`Erro mais comum: ${NOME_DO_ERRO[direcao]}, ${vezes} de ${de}`}>
+      <span class="selo">
+        <IconeDoErro direcao={direcao} />
+      </span>
+      <b>{NOME_DO_ERRO[direcao]}</b>
+      <span class="contas">
+        {Array.from({ length: de }, (_, i) => (
+          <i key={i} class={i < vezes ? 'cheia' : ''} />
+        ))}
+      </span>
+    </p>
+  )
+}
+
+const TITULO: Record<Motivo, string> = {
+  grosseiro: 'Erro grosseiro',
+  marginal: 'Erro marginal',
+  aceita: 'Ação aceita',
+  lento: 'Acerto lento',
+}
+
+/** Só dois grupos, erros e acertos. A barra de cor diz a gravidade; tocar na mão mostra onde ela fica no range. */
+function MaosParaRever({ maos, comSpot }: { maos: MaoParaEstudar[]; comSpot: boolean }) {
+  const erros = maos.filter((m) => m.erros > 0)
+  const acertos = maos.filter((m) => m.erros === 0)
+  return (
+    <section class="secao rever">
+      {erros.length > 0 && <Grupo nome="Erros" maos={erros} comSpot={comSpot} />}
+      {acertos.length > 0 && <Grupo nome="Acertos para rever" maos={acertos} comSpot={comSpot} />}
+    </section>
+  )
+}
+
+const Grupo = ({ nome, maos, comSpot }: { nome: string; maos: MaoParaEstudar[]; comSpot: boolean }) => (
+  <>
+    <h2>
+      {nome} <small>{maos.length}</small>
+    </h2>
+    <ul>
+      {maos.map((m) => {
+        const spot = spotPorId.get(m.spot)!
+        return (
+          <li key={`${m.spot}/${m.mao}`}>
+            <details class={m.motivo}>
+              <summary aria-label={`${m.mao}, ${TITULO[m.motivo]}`}>
+                <b class="mao">{m.mao}</b>
+                {m.motivo === 'lento' ? (
+                  <span class="tempo">
+                    <IconeTempo />
+                    {segundos(m.ms)}
+                  </span>
+                ) : (
+                  <span class="troca">
+                    {m.acoesErradas.map((a) => (
+                      <Acao key={a} spot={spot} acao={a} classe={m.erros > 0 ? 'errada' : 'menor'} />
+                    ))}
+                    <IconeProximo />
+                    <Acao spot={spot} acao={acaoDominante(spot.simples[m.mao]!)} classe="certa" />
+                  </span>
+                )}
+                {comSpot && <small class="spot">{spot.name}</small>}
+              </summary>
               <p>
-                <b>{m.mao}</b>
-                <small>
-                  {comSpot && `${spot.name}. `}
-                  {voce}. Range: {textoDasFrequencias(spot, spot.simples[m.mao]!)}
-                </small>
+                {TITULO[m.motivo]}. Range: {textoDasFrequencias(spot, spot.simples[m.mao]!)}
               </p>
               <LinhaDaMao spot={spot} mao={m.mao} />
-            </li>
-          )
-        })}
-      </ul>
-    </section>
+            </details>
+          </li>
+        )
+      })}
+    </ul>
+  </>
+)
+
+const Acao = ({ spot, acao, classe }: { spot: Spot; acao: IdAcao; classe: string }) => {
+  const nome = nomeDaAcao(spot, acao)
+  return (
+    <span class={`feita ${classe}`} style={{ '--cor': `var(--${acao})` }}>
+      {nome[0]!.toUpperCase() + nome.slice(1)}
+    </span>
   )
 }

@@ -104,7 +104,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
   const iniciar = () =>
     aoComecar(
       desafio
-        ? { modo: 'desafio', spots: selecionados }
+        ? { modo: 'desafio', spots: selecionados, avancar: prefs.avancar }
         : estudoDe(selecionados, prefs),
     )
   const escolherSpots = (classe: string) => (

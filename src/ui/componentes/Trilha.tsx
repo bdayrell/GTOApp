@@ -9,11 +9,9 @@ interface Props {
   total: number | null
   /** Índice da mão na tela enquanto ela espera uma ação ou está sendo revista; null = nenhuma. */
   agora: number | null
-  /** No desafio a trilha conta as mãos, mas não diz se acertou. */
-  semNota: boolean
 }
 
-export function Trilha({ decisoes, total, agora, semNota }: Props) {
+export function Trilha({ decisoes, total, agora }: Props) {
   const casas = Math.max(total ?? CASAS_DO_LIVRE, decisoes.length, (agora ?? 0) + 1)
   const primeira = Math.max(0, Math.min(casas - MAXIMO_DE_CASAS, agora ?? casas))
   return (
@@ -21,7 +19,7 @@ export function Trilha({ decisoes, total, agora, semNota }: Props) {
       {Array.from({ length: Math.min(casas, MAXIMO_DE_CASAS) }, (_, k) => {
         const i = primeira + k
         const d = decisoes[i]
-        return <i key={i} class={`${d ? (semNota ? 'feita' : d.nota) : ''} ${i === agora ? 'agora' : ''}`} />
+        return <i key={i} class={`${d ? d.nota : ''} ${i === agora ? 'agora' : ''}`} />
       })}
     </div>
   )
