@@ -103,7 +103,7 @@ test('lente Borda: na troca de ação, a alguns passos dela, e a mão lida conti
   await expect(leitura(page)).toContainText('A 1 passo da troca')
   await page.locator(`[data-mao="${comNivel(3)}"]`).click()
   await expect(leitura(page)).toContainText('A 2 passos da troca')
-  await expect(page.locator('.legenda')).toHaveText('só a trocabordaborda larga')
+  await expect(page.locator('.legenda')).toHaveText('InsaneHardMedium')
 })
 
 test('range em texto, com a fonte e a versão', async ({ page }) => {
@@ -125,9 +125,9 @@ test('"Estudar este spot" abre o estudo só dele, com a sua dificuldade; "Ver mi
   await comPreferencias(page, { tipo: 'dificil', n: 1, total: 10 })
   await page.goto(`/#/spot/${BTN}`)
   await page.getByRole('button', { name: 'Estudar este spot' }).click()
-  await expect(page.locator('.placa')).toContainText('Open do BTN')
-  await expect(page.locator('.placa')).toContainText('Estudo')
-  await expect(page.locator('.placa')).toContainText('10')
+  await expect(page.locator('.placa')).toHaveText('Estudo1/10')
+  await page.goBack()
+  await expect(page.locator('.onde')).toContainText('Open do BTN')
   await page.goBack()
   await page.getByRole('link', { name: 'Ver minha evolução aqui' }).click()
   await expect(page).toHaveURL(new RegExp(`#/evolucao/${BTN}$`))

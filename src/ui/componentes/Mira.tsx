@@ -43,16 +43,18 @@ export function Mira({ dados }: { dados: PontoDaMira[] }) {
   const ocupadas: ReturnType<typeof caixaDo>[] = []
   const rotulos = marcas.map((m): Rotulo => {
     const { x, y, raio } = m
-    const aoLado = (direita: boolean): Rotulo => ({
-      x: direita ? Math.min(x + raio + 6, 294) : Math.max(x - raio - 6, 46),
-      y: y + 5,
-      ancora: direita ? 'start' : 'end',
-    })
+    const embaixo: Rotulo = { x, y: y + raio + 15, ancora: 'middle' }
+    const aoLado = (direita: boolean): Rotulo => {
+      const cabe = direita ? x + raio + 6 <= 294 : x - raio - 6 >= 46
+      // Encostado na borda ficaria em cima de Tight ou Loose.
+      if (!cabe) return embaixo
+      return { x: direita ? x + raio + 6 : x - raio - 6, y: y + 5, ancora: direita ? 'start' : 'end' }
+    }
     // Antes e agora vão para lados opostos e nunca se cruzam.
     if (antes && agora) return aoLado(agora.x >= antes.x !== (m === antes))
     const opcoes: Rotulo[] = [
       { x, y: y - raio - 5, ancora: 'middle' },
-      { x, y: y + raio + 15, ancora: 'middle' },
+      embaixo,
       aoLado(true),
       aoLado(false),
     ]

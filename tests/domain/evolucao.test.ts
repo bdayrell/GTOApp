@@ -37,6 +37,13 @@ describe('acerto por desafio', () => {
   })
 })
 
+test('desafio de 100 mãos parado na 40 não ganha barra; o de 20 mãos jogado até o fim ganha, com a sua dificuldade', () => {
+  const d = (id: string, maos: number, total: number) => ({ ...sessaoDe('desafio', id, 1, jogar(btn, ...vezes(maos, 'AA', 'raise'))), total, n: 1 })
+  const sessoes = [d('parou', 40, 100), d('curto', 20, 20)]
+  expect(evolucaoDoSpot(sessoes, btn).completos.map((s) => [s.id, s.n])).toEqual([['curto', 1]])
+  expect(desafiosCompletos(sessoes, [btn]).map((s) => [s.id, s.n])).toEqual([['curto', 1]])
+})
+
 describe('antes e agora', () => {
   const d = (id: string, inicio: number) => sessaoDe('desafio', id, inicio, jogar(btn, ['AA', 'raise']))
   const ids = (l: { id: string }[]) => l.map((s) => s.id)
@@ -77,17 +84,32 @@ test('acerto por desafio em todos os spots: só desafios de 30 mãos, em ordem d
 })
 
 describe('que pontos a mira desenha', () => {
-  /** Um desafio no BB: 15 folds, 5 mãos de 3bet (2 pagas) e 10 de call. */
-  const noBB = (id: string, inicio: number) =>
-    sessaoDe('desafio', id, inicio, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(2, 'AA', 'call'), ...vezes(3, 'AA', 'raise'), ...vezes(10, 'JJ', 'call')))
-  const pontos = (n: number) => pontosDaMira(evolucaoDoSpot(Array.from({ length: n }, (_, i) => noBB(`${i}`, i)), bb))!
-  test('1 desafio, 5 mãos de 3bet: um ponto só, na altura do centro', () =>
-    expect(pontos(1)).toMatchObject({ antes: null, agora: { y: 0, faltaVertical: true } }))
-  test('2 desafios, 10 mãos de 3bet no período mas 5 em cada metade: um ponto só, do período, já com passive', () =>
-    expect(pontos(2)).toMatchObject({ antes: null, agora: { y: -0.4 } }))
-  test('3 desafios: "antes" tem só 5 mãos de 3bet e não aparece', () =>
-    expect(pontos(3)).toMatchObject({ antes: null, agora: { y: -0.4 } }))
-  test('4 desafios: 10 de cada lado, aparecem os dois', () =>
-    expect(pontos(4)).toMatchObject({ antes: { y: -0.4 }, agora: { y: -0.4 } }))
+  /** Um desafio no BB: 15 folds, `raise` mãos de 3bet (2 pagas) e 10 de call. */
+  const noBB = (id: string, inicio: number, raise: number) =>
+    sessaoDe('desafio', id, inicio, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(2, 'AA', 'call'), ...vezes(raise - 2, 'AA', 'raise'), ...vezes(10, 'JJ', 'call')))
+  const pontos = (n: number, raise: number) => pontosDaMira(evolucaoDoSpot(Array.from({ length: n }, (_, i) => noBB(`${i}`, i, raise)), bb))!
+  test('1 desafio com 4 mãos de 3bet: um ponto só, na altura do centro', () =>
+    expect(pontos(1, 4)).toMatchObject({ antes: null, agora: { y: 0, faltaVertical: true } }))
+  test('2 desafios com 4 mãos de 3bet cada: nenhuma metade basta, então um ponto só, do período, já com passive', () =>
+    expect(pontos(2, 4)).toMatchObject({ antes: null, agora: { y: -4 / 16 } }))
+  test('3 desafios: "antes" tem só 4 mãos de 3bet e não aparece', () => {
+    const p = pontos(3, 4)
+    expect(p.antes).toBeNull()
+    expect(p.agora.y).toBe(-4 / 16)
+  })
+  test('2 desafios com 7 mãos de 3bet cada: aparecem os dois pontos', () => {
+    const p = pontos(2, 7)
+    expect(p.antes!.y).toBeCloseTo(-2 / 15)
+    expect(p.agora.y).toBeCloseTo(-2 / 15)
+  })
+  test('trocou de Hard para Insane: o antes some, em vez de parecer que você piorou', () => {
+    const hard = noBB('h', 1, 7)
+    const insane = { ...noBB('i', 2, 7), n: 1 }
+    expect(pontosDaMira(evolucaoDoSpot([hard, insane], bb))!.antes).toBeNull()
+    const e = evolucaoDoSpot([hard, { ...insane, decisoes: insane.decisoes.slice(0, 15) }], bb)
+    // As mãos dos dois contam no mapa; o acerto é só do Insane, que foi todo certo.
+    expect(e.progresso.placar.maos).toBe(47)
+    expect(e.acerto).toBe(1)
+  })
   test('sem mãos não há pontos', () => expect(pontosDaMira(evolucaoDoSpot([], bb))).toBeNull())
 })

@@ -1,45 +1,41 @@
 import { useState } from 'preact/hooks'
-import { maosAteNivel } from '../../domain/borda.ts'
+import { DIFICULDADES, maosDaDificuldade, type Dificuldade } from '../../domain/dificuldade.ts'
 import { desafiosRecentes } from '../../domain/inicio.ts'
-import { TODAS_AS_MAOS } from '../../domain/maos.ts'
+import { casaDe } from '../../domain/quantidade.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
-import { Folha, Opcao } from './Folha.tsx'
+import { Folha } from './Folha.tsx'
+import { Regua, ReguaDeOpcoes } from './Regua.tsx'
 import { IconeDoSpot, MiniGrade } from './MiniGrade.tsx'
 
 type Mudar = (mudanca: Partial<Preferencias>) => void
 
-const DIFICULDADES: { nome: string; explica: string; valor: Pick<Preferencias, 'tipo'> & { n?: number } }[] = [
-  { nome: 'Fácil', explica: 'Qualquer mão do baralho, como na mesa', valor: { tipo: 'facil' } },
-  { nome: 'Borda larga', explica: 'Até 3 passos da mudança', valor: { tipo: 'dificil', n: 3 } },
-  { nome: 'Borda', explica: 'Até 2 passos da mudança', valor: { tipo: 'dificil', n: 2 } },
-  { nome: 'Só a troca', explica: 'As mãos coladas na mudança de ação', valor: { tipo: 'dificil', n: 1 } },
-]
-const ehEsta = (d: (typeof DIFICULDADES)[number], p: Preferencias) =>
-  d.valor.tipo === p.tipo && (p.tipo === 'facil' || d.valor.n === p.n)
-export const nomeDaDificuldade = (p: Preferencias) => DIFICULDADES.find((d) => ehEsta(d, p))!.nome
-
-export function FolhaDeDificuldade({ prefs, exemplo, aoFechar, aoMudar }: { prefs: Preferencias; exemplo: SpotDeTreino; aoFechar: () => void; aoMudar: Mudar }) {
-  const acesas = new Set(prefs.tipo === 'facil' ? TODAS_AS_MAOS : maosAteNivel(exemplo.niveis, prefs.n))
+interface PropsDaDificuldade {
+  valor: Dificuldade
+  exemplo: SpotDeTreino
+  nota?: string | undefined
+  aoFechar: () => void
+  aoMudar: (n: Dificuldade) => void
+}
+export function FolhaDeDificuldade({ valor, exemplo, nota, aoFechar, aoMudar }: PropsDaDificuldade) {
+  const acesas = new Set(maosDaDificuldade(exemplo.niveis, valor))
+  const { nome, explica } = DIFICULDADES.find((d) => d.valor === valor)!
   return (
     <Folha titulo="Dificuldade" aoFechar={aoFechar}>
       {() => (
         <>
-          <div class="previa">
+          <div class="escolha">
             <MiniGrade cor={(m) => (acesas.has(m) ? 'var(--sol)' : 'var(--painel-2)')} />
             <p>
-              <b>{acesas.size} das 169 mãos</b>
-              <small>podem cair em {exemplo.name}</small>
+              <b>{nome}</b>
+              <small>{explica}</small>
             </p>
           </div>
-          <div role="radiogroup" aria-label="Dificuldade">
-            {DIFICULDADES.map((d) => (
-              <Opcao key={d.nome} nome={d.nome} explica={d.explica} marcada={ehEsta(d, prefs)} aoEscolher={() => aoMudar(d.valor)} />
-            ))}
-          </div>
+          <ReguaDeOpcoes rotulo="Dificuldade" opcoes={DIFICULDADES} valor={valor} aoMudar={aoMudar} />
+          {nota && <p class="ajuda">{nota}</p>}
         </>
       )}
     </Folha>
@@ -47,26 +43,39 @@ export function FolhaDeDificuldade({ prefs, exemplo, aoFechar, aoMudar }: { pref
 }
 
 const SEGUNDOS_POR_MAO = 4.4
-const TOTAIS = [10, 25, 50, 0]
+const duracao = (maos: number) => {
+  const min = Math.max(1, Math.round((maos * SEGUNDOS_POR_MAO) / 60))
+  return min < 60 ? `cerca de ${min} min` : `cerca de ${(min / 60).toFixed(1).replace('.', ',').replace(',0', '')} h`
+}
 
-export function FolhaDeMaos({ total, aoFechar, aoMudar }: { total: number; aoFechar: () => void; aoMudar: Mudar }) {
+interface PropsDasMaos {
+  curva: number[]
+  total: number
+  aoFechar: () => void
+  aoMudar: (total: number) => void
+}
+export function FolhaDeMaos({ curva, total, aoFechar, aoMudar }: PropsDasMaos) {
+  const casa = casaDe(curva, total)
+  const n = curva[casa]!
+  const nomeDe = (x: number) => (x ? String(x) : 'Livre')
+  const marcos = [0, 1, 2, 3, 4].map((k) => Math.round((k * (curva.length - 1)) / 4))
   return (
     <Folha titulo="Quantas mãos" aoFechar={aoFechar}>
-      {(fechar) => (
-        <div role="radiogroup" aria-label="Quantas mãos">
-          {TOTAIS.map((n) => (
-            <Opcao
-              key={n}
-              nome={n ? `${n} mãos` : 'Livre'}
-              explica={n ? `Cerca de ${Math.max(1, Math.round((n * SEGUNDOS_POR_MAO) / 60))} min` : 'Até você encerrar'}
-              marcada={n === total}
-              aoEscolher={() => {
-                aoMudar({ total: n })
-                fechar()
-              }}
-            />
-          ))}
-        </div>
+      {() => (
+        <>
+          <p class="numero">
+            <b>{nomeDe(n)}</b>
+            <small>{n ? duracao(n) : 'até você encerrar'}</small>
+          </p>
+          <Regua rotulo="Quantas mãos" casas={curva.map(nomeDe)} casa={casa} aoMudar={(i) => aoMudar(curva[i]!)} />
+          <div class="marcos">
+            {marcos.map((i) => (
+              <button key={i} type="button" aria-pressed={i === casa} style={{ '--em': i / (curva.length - 1) }} onClick={() => aoMudar(curva[i]!)}>
+                {nomeDe(curva[i]!)}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </Folha>
   )

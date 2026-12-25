@@ -1,43 +1,35 @@
 import type { ComponentChildren } from 'preact'
 import { useRef } from 'preact/hooks'
-import { IconeAnterior, IconeProximo, IconeSpots } from './Icones.tsx'
+import { IconeFechar, IconeSpots } from './Icones.tsx'
 
-/** Quanto o dedo anda na horizontal antes de virar arrasto; menos que isto é toque. */
-const FOLGA_DO_TOQUE_PX = 10
-/** Puxar menos de um terço volta ao lugar. */
-const PARTE_PARA_TROCAR = 0.3
-/** Quanto da largura a mesa anda para voltar uma mão. */
-const PARTE_PARA_VOLTAR = 0.3
+/** Antes disto ainda pode ser um toque, ou o dedo subindo. */
+const FOLGA_DO_TOQUE_PX = 12
+/** Quanto da largura a mesa anda para trocar de mão. */
+const PARTE_PARA_TROCAR = 0.22
 
 interface Props {
-  /** Mesa e cartas, que ficam embaixo do range. */
   children: ComponentChildren
-  /** A grade que fica na aba. Ausente no desafio, que não tem range. */
+  /** Ausente no desafio. */
   range?: ComponentChildren
   aberta: boolean
   aoAbrir: (aberta: boolean) => void
-  /** Volta para a mão anterior; ausente na primeira. */
-  aoVoltar?: (() => void) | undefined
-  /** O dedo começou a puxar: hora de segurar o avanço automático. */
-  aoPuxar: () => void
+  /** Puxar a mesa para o lado anda nas mãos: -1 é a anterior. Ausente quando não há mão daquele lado. */
+  aoAnterior?: (() => void) | undefined
+  aoProxima?: (() => void) | undefined
 }
 
 /**
- * A mesa e a aba do range, que desliza sobre ela. A variável --p vai de 0 (guardada) a 1 (aberta):
- * o dedo mexe nela direto e o CSS desenha gaveta, desfoque e cartas a partir dela.
+ * A mesa e o range, que cresce a partir do botão ao lado das cartas. Para os lados, o dedo só anda no tempo:
+ * nada depende da borda da tela, que no Android é o gesto de voltar.
  */
-export function Arena({ children, range, aberta, aoAbrir, aoVoltar, aoPuxar }: Props) {
+export function Arena({ children, range, aberta, aoAbrir, aoAnterior, aoProxima }: Props) {
   const arena = useRef<HTMLDivElement>(null)
-  const gaveta = useRef<HTMLDivElement>(null)
-  const gesto = useRef<{ dedo: number; x: number; y: number; p: number; v: number; ativo: boolean } | null>(null)
-  const acabouDeArrastar = useRef(false)
-  const base = aberta ? 1 : 0
+  const gesto = useRef<{ dedo: number; x: number; y: number; v: number; ativo: boolean } | null>(null)
 
   const comecou = (e: PointerEvent) => {
-    // As cartas têm prioridade: arrastá-las responde, e nunca abre o range.
-    if ((!range && !aoVoltar) || gesto.current || e.button !== 0 || (e.target as Element).closest('.arrastavel')) return
-    acabouDeArrastar.current = false
-    gesto.current = { dedo: e.pointerId, x: e.clientX, y: e.clientY, p: base, v: 0, ativo: false }
+    // As cartas têm prioridade: arrastá-las responde.
+    if (aberta || gesto.current || e.button !== 0 || (e.target as Element).closest('.arrastavel, button')) return
+    gesto.current = { dedo: e.pointerId, x: e.clientX, y: e.clientY, v: 0, ativo: false }
   }
   const moveu = (e: PointerEvent) => {
     const g = gesto.current
@@ -48,78 +40,56 @@ export function Arena({ children, range, aberta, aoAbrir, aoVoltar, aoPuxar }: P
       g.ativo = true
       arena.current!.setPointerCapture(e.pointerId)
       arena.current!.classList.add('puxando')
-      aoPuxar()
     }
-    // Com o range guardado, a mesa vai para os dois lados: esquerda mostra o range, direita volta uma mão.
-    const volta = aberta || !aoVoltar ? 0 : Math.max(0, Math.min(1, dx / (arena.current!.clientWidth * PARTE_PARA_VOLTAR)))
-    g.v = volta
-    arena.current!.style.setProperty('--v', String(volta))
-    if (!gaveta.current) return
-    g.p = Math.max(0, Math.min(1, base - dx / gaveta.current.clientWidth))
-    arena.current!.style.setProperty('--p', String(g.p))
+    const parte = Math.max(-1, Math.min(1, dx / (arena.current!.clientWidth * PARTE_PARA_TROCAR)))
+    g.v = parte > 0 ? (aoAnterior ? parte : 0) : aoProxima ? parte : 0
+    arena.current!.style.setProperty('--v', String(g.v))
   }
   const soltou = (e: PointerEvent) => {
     const g = gesto.current
     if (g?.dedo !== e.pointerId) return
     gesto.current = null
-    if (!g.ativo) {
-      const naMesa = !(e.target as Element).closest('.gaveta')
-      if (aberta && naMesa && e.type === 'pointerup') aoAbrir(false)
-      return
-    }
-    acabouDeArrastar.current = true
-    const caixa = arena.current!
-    caixa.classList.remove('puxando')
-    // Fixa o ponto onde o dedo parou, para o resto do caminho sair dali.
-    void caixa.offsetWidth
-    caixa.style.removeProperty('--p')
-    caixa.style.removeProperty('--v')
-    if (g.v === 1 && e.type === 'pointerup') return aoVoltar?.()
-    aoAbrir(e.type === 'pointercancel' ? aberta : aberta ? g.p > 1 - PARTE_PARA_TROCAR : g.p > PARTE_PARA_TROCAR)
+    if (!g.ativo) return
+    arena.current!.classList.remove('puxando')
+    arena.current!.style.removeProperty('--v')
+    if (e.type !== 'pointerup') return
+    if (g.v === 1) aoAnterior?.()
+    else if (g.v === -1) aoProxima?.()
   }
 
   return (
     <div
       ref={arena}
-      class={`arena ${range ? 'tem-aba' : ''} ${aberta ? 'aberta' : ''}`}
+      class={`arena ${range ? 'tem-range' : ''} ${aberta ? 'aberta' : ''}`}
       onPointerDown={comecou}
       onPointerMove={moveu}
       onPointerUp={soltou}
       onPointerCancel={soltou}
+      // Soltar as cartas depois de arrastar também vira clique, e não é para guardar o range.
+      onClick={(e) => aberta && !(e.target as Element).closest('.cartas') && aoAbrir(false)}
     >
       {children}
-      {aoVoltar && (
-        <button
-          type="button"
-          class="aba volta"
-          onClick={(e) => {
-            if (acabouDeArrastar.current && e.detail > 0) return
-            aoVoltar()
-          }}
-        >
-          <IconeAnterior />
-          <b>Anterior</b>
-        </button>
-      )}
       {range && (
-        <div ref={gaveta} class="gaveta">
+        <>
           <button
             type="button"
-            class="aba"
+            class="botao-range"
             aria-expanded={aberta}
             onClick={(e) => {
-              // O navegador ainda manda um clique no fim do arrasto. Pelo teclado, detail é 0.
-              if (acabouDeArrastar.current && e.detail > 0) return
+              // O ícone troca ao abrir, e a mesa não saberia mais que o toque foi aqui.
+              e.stopPropagation()
+              // Tocado, larga o foco: o espaço seguinte é da próxima mão, não do range.
+              if (e.detail) e.currentTarget.blur()
               aoAbrir(!aberta)
             }}
           >
-            {aberta ? <IconeProximo /> : <IconeSpots />}
-            <b>Range</b>
+            {aberta ? <IconeFechar /> : <IconeSpots />}
+            <b>{aberta ? 'Fechar' : 'Range'}</b>
           </button>
-          <div class="folha-range" inert={!aberta}>
+          <div class="painel-range" inert={!aberta}>
             {range}
           </div>
-        </div>
+        </>
       )}
     </div>
   )

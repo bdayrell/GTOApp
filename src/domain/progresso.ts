@@ -13,6 +13,9 @@ export interface SessaoSalva {
   /** Milissegundos desde 1970. */
   inicio: number
   decisoes: Decisao[]
+  /** Só em desafio: quantas mãos foram pedidas e a dificuldade (0 = qualquer mão). */
+  total?: number | undefined
+  n?: number | undefined
 }
 
 export interface ProgressoDoSpot {

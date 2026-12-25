@@ -1,4 +1,5 @@
-import { MAOS_DO_DESAFIO } from './desafio.ts'
+import { foiAteOFim } from './desafio.ts'
+import { dificuldadeDe } from './dificuldade.ts'
 import { soDesafios } from './evolucao.ts'
 import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
 import { mira, semVertical, type Mira } from './mira.ts'
@@ -40,10 +41,10 @@ export interface ResultadoDaSessao {
   lentos: number
   /** Spots que apareceram, na ordem de `spots`. */
   spots: SpotDeTreino[]
-  /** Chegou às 30 mãos. Sempre false em estudo. */
+  /** Foi até o fim. Sempre false em estudo. */
   completo: boolean
   hoje: Mira | null
-  /** Desafios anteriores nos mesmos spots; null se ainda são poucas mãos para uma média. */
+  /** Desafios anteriores nos mesmos spots e na mesma dificuldade; null se ainda são poucas mãos para uma média. */
   antes: Mira | null
   /** Pontos de acerto acima (ou abaixo, negativo) da média de antes. */
   diferenca: number | null
@@ -55,14 +56,14 @@ export function resultadoDaSessao(sessao: SessaoSalva, todas: SessaoSalva[], spo
   const jogados = spots.filter((s) => sessao.decisoes.some((d) => d.spot === s.id))
   const versoes = new Map(jogados.map((s) => [s.id, s.version]))
   const anteriores = soDesafios(todas)
-    .filter((s) => sessao.modo === 'desafio' && s.id !== sessao.id && s.inicio < sessao.inicio)
+    .filter((s) => sessao.modo === 'desafio' && s.id !== sessao.id && s.inicio < sessao.inicio && dificuldadeDe(s) === dificuldadeDe(sessao))
     .flatMap((s) => s.decisoes.filter((d) => versoes.get(d.spot) === d.versao))
 
   // Com mais de um spot sobram poucas mãos de raise e de call em cada: só tight e loose dizem algo.
   const miraDe = (ds: Decisao[]) => mira({ actions: jogados.length === 1 ? jogados[0]!.actions : [] }, ds)
   const antes = miraDe(anteriores)
   const temMedia = antes !== null && antes.veredito !== null
-  const completo = sessao.modo === 'desafio' && sessao.decisoes.length >= MAOS_DO_DESAFIO
+  const completo = sessao.modo === 'desafio' && foiAteOFim(sessao)
   const placarDeHoje = placar(sessao.decisoes)
   const hoje = miraDe(sessao.decisoes)
 

@@ -102,7 +102,7 @@ describe('migrações', () => {
     expect(sessoes.map((s) => s.modo)).toEqual(['desafio', 'desafio'])
     expect(sessoes.map((s) => s.decisoes)).toEqual([[decisao('KK'), decisao('JJ')], [decisao('A5s')]])
   })
-  test('backup da versão 1 passa pelas duas migrações sem perder mãos', () => {
+  test('backup da versão 1 passa por todas as migrações sem perder mãos', () => {
     const v1 = { ...decisao('KK'), gravidade: 'grave' }
     const [s] = importar(JSON.stringify({ schemaVersion: 1, sessoes: [{ id: 'a', inicio: 1, decisoes: [v1, v1] }] }))
     expect(s).toMatchObject({ modo: 'desafio' })
@@ -112,7 +112,11 @@ describe('migrações', () => {
     const d = deposito({
       [CHAVE]: JSON.stringify({ schemaVersion: 2, sessoes: [{ id: 'a', inicio: 1, decisoes: [decisao('KK')] }] }),
     })
-    expect(carregar(d)).toEqual({ sessoes: [{ ...sessao('a', 'KK'), modo: 'desafio' }] })
+    expect(carregar(d)).toEqual({ sessoes: [{ ...sessao('a', 'KK'), modo: 'desafio', total: 30, n: 2 }] })
+  })
+  test('backup da versão 3: o desafio ganha 30 mãos e Hard, que era o único tamanho e a única dificuldade; o estudo não muda', () => {
+    const v3 = JSON.stringify({ schemaVersion: 3, sessoes: [sessao('e', 'KK'), { ...sessao('d', 'JJ'), modo: 'desafio' }] })
+    expect(importar(v3)).toEqual([sessao('e', 'KK'), { ...sessao('d', 'JJ'), modo: 'desafio', total: 30, n: 2 }])
   })
 })
 

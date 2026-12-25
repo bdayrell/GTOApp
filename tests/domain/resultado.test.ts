@@ -46,6 +46,11 @@ describe('resultado do desafio', () => {
     const outro = sessaoDe('desafio', 'o', 1, jogar(bb, ...vezes(15, 'AA', 'fold'), ...vezes(15, '72o', 'fold')))
     expect(resultadoDaSessao(c, [estudo, outro, c], spots)).toMatchObject({ antes: null, diferenca: null })
   })
+  test('90% no Easy não vira média para um desafio Hard', () => {
+    const easy = { ...a, n: 0 }
+    expect(resultadoDaSessao(c, [easy, c], spots)).toMatchObject({ antes: null, diferenca: null })
+    expect(resultadoDaSessao({ ...c, n: 2 }, [a, c], spots).diferenca).toBe(-10)
+  })
   test('com 5 mãos de antes ainda não há média para comparar', () => {
     const curto = sessaoDe('desafio', 'x', 1, jogar(btn, ...vezes(5, 'AA', 'raise')))
     expect(resultadoDaSessao(c, [curto, c], spots)).toMatchObject({ antes: null, diferenca: null })
@@ -74,13 +79,12 @@ test('conta erros grosseiros e acertos lentos', () => {
   expect(resultadoDaSessao(s, [s], spots)).toMatchObject({ placar: { maos: 3, erros: 2, errosGrosseiros: 1 }, lentos: 1, antes: null })
 })
 
-test('um desafio só no BB tem 7 mãos de 3bet: hoje fica na altura do centro, e a média de antes também', () => {
+test('pagou as 7 mãos de 3bet de um desafio: a mira de hoje desce, e a de antes se compara na mesma altura', () => {
   const noBB = (id: string, inicio: number) =>
     sessaoDe('desafio', id, inicio, jogar(bb, ...vezes(15, '72o', 'fold'), ...vezes(7, 'AA', 'call'), ...vezes(8, 'JJ', 'call')))
   const [a, b, c] = [noBB('a', 1), noBB('b', 2), noBB('c', 3)]
   const r = resultadoDaSessao(c, [a, b, c], spots)
-  expect(r.hoje).toMatchObject({ y: 0, faltaVertical: true })
-  // Se "antes" descesse sozinho, pareceria que hoje você parou de pagar demais.
-  expect(r.antes!.y).toBe(0)
+  expect(r.hoje!.y).toBeCloseTo(-7 / 15)
+  expect(r.antes!.y).toBeLessThan(0)
   expect(erroMaisComum(c.decisoes, r.hoje)).toEqual({ direcao: 'passive', vezes: 7, de: 7 })
 })
