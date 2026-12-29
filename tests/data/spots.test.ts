@@ -4,7 +4,7 @@ import { lerConfig } from '../../src/domain/config.ts'
 import { TODAS_AS_MAOS } from '../../src/domain/maos.ts'
 import { lerRange } from '../../src/domain/notacao.ts'
 import { rangeEmTexto } from '../../src/domain/range-em-texto.ts'
-import { carregarSpots, montarSpot } from '../../src/domain/spot.ts'
+import { FOLGA, carregarSpots, montarSpot } from '../../src/domain/spot.ts'
 
 const dados = lerDados(process.cwd())
 
@@ -17,7 +17,10 @@ describe('arquivos reais em data/', () => {
     const { actions, grade } = montarSpot(arquivo, conteudo)
     for (const { id } of actions) {
       const lido = lerRange(rangeEmTexto(grade, id).replace(/ \((\d+)%\)/g, (_, n) => `:${n / 100}`))
-      for (const mao of TODAS_AS_MAOS) expect(lido.get(mao) ?? 0, `${id} ${mao}`).toBeCloseTo(grade[mao]![id] ?? 0)
+      // O texto arredonda para 1%: a diferença vai até meio ponto.
+      for (const mao of TODAS_AS_MAOS) {
+        expect(Math.abs((lido.get(mao) ?? 0) - (grade[mao]![id] ?? 0)), `${id} ${mao}`).toBeLessThanOrEqual(0.005 + FOLGA)
+      }
     }
   })
   test('nenhum id se repete', () => {

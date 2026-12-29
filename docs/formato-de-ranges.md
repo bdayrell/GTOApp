@@ -91,4 +91,4 @@ Depois de colar o resultado:
 
 ## Direitos de uso
 
-Gratuito não significa livre para copiar. Ao trazer um range de um site, registre a fonte em `source` e prefira adaptar ao seu jogo. Ranges que dizem explicitamente que não podem ser redistribuídos não devem ir para um repositório público.
+Gratuito não significa livre para copiar. Ao trazer um range de um site, registre a fonte em `source` (fica no arquivo, não aparece na tela do spot) e prefira adaptar ao seu jogo. Ranges que dizem explicitamente que não podem ser redistribuídos não devem ir para um repositório público.

@@ -32,9 +32,10 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   const r = resultadoDaSessao(sessao, sessoes, spots)
   const desafio = sessao.modo === 'desafio'
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
-  const onde = umSpot ? umSpot.name : plural(r.spots.length, 'spot', 'spots')
+  const onde = umSpot ? umSpot.name : r.spots.length === 0 ? 'spot que saiu do app' : plural(r.spots.length, 'spot', 'spots')
 
-  const rever = maosParaEstudar(sessao.decisoes)
+  // Um desafio antigo pode ter mãos de um spot que saiu do app: sem o range, não há o que rever.
+  const rever = maosParaEstudar(sessao.decisoes).filter((m) => spotPorId.has(m.spot))
   const ficha = fichaDoJogador(sessao.decisoes, desafio ? r.hoje : null)
 
   const botoes = (classe: string) =>

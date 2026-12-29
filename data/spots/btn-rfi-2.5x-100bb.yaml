@@ -10,7 +10,7 @@ actions:
   - { id: raise, sizeBB: 2.5, label: "Open 2.5bb" }
 default: fold
 range:
-  raise: "22+, A2s+, K2s+, Q5s+, J7s+, T7s+, 97s+, 86s+, 75s+, 65s, 54s, A4o+, K9o+, Q9o+, J9o+, T9o, A3o-A2o:0.5"
-source: "EXEMPLO gerado pelo Claude (dez/2026) só para validar o app. Não é um range verificado. Substituir por um range de fonte confiável antes de treinar."
-version: 1
-tags: [rfi, exemplo]
+  raise: "22+, A2s+, K2s+, Q2s+, J4s+, T6s+, T5s:0.099, 96s+, 85s+, 75s+, 74s:0.017, 64s+, 53s+, A4o+, K9o+, K8o:0.936, Q9o+, J9o+, J8o:0.035, T9o, T8o:0.877, 98o:0.806"
+source: 'Range base, a personalizar. Registrado em 26/12/2026.'
+version: 2
+tags: [rfi]
