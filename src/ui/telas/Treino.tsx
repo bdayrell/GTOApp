@@ -7,7 +7,7 @@ import type { Preferencias } from '../../storage/preferencias.ts'
 import { Arena } from '../componentes/Arena.tsx'
 import { Cartas } from '../componentes/Cartas.tsx'
 import { Filme } from '../componentes/Filme.tsx'
-import { fundoDaMao, Grade } from '../componentes/Grade.tsx'
+import { pintura, Grade } from '../componentes/Grade.tsx'
 import { IconeFechar, IconePausar, IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
 import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
 import { Mesa } from '../componentes/Mesa.tsx'
@@ -200,10 +200,7 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
             <Grade
               rotulo={decisao ? `Range: ${spot.name}, mão ${mostrada.mao} em destaque` : `Range: ${spot.name}`}
               destaque={decisao ? mostrada.mao : null}
-              celula={(m) => ({
-                fundo: fundoDaMao(spot.simples[m]!),
-                classe: spot.simples[m]!.fold === 1 ? 'quieta' : '',
-              })}
+              celula={(m) => pintura(spot, m)}
             />
           )
         }

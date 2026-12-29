@@ -1,13 +1,13 @@
 import { RANKS, TODAS_AS_MAOS, numeroDeCombos, type Mao } from './maos.ts'
-import type { SpotDeTreino } from './spot-de-treino.ts'
+import { chegadaDe, type SpotDeTreino } from './spot-de-treino.ts'
 import { FOLGA, type Grade, type IdAcao } from './spot.ts'
 
-/** Parcela dos 1326 combos que o range joga (tudo o que não é fold). */
-export function larguraDoRange(spot: Pick<SpotDeTreino, 'simples'>): number {
+/** Parcela dos combos que o range joga (tudo o que não é fold), entre os que chegam ao spot. */
+export function larguraDoRange(spot: Pick<SpotDeTreino, 'simples' | 'chegada'>): number {
   let joga = 0
   let total = 0
   for (const mao of TODAS_AS_MAOS) {
-    const combos = numeroDeCombos(mao)
+    const combos = numeroDeCombos(mao) * chegadaDe(spot, mao)
     joga += combos * (1 - (spot.simples[mao]!.fold ?? 0))
     total += combos
   }

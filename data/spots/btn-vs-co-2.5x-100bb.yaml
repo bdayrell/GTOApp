@@ -1,0 +1,19 @@
+id: btn-vs-co-2.5x-100bb
+name: BTN vs open do CO
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: BTN
+history:
+  - { pos: CO, action: raise, sizeBB: 2.5 }
+actions:
+  - { id: fold }
+  - { id: call }
+  - { id: raise, sizeBB: 8.5, label: "3bet 8.5bb" }
+default: fold
+range:
+  raise: "KK+, QQ:0.881, JJ:0.47, TT:0.329, 99:0.304, 88:0.251, 77:0.176, 66:0.283, 55:0.118, AKs, AQs:0.597, AJs:0.009, ATs:0.077, A9s:0.427, A8s:0.265, A7s:0.333, A6s:0.573, A5s:0.555, A4s:0.351, A3s:0.586, A2s:0.477, KQs:0.156, KJs:0.459, KTs:0.254, K9s:0.325, K8s:0.429, K7s:0.604, K6s:0.095, K5s:0.497, K4s:0.005, QJs:0.52, QTs:0.086, Q9s:0.682, Q8s:0.501, JTs:0.505, J9s:0.464, J8s:0.138, T9s:0.423, T8s:0.461, 98s:0.18, 97s:0.302, 87s:0.423, 76s:0.49, 65s:0.467, 54s:0.37, AKo:0.867, AQo:0.334, AJo:0.495, ATo:0.581, KQo:0.437, KJo:0.304, KTo:0.001, QJo:0.223"
+  call: "QQ:0.119, JJ:0.53, TT:0.671, 99:0.696, 88:0.749, 77:0.824, 66:0.717, 55:0.882, 44-33, 22:0.551, AQs:0.403, AJs:0.991, ATs:0.923, A9s:0.573, A8s:0.735, A7s:0.667, A6s:0.427, A5s:0.445, A4s:0.649, A3s:0.414, A2s:0.523, KQs:0.844, KJs:0.541, KTs:0.746, K9s:0.675, K8s:0.571, K7s:0.394, K6s:0.199, K5s:0.05, QJs:0.48, QTs:0.914, Q9s:0.318, JTs:0.495, J9s:0.536, J8s:0.006, T9s:0.577, T8s:0.539, 98s:0.82, 97s:0.437, 87s:0.577, 76s:0.489, 65s:0.533, 54s:0.63, AKo:0.133, AQo:0.666, AJo:0.505, ATo:0.321, KQo:0.563, KJo:0.478, QJo:0.25, JTo:0.077"
+source: 'Range base, a personalizar. Registrado em 29/12/2026.'
+version: 1
+tags: [vs-open]

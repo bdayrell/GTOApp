@@ -18,7 +18,8 @@ export function pluginDados(): Plugin {
     resolveId: (id) => (id === ID ? RESOLVIDO : undefined),
     load(id) {
       if (id !== RESOLVIDO) return
-      const dados = lerDados(raiz)
+      // SPOTS_DOS_TESTES: os testes de tela usam uma cópia fixa dos spots (playwright.config.ts).
+      const dados = lerDados(raiz, process.env.SPOTS_DOS_TESTES)
       // Range errado interrompe o build (e aparece na tela no `npm run dev`).
       lerConfig(dados.config)
       carregarSpots(dados.spots)

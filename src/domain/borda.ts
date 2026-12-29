@@ -26,14 +26,16 @@ export function vizinhasDeFamilia(mao: Mao): Mao[] {
 }
 
 /** Seção 5 de docs/decisoes.md. Recebe a grade já simplificada. */
-export function niveisDeBorda(grade: Grade): Niveis {
+export function niveisDeBorda(grade: Grade, chega: (mao: Mao) => boolean = () => true): Niveis {
+  /** Mão que nunca chega ao spot não é vizinha de ninguém. */
+  const vizinhas = (m: Mao) => vizinhasDeFamilia(m).filter(chega)
   const perfil = (m: Mao) => `${acaoDominante(grade[m]!)}:${ehMista(grade[m]!)}`
   const niveis: Niveis = Object.fromEntries(TODAS_AS_MAOS.map((m) => [m, null]))
 
-  let atual = TODAS_AS_MAOS.filter((m) => vizinhasDeFamilia(m).some((v) => perfil(v) !== perfil(m)))
+  let atual = TODAS_AS_MAOS.filter((m) => chega(m) && vizinhas(m).some((v) => perfil(v) !== perfil(m)))
   for (let nivel = 1; atual.length > 0; nivel++) {
     for (const m of atual) niveis[m] = nivel
-    atual = [...new Set(atual.flatMap(vizinhasDeFamilia))].filter((m) => niveis[m] === null)
+    atual = [...new Set(atual.flatMap(vizinhas))].filter((m) => niveis[m] === null)
   }
   return niveis
 }

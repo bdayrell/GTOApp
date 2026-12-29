@@ -21,7 +21,7 @@ interface PropsDaDificuldade {
   aoMudar: (n: Dificuldade) => void
 }
 export function FolhaDeDificuldade({ valor, exemplo, nota, aoFechar, aoMudar }: PropsDaDificuldade) {
-  const acesas = new Set(maosDaDificuldade(exemplo.niveis, valor))
+  const acesas = new Set(maosDaDificuldade(exemplo.niveis, valor, exemplo.chegada))
   const { nome, explica } = DIFICULDADES.find((d) => d.valor === valor)!
   return (
     <Folha titulo="Dificuldade" aoFechar={aoFechar}>

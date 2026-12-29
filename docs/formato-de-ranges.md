@@ -32,6 +32,16 @@ tags: [defesa-bb, vs-open]
 
 Spot de open (RFI): `history: []` e as ações `fold` e `raise` com o tamanho do open.
 
+Spot contra 3bet: `history` com o seu raise e o 3bet, e o campo `reach` com o `id` do seu open:
+
+```yaml
+hero: UTG
+history:
+  - { pos: UTG, action: raise, sizeBB: 2.5 }
+  - { pos: BTN, action: raise, sizeBB: 8.5 }
+reach: utg-rfi-2.5x-100bb   # só chegam aqui as mãos que você aumentou nesse spot
+```
+
 ## Notação de ranges
 
 Itens separados por vírgula. Espaços são ignorados.
@@ -61,6 +71,7 @@ O build e os testes falham, com mensagem dizendo arquivo e mão, quando:
 - a notação é inválida (`A10s`, `AKx`, `QQ-`);
 - uma ação de `range` não existe em `actions`, ou `default` não existe em `actions`;
 - o `id` não bate com o nome do arquivo ou se repete;
+- `reach` aponta para um spot que não existe, de outra posição ou sem raise;
 - frequência fora de 0 a 1.
 
 O que sobra de uma mão (1 − soma) vai para `default`.

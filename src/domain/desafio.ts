@@ -31,7 +31,7 @@ export function sortearDesafio(spots: SpotDeTreino[], aleatorio: Sorteador, tota
 
   const maos: MaoSorteada[] = []
   embaralhar(spots, aleatorio).forEach((spot, i) => {
-    const faixa = maosDaDificuldade(spot.niveis, n)
+    const faixa = maosDaDificuldade(spot.niveis, n, spot.chegada)
     const daAcao = (id: IdAcao) => faixa.filter((m) => acaoDominante(spot.simples[m]!) === id)
     const folds = daAcao('fold')
     // Só as ações que aparecem na faixa: há spot com call em que nenhuma mão da borda é de call.

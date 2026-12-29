@@ -6,6 +6,7 @@
   --noite: #0d1b20;
   --painel: #15282e;
   --painel-2: #1f373e;
+  --fora: #101f24;
   /* Seleção em listas e chaves: cinza-azulado, nunca branco. */
   --selecao: #2b4851;
   --linha: #34515a;
@@ -71,6 +72,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   font-size: clamp(10px, 2.9vw, 14px); font-weight: 650; font-stretch: var(--estreita); line-height: 1; color: #fff;
 }
 .celula.quieta { color: #b9c9cc; font-weight: 500; }
+.celula.fora, .vizinhas .fora { color: #5d7278; font-weight: 500; }
 .celula.clara { color: var(--sobre-sol); }
 .mapa .celula.destaque { scale: 1.25; }
 .celula.destaque { position: relative; z-index: 1; border-radius: 5px; outline: 3px solid var(--texto); outline-offset: -1px; box-shadow: 0 0 0 5px var(--noite); }

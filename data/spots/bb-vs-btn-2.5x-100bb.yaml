@@ -1,0 +1,19 @@
+id: bb-vs-btn-2.5x-100bb
+name: BB vs open do BTN
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: BB
+history:
+  - { pos: BTN, action: raise, sizeBB: 2.5 }
+actions:
+  - { id: fold }
+  - { id: call }
+  - { id: raise, sizeBB: 13, label: "3bet 13bb" }
+default: fold
+range:
+  raise: "TT+, 99:0.482, 88:0.189, 77:0.113, 66:0.047, AQs+, AJs:0.651, A7s:0.002, A5s:0.884, A4s:0.265, A3s:0.007, KQs:0.999, KJs:0.004, KTs:0.227, K7s:0.006, K6s:0.38, K5s:0.03, K4s:0.029, QJs:0.388, QTs:0.19, Q8s:0.285, JTs:0.778, J9s:0.839, J8s:0.982, J7s:0.304, J6s:0.003, J5s:0.016, T9s, T8s:0.946, T7s:0.362, T6s:0.372, 98s:0.671, 97s:0.251, 96s:0.003, 87s:0.776, 76s:0.912, 65s:0.777, 54s:0.933, 43s:0.057, AKo, AQo:0.845, AJo:0.119, ATo:0.074, A9o:0.023, A8o:0.114, A7o:0.194, A6o:0.136, A5o:0.134, A4o:0.25, A3o:0.188, KQo:0.285, KJo:0.337, KTo:0.215, K9o:0.225, K8o:0.065, K7o-K6o:0.027, QJo:0.139, QTo:0.151, Q9o:0.025, JTo:0.201, J9o:0.04, T9o:0.07, T8o:0.001"
+  call: "99:0.518, 88:0.811, 77:0.887, 66:0.953, 55-22, AJs:0.349, ATs-A8s, A7s:0.998, A6s, A5s:0.116, A4s:0.735, A3s:0.993, A2s, KQs:0.001, KJs:0.996, KTs:0.773, K9s-K8s, K7s:0.994, K6s:0.62, K5s:0.97, K4s:0.971, K3s-K2s, QJs:0.612, QTs:0.81, Q9s, Q8s:0.715, Q7s-Q2s, JTs:0.222, J9s:0.161, J8s:0.018, J7s:0.696, J6s:0.997, J5s:0.984, J4s-J2s, T8s:0.054, T7s:0.638, T6s:0.628, T5s-T2s, 98s:0.329, 97s:0.749, 96s:0.997, 95s, 94s:0.814, 93s:0.84, 87s:0.224, 86s-84s, 76s:0.088, 75s-73s, 65s:0.223, 64s-63s, 62s:0.511, 54s:0.067, 53s-52s, 43s:0.943, 42s, 32s, AQo:0.155, AJo:0.881, ATo:0.926, A9o:0.977, A8o:0.886, A7o:0.806, A6o:0.864, A5o:0.866, A4o:0.75, A3o:0.812, A2o:0.661, KQo:0.715, KJo:0.663, KTo:0.785, K9o:0.775, K8o:0.935, K7o:0.973, K6o:0.399, QJo:0.861, QTo:0.849, Q9o:0.975, Q8o:0.821, JTo:0.799, J9o:0.96, J8o:0.998, T9o:0.93, T8o:0.999, 98o, 97o:0.294, 87o, 76o, 65o, 54o:0.776"
+source: 'Range base, a personalizar. Registrado em 29/12/2026.'
+version: 1
+tags: [defesa-bb, vs-open]
