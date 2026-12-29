@@ -1,0 +1,16 @@
+id: co-rfi-2.5x-100bb
+name: Open do CO
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: CO
+history: []
+actions:
+  - { id: fold }
+  - { id: raise, sizeBB: 2.5, label: "Open 2.5bb" }
+default: fold
+range:
+  raise: "33+, 22:0.916, A2s+, K4s+, K3s:0.85, Q7s+, Q6s:0.729, Q5s:0.523, J8s+, J7s:0.569, T8s+, T7s:0.999, 97s+, 87s, 86s:0.99, 76s, 75s:0.154, 65s, 54s:0.999, A9o+, A8o:0.398, A5o:0.003, KTo+, QTo+, JTo, T9o:0.07"
+source: 'Range base, a personalizar. Registrado em 29/12/2026.'
+version: 1
+tags: [rfi]

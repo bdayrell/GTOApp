@@ -38,6 +38,8 @@ const esquemaSpot = z.strictObject({
     .array(z.strictObject({ id: acao, sizeBB: positivo.optional(), label: z.string().min(1).optional() }))
     .min(2),
   default: acao,
+  /** id de outro spot: aqui só chegam as mãos que você aumentou nele. */
+  reach: z.string().min(1).optional(),
   range: z.partialRecord(z.string(), z.string()),
   source: z.string().min(1),
   version: z.number().int().positive(),
@@ -48,6 +50,8 @@ const esquemaSpot = z.strictObject({
 export type Spot = Omit<z.infer<typeof esquemaSpot>, 'range'> & {
   /** Frequências como vieram do arquivo, antes de simplificar. */
   grade: Grade
+  /** Com que frequência você chega aqui com cada mão. Só em spot com `reach`. */
+  chegada?: Record<Mao, number>
 }
 
 export interface ArquivoDeSpot {
@@ -119,6 +123,19 @@ export function carregarSpots(arquivos: ArquivoDeSpot[]): Spot[] {
     } catch (e) {
       erros.push((e as Error).message)
     }
+  }
+  for (const spot of spots) {
+    if (spot.reach === undefined) continue
+    const anterior = spots.find((s) => s.id === spot.reach)
+    const erro = !anterior
+      ? `reach aponta para "${spot.reach}", que não existe`
+      : anterior.hero !== spot.hero
+        ? `reach aponta para "${spot.reach}", que é de outra posição (${anterior.hero})`
+        : !anterior.actions.some((a) => a.id === 'raise')
+          ? `reach aponta para "${spot.reach}", que não tem raise`
+          : null
+    if (erro) erros.push(`${spot.id}.yaml: ${erro}`)
+    else spot.chegada = Object.fromEntries(TODAS_AS_MAOS.map((m) => [m, anterior!.grade[m]!.raise ?? 0]))
   }
   if (erros.length > 0) throw new Error(erros.join('\n'))
   return spots

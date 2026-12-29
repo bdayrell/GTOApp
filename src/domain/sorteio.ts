@@ -38,9 +38,15 @@ const BARALHO = TODAS_AS_MAOS.flatMap((mao) => combosDaMao(mao).map((cartas) => 
 /** Spots em que o modo difícil não funciona (range todo igual). */
 export const spotsSemBorda = (spots: SpotDeTreino[]): SpotDeTreino[] => spots.filter((s) => !temBorda(s.niveis))
 
+/** Como o baralho, mas cada combo pesa o quanto você chega com aquela mão. */
+function sortearDoQueChega(chegada: Record<Mao, number>, aleatorio: Sorteador) {
+  let resta = aleatorio() * BARALHO.reduce((soma, c) => soma + chegada[c.mao]!, 0)
+  return BARALHO.find((c) => (resta -= chegada[c.mao]!) < 0) ?? BARALHO.findLast((c) => chegada[c.mao]! > 0)!
+}
+
 export function sortearMao(spots: SpotDeTreino[], modo: ModoDeSorteio, aleatorio: Sorteador): MaoSorteada {
   const spot = umDe(spots, aleatorio)
-  if (modo.tipo === 'facil') return { spot: spot.id, ...umDe(BARALHO, aleatorio) }
+  if (modo.tipo === 'facil') return { spot: spot.id, ...(spot.chegada ? sortearDoQueChega(spot.chegada, aleatorio) : umDe(BARALHO, aleatorio)) }
   if (modo.tipo === 'maos') {
     const mao = umDe(modo.maos, aleatorio)
     return { spot: spot.id, mao, cartas: umDe(combosDaMao(mao), aleatorio) }

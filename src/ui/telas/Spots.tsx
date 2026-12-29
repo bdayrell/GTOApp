@@ -62,7 +62,7 @@ function Item({ spot, sessoes, aberto }: { spot: SpotDeTreino; sessoes: SessaoSa
         <IconeDoSpot spot={spot} />
         <span>
           <b>{spot.name}</b>
-          <small>Joga {porcento(larguraDoRange(spot))} das mãos</small>
+          <small>Joga {porcento(larguraDoRange(spot))} das mãos{spot.chegada && ' que abriu'}</small>
           <small>{recentes ? `${plural(recentes.desafios, 'desafio', 'desafios')} em 30 dias` : 'Sem desafio em 30 dias'}</small>
         </span>
         {recentes && (

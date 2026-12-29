@@ -17,7 +17,10 @@ export const DIFICULDADES: { valor: Dificuldade; nome: string; explica: string }
 
 export const nomeDaDificuldade = (n: Dificuldade): string => DIFICULDADES.find((d) => d.valor === n)!.nome
 
-export const maosDaDificuldade = (niveis: Niveis, n: Dificuldade): readonly Mao[] => (n === 0 ? TODAS_AS_MAOS : maosAteNivel(niveis, n))
+export const maosDaDificuldade = (niveis: Niveis, n: Dificuldade, chegada?: Record<Mao, number>): readonly Mao[] => {
+  if (n !== 0) return maosAteNivel(niveis, n)
+  return chegada ? TODAS_AS_MAOS.filter((m) => chegada[m]! > 0) : TODAS_AS_MAOS
+}
 
 interface ComDificuldade { inicio: number; n?: Dificuldade | undefined }
 export const dificuldadeDe = (s: Pick<ComDificuldade, 'n'>): Dificuldade => s.n ?? DIFICULDADE_PADRAO

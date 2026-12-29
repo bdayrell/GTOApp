@@ -8,7 +8,7 @@ import type { Decisao } from './pontuacao.ts'
 import type { SessaoSalva } from './progresso.ts'
 import { direcaoDoErro, type Direcao } from './relatorio.ts'
 import { acaoDominante } from './simplificacao.ts'
-import type { SpotDeTreino } from './spot-de-treino.ts'
+import { chegadaDe, type SpotDeTreino } from './spot-de-treino.ts'
 import { FOLGA, type IdAcao } from './spot.ts'
 import type { Taxa } from './tendencia.ts'
 
@@ -79,6 +79,7 @@ function maisErrada(decisoes: Decisao[], direcao: Direcao): Mao {
 function leaksDoSpot(desafios: SessaoSalva[], spot: SpotDeTreino): { leak: Leak; corrigido: boolean }[] {
   const naBorda = new Set(maosAteNivel(spot.niveis, DIFICULDADE_PADRAO))
   const familias = [...new Set(TODAS_AS_MAOS.map(familiaDaMao))]
+  const combosDoSpot = TODAS_AS_MAOS.reduce((s, m) => s + numeroDeCombos(m) * chegadaDe(spot, m), 0)
 
   return familias.flatMap((familia) =>
     DIRECOES.flatMap((direcao) => {
@@ -105,11 +106,11 @@ function leaksDoSpot(desafios: SessaoSalva[], spot: SpotDeTreino): { leak: Leak;
       const corrigido = estaCorrigido(agora)
       if (!corrigido && !ehLeak(total)) return []
 
-      const daFamilia = maosDaFamilia(familia)
+      const daFamilia = maosDaFamilia(familia).filter((m) => chegadaDe(spot, m) > 0)
       const perto = daFamilia.filter((m) => naBorda.has(m))
       const combos = perto
         .filter((m) => ERRO_POSSIVEL[direcao](acaoDominante(spot.simples[m]!)))
-        .reduce((s, m) => s + numeroDeCombos(m), 0)
+        .reduce((s, m) => s + numeroDeCombos(m) * chegadaDe(spot, m), 0)
       const leak: Leak = {
         spot: spot.id,
         familia,
@@ -117,7 +118,7 @@ function leaksDoSpot(desafios: SessaoSalva[], spot: SpotDeTreino): { leak: Leak;
         total,
         antes,
         agora,
-        errosPor100: (total.parcela * combos * 100) / 1326,
+        errosPor100: (total.parcela * combos * 100) / combosDoSpot,
         rumo: compararMetades(antes, agora),
         poucasMaos: total.maos < AMOSTRA_MINIMA,
         pior: maisErrada(todas, direcao),

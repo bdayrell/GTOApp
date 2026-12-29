@@ -4,12 +4,12 @@ import { soDesafios } from '../../domain/evolucao.ts'
 import { TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
 import { progressoDoSpot, type SessaoSalva } from '../../domain/progresso.ts'
 import { larguraDoRange, rangeEmTexto } from '../../domain/range-em-texto.ts'
-import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
+import { chegadaDe, type SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { rotuloDaAcao } from '../../domain/spot.ts'
 import { plural, porcento } from '../formato.ts'
 import { useLargo } from '../useLargo.ts'
 import { Legenda, textoDasFrequencias } from './Frequencias.tsx'
-import { Grade, fundoDaMao } from './Grade.tsx'
+import { Grade, pintura } from './Grade.tsx'
 import { IconeEvolucao, IconeTreinar } from './Icones.tsx'
 import { OutraVersao } from './OutraVersao.tsx'
 
@@ -31,10 +31,12 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
   const [lente, setLente] = useState<Lente>('range')
   const progresso = useMemo(() => progressoDoSpot(soDesafios(sessoes), spot), [sessoes, spot])
 
-  const texto = (m: Mao) => textoDasFrequencias(spot, spot.simples[m]!)
-  const noArquivo = (m: Mao) => textoDasFrequencias(spot, spot.grade[m]!)
+  const fora = (m: Mao) => chegadaDe(spot, m) === 0
+  const texto = (m: Mao) => (fora(m) ? 'Você não abre esta mão' : textoDasFrequencias(spot, spot.simples[m]!))
+  const noArquivo = (m: Mao) => (fora(m) ? texto(m) : textoDasFrequencias(spot, spot.grade[m]!))
   const difereDoArquivo = TODAS_AS_MAOS.some((m) => texto(m) !== noArquivo(m))
   const borda = (m: Mao) => {
+    if (fora(m)) return texto(m)
     const nivel = spot.niveis[m]
     if (nivel == null) return 'Sem troca nesta família'
     return nivel === 1 ? 'Bem na troca de ação' : `A ${plural(nivel - 1, 'passo', 'passos')} da troca`
@@ -44,11 +46,7 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
     return h ? `Você errou ${h.erros} de ${h.vezes} nos desafios` : 'Ainda não caiu num desafio'
   }
   const pintar = {
-    range: (m: Mao) => ({
-      fundo: fundoDaMao(spot.simples[m]!),
-      classe: spot.simples[m]!.fold === 1 ? 'quieta' : '',
-      descricao: texto(m),
-    }),
+    range: (m: Mao) => ({ ...pintura(spot, m), descricao: texto(m) }),
     borda: (m: Mao) => {
       const nivel = spot.niveis[m] ?? Infinity
       const naFaixa = nivel <= FAIXAS.length
@@ -82,7 +80,7 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
             </>
           ) : (
             <p>
-              <strong>Joga {porcento(larguraDoRange(spot))} das mãos</strong>
+              <strong>Joga {porcento(larguraDoRange(spot))} das mãos{spot.chegada && ' que abriu'}</strong>
               <small>{largo ? 'Passe o mouse' : 'Toque ou deslize o dedo'} na grade para ler cada mão</small>
             </p>
           )}

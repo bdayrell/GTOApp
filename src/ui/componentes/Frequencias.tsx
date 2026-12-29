@@ -20,6 +20,12 @@ export function Legenda({ spot }: { spot: Spot }) {
           {rotuloDaAcao(spot, a.id)}
         </li>
       ))}
+      {spot.reach && (
+        <li>
+          <i style={{ background: 'var(--fora)', boxShadow: 'inset 0 0 0 1px var(--suave)' }} />
+          Você não abre
+        </li>
+      )}
     </ul>
   )
 }

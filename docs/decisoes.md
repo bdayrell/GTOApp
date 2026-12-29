@@ -1,7 +1,7 @@
 # Decisões do projeto
 
 Fonte única das decisões. Cada decisão aparece uma vez, aqui. Os outros documentos apontam para cá.
-Atualizado em 29/12/2026: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
+Atualizado em 29/12/2026: seis spots novos e o primeiro contra 3bet (D8, D17). Antes, no mesmo dia: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
 O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a aparência das telas; aqui, as regras. Ele chega em sessões (R1 a R5, em `fases.md`), então o app publicado pode ainda mostrar a tela antiga de uma regra que já mudou aqui.
 
 ## 1. Produto e escopo
@@ -20,9 +20,10 @@ O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a
 | # | Decisão | Status |
 | --- | --- | --- |
 | D7 | Ranges de fontes gratuitas, personalizados pelo usuário, todos no repositório público em `data/spots/`. Não existe "range privado". | Fechada |
-| D8 | Spots do MVP: BTN vs open do UTG (2.5x, 3bet para 8.5bb), open do BTN (2.5x), open do SB (3.5x, misturando raise e call). Todos 100bb. O BB vs UTG saiu em 28/12: o usuário queria o BTN desde o começo. Os desafios jogados nele continuam guardados, mas não aparecem na evolução. | Revista (28/12) |
+| D8 | Spots, todos 100bb. Open: UTG, CO e BTN (2.5x) e SB (3.5x, misturando raise e call). Contra open de 2.5x: BB vs BTN e BB vs CO (3bet para 13bb), BTN vs CO e BTN vs UTG (3bet para 8.5bb). Contra 3bet: UTG vs 3bet do BTN (4bet para 23bb). O all-in não tem botão: soma no raise (no UTG vs 3bet ele pesa em AKo, 20%, e KK, 15%). O BB vs UTG saiu em 28/12: o usuário queria o BTN desde o começo. Os desafios jogados nele continuam guardados, mas não aparecem na evolução. | Revista (29/12) |
 | D9 | Os ranges de exemplo, escritos pelo Claude só para validar o app, saíram em 26/12. Os três spots agora usam um **range base**, com frequências de três casas decimais (o all-in, quase zero, soma no raise), que o usuário vai personalizar. Publicação aprovada pelo usuário em 29/12. | Revista (29/12) |
 | D10 | Formato: YAML, um range por ação em notação padrão, frequência opcional (`A5s:0.5`). Detalhes em `formato-de-ranges.md`. | Fechada |
+| D17 | **Contra 3bet, só as mãos do seu open** (29/12). O spot aponta para o open da mesma posição (`reach`), e só chegam nele as mãos que você aumentou lá. A frequência do open é simplificada como qualquer range (seção 3). Mão que você não abre não é sorteada em nenhum modo, não é vizinha de ninguém na borda e aparece apagada na grade. No Easy, a mão aberta metade das vezes sai com metade do peso; na borda, o peso continua igual entre as mãos. Mudou o open, mudam as mãos do 3bet: uma mão nova no open cai em fold contra o 3bet até ser escrita nele. | Fechada |
 
 ## 3. Simplificação de frequências
 

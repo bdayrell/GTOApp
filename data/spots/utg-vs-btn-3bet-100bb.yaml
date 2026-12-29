@@ -1,0 +1,21 @@
+id: utg-vs-btn-3bet-100bb
+name: UTG vs 3bet do BTN
+format: cash-6max
+stackBB: 100
+ante: 0
+hero: UTG
+history:
+  - { pos: UTG, action: raise, sizeBB: 2.5 }
+  - { pos: BTN, action: raise, sizeBB: 8.5 }
+actions:
+  - { id: fold }
+  - { id: call }
+  - { id: raise, sizeBB: 23, label: "4bet 23bb" }
+default: fold
+reach: utg-rfi-2.5x-100bb # só chegam aqui as mãos que você aumentou nesse spot
+range:
+  raise: "AA, KK:0.952, QQ:0.165, JJ:0.174, TT:0.143, 99:0.041, 88:0.064, 77:0.055, 66:0.008, AKs:0.7, AJs:0.219, ATs:0.326, A9s:0.01, A8s:0.059, A7s:0.11, A6s:0.001, A5s:0.439, A4s:0.445, A3s:0.001, KQs:0.013, KJs:0.547, KTs:0.374, QJs:0.023, JTs:0.105, T9s:0.077, 87s:0.105, 76s:0.135, 65s:0.058, AKo:0.545, AQo:0.235"
+  call: "KK:0.048, QQ:0.835, JJ:0.826, TT:0.857, 99:0.958, 88:0.936, 77:0.919, 66:0.855, 55:0.637, 44:0.999, 33-22, AKs:0.3, AQs, AJs:0.781, ATs:0.674, A9s:0.595, A8s:0.166, A7s:0.016, A5s:0.561, A4s:0.301, A3s:0.001, KQs:0.987, KJs:0.453, KTs:0.477, QJs:0.687, QTs:0.318, JTs:0.894, T9s:0.651, 98s:0.319, 87s:0.889, 76s:0.861, 65s:0.942, 54s, AKo:0.455"
+source: 'Range base, a personalizar. Registrado em 29/12/2026.'
+version: 1
+tags: [vs-3bet]

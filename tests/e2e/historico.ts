@@ -12,7 +12,7 @@ import { prepararSpot } from '../../src/domain/spot-de-treino.ts'
 import { carregarSpots, type IdAcao } from '../../src/domain/spot.ts'
 import { VERSAO_DO_ESQUEMA } from '../../src/storage/progresso.ts'
 
-const dados = lerDados(process.cwd())
+const dados = lerDados(process.cwd(), 'tests/e2e/spots')
 const config = lerConfig(dados.config)
 export const SPOTS = carregarSpots(dados.spots).map((s) => prepararSpot(s, config))
 

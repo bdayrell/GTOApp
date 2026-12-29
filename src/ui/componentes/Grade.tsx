@@ -1,4 +1,5 @@
 import { TAMANHO, TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
+import { chegadaDe, type SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import type { Frequencias, IdAcao } from '../../domain/spot.ts'
 
 /** Da mais agressiva para a menos: ordem das faixas numa célula mista. */
@@ -12,6 +13,13 @@ export function fundoDaMao(f: Frequencias): string {
     return `var(--${a}) ${de}% ${acumulado}%`
   })
   return `linear-gradient(to right, ${faixas.join(', ')})`
+}
+
+/** A mão no range do spot. A que nunca chega até aqui fica apagada, sem cor de ação. */
+export function pintura(spot: SpotDeTreino, mao: Mao): { fundo: string; classe: string } {
+  if (chegadaDe(spot, mao) === 0) return { fundo: 'var(--fora)', classe: 'fora' }
+  const f = spot.simples[mao]!
+  return { fundo: fundoDaMao(f), classe: f.fold === 1 ? 'quieta' : '' }
 }
 
 interface Props {
