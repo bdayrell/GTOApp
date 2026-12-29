@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { arrastar, arrastarCartas, centro, comPreferencias, contador, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
 
-const BB = 'bb-vs-utg-2.5x-100bb'
+const VS_UTG = 'btn-vs-utg-2.5x-100bb'
 const BTN = 'btn-rfi-2.5x-100bb'
 const TELAS = [
   { width: 360, height: 560 },
@@ -46,7 +46,7 @@ for (const tela of TELAS) {
     test.use({ viewport: tela })
 
     test('nada cortado e nada muda de lugar depois da resposta', async ({ page }) => {
-      await comPreferencias(page, { spots: [BB], avancar: false })
+      await comPreferencias(page, { spots: [VS_UTG], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
       const pecas = ['.placa', '.trilha', '.arena', '.mesa', '.botoes']
@@ -69,7 +69,7 @@ for (const tela of TELAS) {
     })
 
     test('nas cartas: arrasto curto cancela, longo responde, e o range não se mexe', async ({ page }) => {
-      await comPreferencias(page, { spots: [BB], avancar: false })
+      await comPreferencias(page, { spots: [VS_UTG], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
       for (const [dx, dy] of [[-100, 0], [100, 0], [0, -100], [0, 60]] as const) {
@@ -94,7 +94,7 @@ for (const tela of TELAS) {
     })
 
     test('range: o botão abre a grade inteira na tela, sem cobrir as cartas nem o botão, e a mão só ganha destaque depois da resposta', async ({ page }) => {
-      await comPreferencias(page, { spots: [BB], avancar: false })
+      await comPreferencias(page, { spots: [VS_UTG], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
       await range(page).tap()
@@ -117,7 +117,7 @@ for (const tela of TELAS) {
     })
 
     test('pausa: a fita, a mesa e o botão de volta cabem na tela', async ({ page }) => {
-      await comPreferencias(page, { spots: [BB], avancar: false })
+      await comPreferencias(page, { spots: [VS_UTG], avancar: false })
       await page.goto('/?seed=42')
       await iniciar(page)
       await jogar(page, 3)
@@ -155,7 +155,7 @@ test('com arrastar desligado em Ajustes, as cartas não respondem e os botões c
 })
 
 test('range aberto: dá para responder, segura o avanço e destaca a mão; fechou, a próxima vem com ele guardado', async ({ page }) => {
-  await comPreferencias(page, { spots: [BB] })
+  await comPreferencias(page, { spots: [VS_UTG] })
   await page.goto('/?seed=42')
   await iniciar(page)
   await range(page).tap()
@@ -173,7 +173,7 @@ test('range aberto: dá para responder, segura o avanço e destaca a mão; fecho
 })
 
 test('o range se guarda no botão, na mesa desfocada, com Esc e com o voltar do Android, sem sair do jogo', async ({ page }) => {
-  await comPreferencias(page, { spots: [BB], avancar: false })
+  await comPreferencias(page, { spots: [VS_UTG], avancar: false })
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/?seed=42')
   await iniciar(page)
@@ -198,7 +198,7 @@ for (const densidade of [2, 2.625]) {
   test.describe(`tela de densidade ${densidade}`, () => {
     test.use({ deviceScaleFactor: densidade, viewport: { width: 412, height: 760 } })
     test('nenhuma linha entre as mãos do range, nem clara nem escura', async ({ page }) => {
-      await comPreferencias(page, { spots: [BB] })
+      await comPreferencias(page, { spots: [VS_UTG] })
       await page.goto('/?seed=42')
       await iniciar(page)
       await range(page).tap()
@@ -254,7 +254,7 @@ test('avançar sozinho: espera o tempo escolhido em Ajustes, mais no erro que no
 })
 
 test('linha da mão no estudo: no erro, e só nele; em Ajustes, a barra de três posições muda para nunca ou sempre', async ({ page }) => {
-  await comPreferencias(page, { spots: [BB], avancar: false })
+  await comPreferencias(page, { spots: [VS_UTG], avancar: false })
   const linha = page.locator('.arena > .vizinhas')
   const conferir = async (noErro: number, noAcerto: number) => {
     await page.goto('/?seed=42')
@@ -291,7 +291,7 @@ test('linha da mão no estudo: no erro, e só nele; em Ajustes, a barra de três
 })
 
 test('pausar para a mão: o tempo para, e Continuar volta para ela', async ({ page }) => {
-  await comPreferencias(page, { spots: [BB] })
+  await comPreferencias(page, { spots: [VS_UTG] })
   await page.goto('/?seed=42')
   await iniciar(page)
   const cartas = await page.locator('.carta').allTextContents()
@@ -392,7 +392,7 @@ test('fim do estudo: a última mão leva ao resultado', async ({ page }) => {
 test.describe('computador (1440x840)', () => {
   test.use({ viewport: { width: 1440, height: 840 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 })
   test('teclado: ← fold, → call, ↑ 3bet, espaço para a próxima, R para o range, P para a pausa', async ({ page }) => {
-    await comPreferencias(page, { spots: [BB], avancar: false })
+    await comPreferencias(page, { spots: [VS_UTG], avancar: false })
     await page.goto('/?seed=42')
     await iniciar(page)
     await page.keyboard.press('r')
@@ -421,7 +421,7 @@ test.describe('computador (1440x840)', () => {
   })
 
   test('mouse: arrastar as cartas responde, com o range aberto também', async ({ page }) => {
-    await comPreferencias(page, { spots: [BB], avancar: false })
+    await comPreferencias(page, { spots: [VS_UTG], avancar: false })
     await page.goto('/?seed=42')
     await iniciar(page)
     await range(page).click()

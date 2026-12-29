@@ -10,8 +10,12 @@ import { comPreferencias, iniciar, sessoesSalvas } from './apoio.ts'
  * Os arquivos são o que as versões antigas do app salvaram de verdade: joguei duas sessões em cada uma.
  * Formato 1: o app publicado até dezembro de 2026. Formato 2: a fase 3.
  */
-const guardado = (formato: 1 | 2) =>
-  readFileSync(new URL(`versoes-antigas/formato-${formato}.json`, import.meta.url), 'utf8').trim()
+const guardado = (formato: 1 | 2) => {
+  const salvo = JSON.parse(readFileSync(new URL(`versoes-antigas/formato-${formato}.json`, import.meta.url), 'utf8'))
+  // Os ranges mudaram desde então, e mão de outra versão não aparece nas telas (C7). Aqui o assunto é o formato salvo.
+  for (const s of salvo.sessoes) for (const d of s.decisoes) d.versao = SPOTS.find((x) => x.id === d.spot)?.version ?? d.versao
+  return JSON.stringify(salvo)
+}
 const sessoesDe = (formato: 1 | 2): SessaoSalva[] => JSON.parse(guardado(formato)).sessoes
 const mao = (d: Decisao) => [d.spot, d.mao, d.acao, d.nota, d.em].join(' ')
 const maos = (sessoes: SessaoSalva[]) => sessoes.flatMap((s) => s.decisoes.map(mao)).sort()
@@ -28,6 +32,10 @@ async function conferirNaTela(page: Page, sessoes: SessaoSalva[]) {
     const todas = jogos.flat()
     const certas = todas.filter((d) => d.nota !== 'erro').length
     const item = page.locator('.item-spot', { hasText: spot.name })
+    if (jogos.length === 0) {
+      await expect(item).toContainText('Sem desafio em 30 dias')
+      continue
+    }
     await expect(item).toContainText(`${jogos.length} desafio${jogos.length === 1 ? '' : 's'} em 30 dias`)
     await expect(item).toContainText(`${Math.round((certas / todas.length) * 100)}%`)
   }
@@ -84,6 +92,25 @@ for (const formato of [1, 2] as const) {
     await conferirNaTela(page, [...existente, ...doBackup])
   })
 }
+
+test('desafio antigo num spot que saiu do app (BB vs UTG): o resultado abre com o placar, sem as mãos para rever dele', async ({ page }) => {
+  const antigas = sessoesDe(1)
+  const noBB = antigas[0]!.decisoes.filter((d) => d.spot.startsWith('bb-vs-utg'))
+  expect(noBB.filter((d) => d.nota === 'erro').length).toBeGreaterThan(0)
+  expect(SPOTS.some((s) => s.id === noBB[0]!.spot)).toBe(false)
+  await abrirNoDiaSeguinte(page)
+  await page.addInitScript((texto) => localStorage.setItem('treino-preflop', texto), JSON.stringify({ ...JSON.parse(guardado(1)), sessoes: [
+    { ...antigas[0]!, id: 'misto' },
+    { ...antigas[0]!, id: 'so-bb', decisoes: noBB },
+  ] }))
+  const erraveis = antigas[0]!.decisoes.filter((d) => d.nota === 'erro' && d.spot !== noBB[0]!.spot)
+  await page.goto('/#/relatorio/misto')
+  await expect(page.locator('.resultado h1')).toContainText('2 spots')
+  await expect(page.locator('.rever .grosseiro, .rever .marginal')).toHaveCount(new Set(erraveis.map((d) => d.spot + d.mao)).size)
+  await page.goto('/#/relatorio/so-bb')
+  await expect(page.locator('.resultado h1')).toContainText('spot que saiu do app')
+  await expect(page.locator('.rever')).toHaveCount(0)
+})
 
 test('preferências salvas pela fase 3, com opções que não existem mais, não atrapalham abrir o app', async ({ page }) => {
   await comPreferencias(page, {

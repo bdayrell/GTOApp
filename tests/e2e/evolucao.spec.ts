@@ -4,15 +4,15 @@ import { familiaDaMao } from '../../src/domain/familias.ts'
 import { comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
 import { SPOTS, comHistorico, foldaA, foldaTudo, sessaoJogada } from './historico.ts'
 
-const BB = 'bb-vs-utg-2.5x-100bb'
+const VS_UTG = 'btn-vs-utg-2.5x-100bb'
 const BTN = 'btn-rfi-2.5x-100bb'
 const SB = 'sb-rfi-3x-100bb'
 const nomeDe = (id: string) => SPOTS.find((s) => s.id === id)!.name
 
-/** Folda todas as mãos de jogo no BTN, erra uma família no BB e joga o SB sem errar. */
+/** Folda todas as mãos de jogo no open do BTN, erra uma família contra o UTG e joga o SB sem errar. */
 const HISTORICO = [
-  sessaoJogada({ id: 'a', spot: BB, haDias: 6, joga: foldaA('Ax suited') }),
-  sessaoJogada({ id: 'b', spot: BB, haDias: 5, joga: foldaA('Ax suited') }),
+  sessaoJogada({ id: 'a', spot: VS_UTG, haDias: 6, joga: foldaA('Ax suited') }),
+  sessaoJogada({ id: 'b', spot: VS_UTG, haDias: 5, joga: foldaA('Ax suited') }),
   sessaoJogada({ id: 'c', spot: BTN, haDias: 4, joga: foldaTudo }),
   sessaoJogada({ id: 'd', spot: SB, haDias: 3 }),
   sessaoJogada({ id: 'e', spot: BTN, haDias: 2, joga: foldaTudo }),
@@ -40,23 +40,23 @@ for (const tela of TELAS) {
 
       // Na página.
       await deslizar(page, tela.width * 0.8, tela.height * 0.55, paraOLado, 0)
-      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
       await expect.poll(() => paisagem(page)).not.toBe(antes)
 
       // Rolar para baixo, mesmo torto, rola a página e não troca de spot.
-      const rolagem = () => pagina(page, nomeDe(BB)).evaluate((e) => e.scrollTop)
+      const rolagem = () => pagina(page, nomeDe(BTN)).evaluate((e) => e.scrollTop)
       for (const dx of [0, -40, 40]) {
         const de = await rolagem()
         await deslizar(page, tela.width / 2, tela.height * 0.6, dx, -120)
         await expect.poll(rolagem).toBeGreaterThan(de)
         await page.waitForTimeout(250)
-        await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+        await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
       }
       const sobra = await page.locator('.paginas').evaluate((c) => c.scrollLeft % c.clientWidth)
       expect(sobra).toBeLessThan(1)
 
       // Sobre o mapa: de pé rola, de lado troca.
-      const mapa = pagina(page, nomeDe(BB)).locator('.grade')
+      const mapa = pagina(page, nomeDe(BTN)).locator('.grade')
       await mapa.evaluate((e) => e.scrollIntoView({ block: 'center' }))
       const c = (await mapa.boundingBox())!
       const [x, y] = [c.x + c.width * 0.8, tela.height * 0.55]
@@ -65,9 +65,9 @@ for (const tela of TELAS) {
       const de = await rolagem()
       await deslizar(page, x, y, 0, 60)
       await expect.poll(rolagem).toBeLessThan(de)
-      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
-      await deslizar(page, x, y, paraOLado, 0)
       await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
+      await deslizar(page, x, y, paraOLado, 0)
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(VS_UTG))
 
       // No nome.
       await page.waitForTimeout(400)
@@ -75,12 +75,12 @@ for (const tela of TELAS) {
       await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
       await page.waitForTimeout(400)
       await deslizar(page, tela.width * 0.2, 66, tela.width * 0.6, 0)
-      await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
+      await expect(nomeDaPagina(page)).toHaveText(nomeDe(VS_UTG))
     })
 
     test('o nome do spot aparece inteiro, e o próximo cortado na direita', async ({ page }) => {
       await comHistorico(page, HISTORICO)
-      for (const [i, id] of ['', BB, BTN, SB].entries()) {
+      for (const [i, id] of ['', BTN, VS_UTG, SB].entries()) {
         await page.goto(`/#/evolucao/${id}`)
         await page.reload()
         const nomes = page.locator('.nomes h1')
@@ -174,7 +174,7 @@ test('seta ao lado do acerto: desce quando o desafio fica abaixo da média dos a
 test('a mira e os leaks de quem folda demais no BTN', async ({ page }) => {
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
-  await expect(pagina(page, 'Todos os spots')).toContainText('BTN: tight. SB: perto do range.')
+  await expect(pagina(page, 'Todos os spots')).toContainText('BTN open: tight.')
   await expect(pagina(page, 'Todos os spots').locator('.leak')).toHaveCount(3)
   await expect(pagina(page, 'Todos os spots').locator('.acertos li')).toHaveCount(5)
   const btn = pagina(page, nomeDe(BTN))
@@ -189,8 +189,8 @@ test('a mira e os leaks de quem folda demais no BTN', async ({ page }) => {
 test('"Estudar" num leak abre 15 mãos daquela família naquele spot', async ({ page }) => {
   await comPreferencias(page, { avancar: false })
   await comHistorico(page, HISTORICO)
-  await page.goto(`/#/evolucao/${BB}`)
-  const cartao = pagina(page, nomeDe(BB)).locator('.leak', { hasText: 'Você folda Ax suited demais' })
+  await page.goto(`/#/evolucao/${VS_UTG}`)
+  const cartao = pagina(page, nomeDe(VS_UTG)).locator('.leak', { hasText: 'Você folda Ax suited demais' })
   await cartao.getByRole('button', { name: 'Estudar' }).click()
   await expect(contador(page)).toHaveText('1/15')
   for (let i = 0; i < 5; i++) {
@@ -217,7 +217,7 @@ test('"Seu maior leak" no Início abre o estudo daquela família', async ({ page
 
 test('do resultado do desafio, um toque leva ao estudo dos erros: só as mãos erradas, e a que errar de novo volta', async ({ page }) => {
   await comPreferencias(page, { avancar: false })
-  const desafio = sessaoJogada({ id: 'x', spot: BTN, joga: foldaA('Ax suited') })
+  const desafio = sessaoJogada({ id: 'x', spot: BTN, joga: foldaA('Ax offsuit') })
   const erradas = new Set(desafio.decisoes.filter((d) => d.nota === 'erro').map((d) => d.mao))
   expect(erradas.size).toBeGreaterThan(0)
   await comHistorico(page, [desafio])
@@ -259,7 +259,7 @@ test('Todos os spots: um cartão por spot, do que mais erra ao que menos erra; t
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
   const cartoes = pagina(page, 'Todos os spots').locator('.mapas a')
-  await expect(cartoes.locator('b')).toHaveText([nomeDe(BTN), nomeDe(BB), nomeDe(SB)])
+  await expect(cartoes.locator('b')).toHaveText([nomeDe(BTN), nomeDe(VS_UTG), nomeDe(SB)])
   await expect(cartoes.nth(0)).toContainText('tight')
   // O SB tem 30 das 60 mãos.
   await expect(cartoes.nth(2).getByRole('img', { name: '30 de 60 mãos para abrir o mapa' })).toBeVisible()
@@ -307,19 +307,19 @@ test('período: um desafio de 20 dias atrás some em "7 dias" e volta em "Tudo"'
 })
 
 test.describe('com pouca coisa para mostrar', () => {
-  test('pagou as mãos de 3bet num desafio no BB: Preguiça, e a mira desce em todas as telas', async ({ page }) => {
-    const pagaTudo = sessaoJogada({ id: 'u', spot: BB, joga: (certa) => (certa === 'raise' ? 'call' : certa) })
+  test('pagou as mãos de 3bet num desafio contra o UTG: Preguiça, e a mira desce em todas as telas', async ({ page }) => {
+    const pagaTudo = sessaoJogada({ id: 'u', spot: VS_UTG, joga: (certa) => (certa === 'raise' ? 'call' : certa) })
     await comHistorico(page, [pagaTudo])
-    await page.goto(`/#/evolucao/${BB}`)
-    const bb = pagina(page, nomeDe(BB))
-    await expect(bb).toContainText('Você paga onde o range aumenta.')
-    await expect(pagina(page, 'Todos os spots')).toContainText('BB: passive.')
-    expect(Number(await bb.locator('.mira .voce').getAttribute('cy'))).toBeGreaterThan(200)
+    await page.goto(`/#/evolucao/${VS_UTG}`)
+    const vsUtg = pagina(page, nomeDe(VS_UTG))
+    await expect(vsUtg).toContainText('Você paga onde o range aumenta.')
+    await expect(pagina(page, 'Todos os spots')).toContainText('BTN vs UTG: passive.')
+    expect(Number(await vsUtg.locator('.mira .voce').getAttribute('cy'))).toBeGreaterThan(200)
     await page.goto('/#/relatorio/u')
     await expect(page.locator('.leitura-do-jogador')).toContainText('Preguiça')
     await expect(page.getByRole('heading', { name: 'Faltou raise' })).toBeVisible()
     await page.goto('/')
-    await page.getByRole('button', { name: nomeDe(BB), exact: true }).click()
+    await page.getByRole('button', { name: nomeDe(VS_UTG), exact: true }).click()
     await expect(page.getByText('Você paga onde o range aumenta.')).toBeVisible()
   })
   test('desafio encerrado com 5 mãos: poucas mãos, sem veredito, e fora do acerto por desafio', async ({ page }) => {
@@ -400,7 +400,7 @@ test.describe('computador (1440x840)', () => {
     await semRolar(page)
     await expect(page.getByRole('button', { name: 'Spot anterior' })).toBeDisabled()
     await page.getByRole('button', { name: 'Próximo spot' }).click()
-    await expect(nomeDaPagina(page)).toHaveText(nomeDe(BB))
+    await expect(nomeDaPagina(page)).toHaveText(nomeDe(BTN))
     await page.getByRole('button', { name: nomeDe(SB) }).click()
     await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
     await expect(page.getByRole('button', { name: 'Próximo spot' })).toBeDisabled()
@@ -408,11 +408,15 @@ test.describe('computador (1440x840)', () => {
     await expect(page).toHaveURL(new RegExp(`evolucao/${SB}$`))
     await page.reload()
     await expect(nomeDaPagina(page)).toHaveText(nomeDe(SB))
-    for (const id of ['a', 'e', 'd']) {
+    for (const id of ['a', 'd']) {
       await page.goto(`/#/relatorio/${id}`)
       await expect(page.locator('.moeda')).toBeVisible()
       await semRolar(page)
     }
+    // Com mais de 13 mãos para rever, a lista rola; os botões continuam à vista.
+    await page.goto('/#/relatorio/e')
+    await expect(page.getByRole('button', { name: 'Novo desafio' })).toBeInViewport({ ratio: 1 })
+    await semSobraNaLargura(page)
   })
   test('teclado: as setas andam de mão em mão no mapa', async ({ page }) => {
     await comHistorico(page, HISTORICO)

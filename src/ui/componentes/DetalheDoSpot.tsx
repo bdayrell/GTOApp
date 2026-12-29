@@ -127,9 +127,6 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
             ))}
         </section>
         <OutraVersao maos={progresso.maosDeOutraVersao} />
-        <p class="fonte">
-          Fonte: {spot.source} (versão {spot.version})
-        </p>
       </div>
     </div>
   )

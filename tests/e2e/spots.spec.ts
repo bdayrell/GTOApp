@@ -3,10 +3,10 @@ import { spotsSemBorda } from '../../src/domain/sorteio.ts'
 import { arrastar, centro, comPreferencias, deslizar, semSobraNaLargura } from './apoio.ts'
 import { SPOTS, comHistorico, foldaTudo, sessaoJogada } from './historico.ts'
 
-const BB = 'bb-vs-utg-2.5x-100bb'
+const VS_UTG = 'btn-vs-utg-2.5x-100bb'
 const BTN = 'btn-rfi-2.5x-100bb'
 const leitura = (page: Page) => page.locator('.leitura')
-const desafioNoBB = sessaoJogada({ id: 'd1', spot: BB, joga: foldaTudo })
+const desafioVsUtg = sessaoJogada({ id: 'd1', spot: VS_UTG, joga: foldaTudo })
 
 /** Cada mão encosta na vizinha: sem espaço, borda ou contorno que vire linha. */
 async function semLinhaEntreAsMaos(page: Page) {
@@ -35,18 +35,18 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
     test.use({ viewport: tela })
 
     test('a lista diz quanto cada spot joga, os desafios e o acerto, e abre o spot', async ({ page }) => {
-      await comHistorico(page, [desafioNoBB])
+      await comHistorico(page, [desafioVsUtg])
       await page.goto('/#/spots')
       await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
-      const bb = page.locator('.item-spot', { hasText: 'BB vs open do UTG' })
-      await expect(bb).toContainText(/Joga \d+% das mãos/)
-      await expect(bb).toContainText('1 desafio em 30 dias')
-      await expect(bb.locator('strong')).toContainText(/^\d+%/)
+      const item = page.locator('.item-spot', { hasText: 'BTN vs open do UTG' })
+      await expect(item).toContainText(/Joga \d+% das mãos/)
+      await expect(item).toContainText('1 desafio em 30 dias')
+      await expect(item.locator('strong')).toContainText(/^\d+%/)
       await expect(page.locator('.item-spot', { hasText: 'Open do BTN' })).toContainText('Sem desafio em 30 dias')
       await semSobraNaLargura(page)
 
-      await bb.click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('BB vs open do UTG')
+      await item.click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('BTN vs open do UTG')
       await expect(page.locator('.grade .celula')).toHaveCount(169)
       await semSobraNaLargura(page)
       await page.getByRole('link', { name: 'Voltar' }).click()
@@ -54,14 +54,14 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
     })
 
     test('nenhuma linha entre as mãos, na lente Range e na Borda', async ({ page }) => {
-      await page.goto(`/#/spot/${BB}`)
+      await page.goto(`/#/spot/${VS_UTG}`)
       await semLinhaEntreAsMaos(page)
       await page.getByRole('button', { name: 'Borda' }).click()
       await semLinhaEntreAsMaos(page)
     })
 
     test('deslizar o dedo de lado lê mão por mão', async ({ page }) => {
-      await page.goto(`/#/spot/${BB}`)
+      await page.goto(`/#/spot/${VS_UTG}`)
       await expect(leitura(page)).toContainText('Toque ou deslize o dedo')
       const largura = (await page.locator('[data-mao="AA"]').boundingBox())!.width
       await arrastar(page, await centro(page, '[data-mao="AKs"]'), largura * 3, 0)
@@ -69,7 +69,7 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
     })
 
     test('deslizar o dedo para cima, em cima da grade, rola a página', async ({ page }) => {
-      await page.goto(`/#/spot/${BB}`)
+      await page.goto(`/#/spot/${VS_UTG}`)
       const { x, y } = await centro(page, '[data-mao="TT"]')
       await deslizar(page, x, y, 0, -200)
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100)
@@ -77,16 +77,16 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
   })
 }
 
-test('lente Range: KQs é 70% call e 30% 3bet, e quantas vezes você errou', async ({ page }) => {
-  await comHistorico(page, [desafioNoBB])
-  await page.goto(`/#/spot/${BB}`)
-  await page.locator('[data-mao="KQs"]').click()
-  await expect(leitura(page)).toContainText('KQscall 70%, 3bet 30%')
-  const errada = desafioNoBB.decisoes.find((d) => d.nota === 'erro')!.mao
+test('lente Range: AQs é 61% call e 39% 3bet, e quantas vezes você errou', async ({ page }) => {
+  await comHistorico(page, [desafioVsUtg])
+  await page.goto(`/#/spot/${VS_UTG}`)
+  await page.locator('[data-mao="AQs"]').click()
+  await expect(leitura(page)).toContainText('AQscall 61%, 3bet 39%')
+  const errada = desafioVsUtg.decisoes.find((d) => d.nota === 'erro')!.mao
   await page.locator(`[data-mao="${errada}"]`).click()
-  const vezes = desafioNoBB.decisoes.filter((d) => d.mao === errada).length
+  const vezes = desafioVsUtg.decisoes.filter((d) => d.mao === errada).length
   await expect(leitura(page)).toContainText(`Você errou ${vezes} de ${vezes} nos desafios`)
-  const naoCaiu = ['72o', '82o', '92o'].find((m) => !desafioNoBB.decisoes.some((d) => d.mao === m))!
+  const naoCaiu = ['72o', '82o', '92o'].find((m) => !desafioVsUtg.decisoes.some((d) => d.mao === m))!
   await page.locator(`[data-mao="${naoCaiu}"]`).click()
   await expect(leitura(page)).toContainText('Ainda não caiu num desafio')
 })
@@ -106,17 +106,17 @@ test('lente Borda: na troca de ação, a alguns passos dela, e a mão lida conti
   await expect(page.locator('.legenda')).toHaveText('InsaneHardMedium')
 })
 
-test('range em texto, com a fonte e a versão', async ({ page }) => {
-  await page.goto(`/#/spot/${BB}`)
-  await expect(page.locator('.em-texto')).toContainText('3bet 11bbQQ+, AKs')
-  await expect(page.locator('.em-texto')).toContainText('KQs (70%)')
-  await expect(page.locator('.fonte')).toContainText(/^Fonte: .+ \(versão \d+\)$/)
+test('range em texto, sem a fonte na tela', async ({ page }) => {
+  await page.goto(`/#/spot/${VS_UTG}`)
+  await expect(page.locator('.em-texto')).toContainText('3bet 8.5bbKK+, QQ (55%), JJ (26%)')
+  await expect(page.locator('.em-texto')).toContainText('AQs (61%)')
+  await expect(page.locator('.detalhe')).not.toContainText(/fonte|range base/i)
 })
 
 test('range que mudou: diz quantas mãos de desafio são de outra versão', async ({ page }) => {
-  const velho = { ...desafioNoBB, decisoes: desafioNoBB.decisoes.map((d) => ({ ...d, versao: 0 })) }
+  const velho = { ...desafioVsUtg, decisoes: desafioVsUtg.decisoes.map((d) => ({ ...d, versao: 0 })) }
   await comHistorico(page, [velho])
-  await page.goto(`/#/spot/${BB}`)
+  await page.goto(`/#/spot/${VS_UTG}`)
   await expect(page.locator('.detalhe')).toContainText('O range mudou: 30 mãos de outras versões ficaram fora da conta.')
 })
 

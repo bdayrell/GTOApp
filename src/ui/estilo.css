@@ -226,7 +226,7 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .vizinhas span:last-child { border-radius: 0 10px 10px 0; }
 .vizinhas .eu { z-index: 1; border-radius: 6px; outline: 3px solid var(--texto); outline-offset: -1px; font-size: 1.05rem; }
 .botoes { display: flex; gap: 8px; }
-.acao { position: relative; flex: 1; min-width: 0; min-height: 68px; padding: 6px 4px 10px; border: 0; border-radius: 16px; overflow: hidden; background: var(--cor); color: #fff; font-size: 1.1rem; font-weight: 700; line-height: 1.15; }
+.acao { position: relative; flex: 1; min-width: 0; min-height: 68px; padding: 6px 4px 10px; border: 0; border-radius: 16px; overflow: hidden; background: var(--cor); color: #fff; font-size: min(1.1rem, 4.4vw); font-weight: 700; line-height: 1.15; white-space: nowrap; }
 .acao kbd { display: none; }
 .acao .sinal { display: block; font-size: 0.92rem; font-weight: 600; }
 .acao i { position: absolute; left: 0; bottom: 0; height: 6px; background: #fff; }
@@ -555,7 +555,6 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
 .em-texto b { display: block; }
 .em-texto span { white-space: nowrap; }
 .detalhe .sub { margin: 18px 0 0; }
-.fonte { margin: 18px 0 0; color: var(--suave); font-size: 0.84rem; }
 
 /* Ajustes */
 .chave, .campo { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--painel-2); background: none; text-align: left; }
