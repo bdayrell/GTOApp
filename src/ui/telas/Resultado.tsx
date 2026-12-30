@@ -5,7 +5,6 @@ import { maosParaEstudar, type MaoParaEstudar, type Motivo } from '../../domain/
 import { resultadoDaSessao } from '../../domain/resultado.ts'
 import { acaoDominante } from '../../domain/simplificacao.ts'
 import { nomeDaAcao, type IdAcao, type Spot } from '../../domain/spot.ts'
-import { dificuldadeDe, nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import { fichaDoJogador } from '../../domain/personagem.ts'
 import { Ficha } from '../componentes/Ficha.tsx'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
@@ -25,7 +24,7 @@ interface Props {
   comErros: boolean
   /** Os erros e, se são poucos, os acertos sem firmeza. Ausente quando não há o que rever. */
   aoRever?: (() => void) | undefined
-  /** O mesmo treino outra vez. Ausente quando o range não tem mais como repetir. */
+  /** O mesmo treino outra vez. Ausente quando você parou no meio, ou quando o range não tem mais como repetir. */
   aoTreinarDeNovo?: (() => void) | undefined
   /** Quando a sessão foi um passo da jornada jogado até o fim. */
   passo?: PassoJogado | undefined
@@ -48,10 +47,9 @@ function contaDoPasso({ nome, avaliacao: a, dominou }: PassoJogado): string {
   return `${falta === 1 ? 'Faltou 1 acerto' : `Faltaram ${falta} acertos`}${onde} para passar.`
 }
 
-/** Fim do desafio e fim do estudo: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
+/** Fim de um treino: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
 export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinarDeNovo, passo }: Props) {
   const r = resultadoDaSessao(sessao, sessoes, spots)
-  const desafio = sessao.modo === 'desafio'
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
   const onde = umSpot ? umSpot.name : r.spots.length === 0 ? 'spot que saiu do app' : plural(r.spots.length, 'spot', 'spots')
 
@@ -64,32 +62,34 @@ export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinar
     ? `${nomeDoPasso(sessao.passo!.passo as Desafio)}: ${doPasso.name}`
     : sessao.tipo === 'reforco'
       ? 'Fim do reforço'
-      : desafio
-        ? `Desafio ${nomeDaDificuldade(dificuldadeDe(sessao))}: ${onde}`
-        : 'Fim do estudo'
+      : onde[0]!.toUpperCase() + onde.slice(1)
 
   // Quem venceu um passo segue em frente; os erros ficam para quem quiser.
   const segue = passo?.proximo
-  const botoes = (classe: string) =>
-    (segue || aoRever || aoTreinarDeNovo) && (
-      <div class={`pe ${classe}`}>
-        {segue && (
-          <button type="button" class="principal" onClick={segue.aoIr}>
-            {segue.texto}
-          </button>
-        )}
-        {aoRever && (
-          <button type="button" class={comErros && !segue ? 'principal' : 'secundario'} onClick={aoRever}>
-            {comErros ? 'Estudar os erros' : 'Rever acertos'}
-          </button>
-        )}
-        {aoTreinarDeNovo && !(segue && aoRever) && (
-          <button type="button" class={comErros || segue ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
-            Treinar de novo
-          </button>
-        )}
-      </div>
-    )
+  const botoes = (classe: string) => (
+    <div class={`pe ${classe}`}>
+      {segue && (
+        <button type="button" class="principal" onClick={segue.aoIr}>
+          {segue.texto}
+        </button>
+      )}
+      {aoRever && (
+        <button type="button" class={comErros && !segue ? 'principal' : 'secundario'} onClick={aoRever}>
+          {comErros ? 'Estudar os erros' : 'Rever acertos'}
+        </button>
+      )}
+      {aoTreinarDeNovo && !segue && (
+        <button type="button" class={comErros ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
+          {passo ? 'Tentar de novo' : 'Treinar de novo'}
+        </button>
+      )}
+      {!segue && !aoRever && !aoTreinarDeNovo && (
+        <a class="principal" href="#/">
+          Voltar
+        </a>
+      )}
+    </div>
+  )
 
   return (
     <main class="resultado">

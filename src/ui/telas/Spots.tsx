@@ -17,12 +17,12 @@ interface Props {
   /** O spot do endereço; ausente = só a lista. */
   aberto?: SpotDeTreino | undefined
   podeTreinar: (spot: SpotDeTreino) => boolean
-  aoEstudar: (spot: SpotDeTreino) => void
+  aoTreinar: (spot: SpotDeTreino) => void
   aoTreinarPasso: (spot: SpotDeTreino, passo: Desafio) => void
 }
 
 /** No celular, a lista e o spot são duas telas. No desktop ficam lado a lado, e a lista já abre no primeiro. */
-export function Spots({ sessoes, estados, aberto, podeTreinar, aoEstudar, aoTreinarPasso }: Props) {
+export function Spots({ sessoes, estados, aberto, podeTreinar, aoTreinar, aoTreinarPasso }: Props) {
   const largo = useLargo()
   const spot = aberto ?? (largo ? estados[0]?.spot : undefined)
   const detalhe = spot && (
@@ -31,7 +31,7 @@ export function Spots({ sessoes, estados, aberto, podeTreinar, aoEstudar, aoTrei
       spot={spot}
       estado={estados.find((e) => e.spot.id === spot.id)}
       sessoes={sessoes}
-      aoEstudar={podeTreinar(spot) ? () => aoEstudar(spot) : undefined}
+      aoTreinar={podeTreinar(spot) ? () => aoTreinar(spot) : undefined}
       aoTreinarPasso={(passo) => aoTreinarPasso(spot, passo)}
     />
   )
@@ -63,7 +63,7 @@ const NOITE_DO_DOMINADO = -0.4
 const SITUACAO = { nevoa: 'na névoa', aberto: 'em andamento', dominado: 'dominado' }
 
 /** Uma faixa de paisagem por spot, sem legenda: o céu diz a que altura você está, e a névoa, o que falta abrir. */
-function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreinar }, aberto }: { estado: EstadoDoSpot; aberto: boolean }) {
+function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreinar, insane }, aberto }: { estado: EstadoDoSpot; aberto: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const desenhar = () => desenharSerra(tela.current!, [perfilDaSerra([spot])], 0, estado === 'dominado' ? NOITE_DO_DOMINADO : noiteDo(momentoDo(atual)))
@@ -79,11 +79,11 @@ function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreina
         <span>
           <b>{spot.name}</b>
           {semTreinar && <small>{semTreinar} dias sem treino</small>}
-          <span class="so-voz">, {SITUACAO[estado]}</span>
+          <span class="so-voz">, {insane ? 'dominado no Insane' : SITUACAO[estado]}</span>
         </span>
         <i>
           {estado === 'dominado' ? (
-            <FichaDoSpot valor={ficha} tamanho={42} />
+            <FichaDoSpot valor={ficha} tamanho={42} insane={insane} />
           ) : estado === 'aberto' ? (
             <FichaEmAndamento valor={ficha} tamanho={42} parte={feitos / passos.length} />
           ) : (

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { spotsSemBorda } from '../../src/domain/sorteio.ts'
-import { arrastar, centro, comPreferencias, deslizar, semSobraNaLargura, test } from './apoio.ts'
+import { naMao, arrastar, centro, comPreferencias, deslizar, semSobraNaLargura, test } from './apoio.ts'
 import { SPOTS, comHistorico, foldaTudo, sessaoJogada } from './historico.ts'
 
 const VS_UTG = 'btn-vs-utg-2.5x-100bb'
@@ -115,12 +115,12 @@ test('range que mudou: diz quantas mãos de desafio são de outra versão', asyn
   await expect(page.locator('.detalhe')).toContainText('O range mudou: 30 mãos de outras versões ficaram fora da conta.')
 })
 
-test('"Estudar este spot" abre o estudo só dele, com a sua dificuldade; "Ver minha evolução aqui" abre a página dele', async ({ page }) => {
+test('"Treinar este spot" abre o treino só dele, com a sua dificuldade; "Ver minha evolução aqui" abre a página dele', async ({ page }) => {
   expect(spotsSemBorda(SPOTS)).toEqual([])
-  await comPreferencias(page, { tipo: 'dificil', n: 1, total: 10 })
+  await comPreferencias(page, { dificuldade: 1, total: 10 })
   await page.goto(`/#/spot/${BTN}`)
-  await page.getByRole('button', { name: 'Estudar este spot' }).click()
-  await expect(page.locator('.placa')).toHaveText('Estudo1/10')
+  await page.getByRole('button', { name: 'Treinar este spot' }).click()
+  await naMao(page, '1/10')
   await page.goBack()
   await expect(page.locator('.onde')).toContainText('Open do BTN')
   await page.goBack()

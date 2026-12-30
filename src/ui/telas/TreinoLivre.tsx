@@ -1,194 +1,127 @@
-import type { ComponentChildren } from 'preact'
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
-import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
-import { resumoDosTreinos } from '../../domain/inicio.ts'
-import type { ModoDaSessao, SessaoSalva } from '../../domain/progresso.ts'
-import { MAOS_DO_DESAFIO_A_ESCOLHER, MAOS_DO_ESTUDO } from '../../domain/quantidade.ts'
-import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { apelidosDosSpots } from '../../domain/apelidos.ts'
+import { DIFICULDADES } from '../../domain/dificuldade.ts'
+import { MAOS_DO_TREINO } from '../../domain/quantidade.ts'
+import { spotsMarcados } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
-import { spotsSemBorda } from '../../domain/sorteio.ts'
-import type { Preferencias } from '../../storage/preferencias.ts'
-import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
-import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots } from '../componentes/FolhasDoInicio.tsx'
-import { IconeAnterior, IconeTreinar } from '../componentes/Icones.tsx'
-import { Pontos } from '../componentes/Pontos.tsx'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
-import { desenharSerra } from '../serra.ts'
-import { desafioDe, estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
-import { semMovimento, useCarrossel } from '../useCarrossel.ts'
+import type { Preferencias } from '../../storage/preferencias.ts'
+import { FichaDoSpot } from '../componentes/FichaDoSpot.tsx'
+import { IconeAnterior, IconeTreinar } from '../componentes/Icones.tsx'
+import { jornada, spots as todosOsSpots } from '../dados.ts'
+import { plural } from '../formato.ts'
+import { coresDaBase, desenharMontanha, type Momento } from '../montanha.ts'
+import { treinoLivre, type Configuracao } from '../sessao.ts'
+import { AnelDoParado, type Parado } from './Jornada.tsx'
 
 interface Props {
   /** Só os que já abriram na jornada. */
   spots: SpotDeTreino[]
-  emAndamento: Sessao | null
-  sessoes: SessaoSalva[]
+  /** A montanha do Início, vista da base. */
+  cenario: { spot: SpotDeTreino; momento: Momento }
+  /** O treino livre que ficou no meio. */
+  parado: Parado | null
   aviso?: string | undefined
   prefs: Preferencias
   aoMudar: (mudanca: Partial<Preferencias>) => void
-  /** Volta para a mão em que o treino parou. */
   aoContinuar: () => void
   aoComecar: (c: Configuracao) => void
 }
 
-const DURACAO_DO_CEU_MS = 480
+/** De todos, para o nome curto não mudar quando um spot novo abre. */
+const APELIDOS = apelidosDosSpots(todosOsSpots)
+const FICHAS = new Map(jornada.map((p) => [p.spot, p.ficha]))
 
-const ceuDo = (modo: ModoDaSessao) => (modo === 'desafio' ? 1 : 0)
+/** Quantas fichas em cada fileira: a do meio é a mais larga, como a mesa. */
+const FILEIRAS: Record<number, number[]> = { 5: [3, 2], 6: [3, 3], 7: [2, 3, 2], 8: [2, 4, 2], 9: [3, 4, 2], 10: [3, 4, 3] }
+function emFileiras<T>(itens: T[]): T[][] {
+  const tamanhos = itens.length <= 4 ? [itens.length] : (FILEIRAS[itens.length] ?? Array<number>(Math.ceil(itens.length / 4)).fill(4))
+  let de = 0
+  return tamanhos.map((n) => itens.slice(de, (de += n)))
+}
 
-export function TreinoLivre({ spots, emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar }: Props) {
-  const [folha, setFolha] = useState<'spots' | 'dificuldade' | 'maos' | null>(null)
-  const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [spots, prefs.escolhidos])
-  const pagina = paginaDaSelecao(paginas, prefs.spots)
-  const selecionados = paginas[pagina]!.spots
-  const modo = emAndamento?.configuracao.modo ?? prefs.modo
-  const desafio = modo === 'desafio'
+/** A mesa da base da montanha: cada spot aberto é uma ficha em cima dela. Tocar põe ou tira a ficha do treino. */
+export function TreinoLivre({ spots, cenario, parado, aviso, prefs, aoMudar, aoComecar, aoContinuar }: Props) {
+  const [marcados, setMarcados] = useState(() => spotsMarcados(spots, prefs.spots))
+  /** Mexeu em alguma coisa: o ▶ começa outro treino, em vez de continuar o que parou. */
+  const [mudou, setMudou] = useState(false)
+  const continua = mudou ? null : parado
 
-  const resumos = useMemo(() => paginas.map((p) => resumoDosTreinos(sessoes, p.spots, Date.now())), [sessoes, paginas])
+  const tela = useRef<HTMLCanvasElement>(null)
+  const perfil = useMemo(() => perfilDaSerra([cenario.spot]), [cenario.spot])
+  useLayoutEffect(() => {
+    const desenhar = () => desenharMontanha(tela.current!, { perfil, momento: cenario.momento, aqui: 0, alvo: null, paradas: [] })
+    desenhar()
+    const olheiro = new ResizeObserver(desenhar)
+    olheiro.observe(tela.current!)
+    return () => olheiro.disconnect()
+  }, [perfil, cenario.momento])
 
-  // A paisagem acompanha o dedo, então posição e céu ficam fora do estado: desenham sem redesenhar a tela.
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const chave = useRef<HTMLDivElement>(null)
-  const perfis = useMemo(() => paginas.map((p) => perfilDaSerra(p.spots)), [paginas])
-  const paisagem = useRef({ perfis, pos: pagina, ceu: ceuDo(modo), voo: 0 })
-  paisagem.current.perfis = perfis
-
-  const pintar = () => {
-    const p = paisagem.current
-    chave.current?.style.setProperty('--p', String(p.ceu))
-    if (canvas.current) desenharSerra(canvas.current, p.perfis, p.pos, p.ceu)
+  const alternar = (spot: SpotDeTreino) => {
+    const novos = spots.filter((s) => (s === spot ? !marcados.includes(s) : marcados.includes(s)))
+    setMarcados(novos)
+    setMudou(true)
+    // Mesa vazia não é uma escolha: na próxima vez vale a última que tinha ficha.
+    if (novos.length > 0) aoMudar({ spots: novos.length === spots.length ? null : novos.map((s) => s.id) })
   }
-  const pintarCeu = (ceu: number) => {
-    paisagem.current.ceu = ceu
-    pintar()
-  }
-  const levarCeuAte = (alvo: number) => {
-    const p = paisagem.current
-    cancelAnimationFrame(p.voo)
-    const de = p.ceu
-    const duracao = semMovimento() ? 1 : DURACAO_DO_CEU_MS * Math.abs(alvo - de) + 1
-    let inicio: number | null = null
-    const quadro = (t: number) => {
-      inicio ??= t
-      const feito = Math.min(1, (t - inicio) / duracao)
-      pintarCeu(de + (alvo - de) * (1 - (1 - feito) ** 3))
-      if (feito < 1) p.voo = requestAnimationFrame(quadro)
-    }
-    p.voo = requestAnimationFrame(quadro)
+  const ajustar = (mudanca: Partial<Preferencias>) => {
+    aoMudar(mudanca)
+    setMudou(true)
   }
 
-  const { caixa, aoRolar, irParaPagina } = useCarrossel({
-    total: paginas.length,
-    pagina,
-    aoMover: (pos) => {
-      paisagem.current.pos = pos
-      pintar()
-    },
-    aoTrocar: (nova) => aoMudar({ spots: nova === 0 ? null : paginas[nova]!.spots.map((s) => s.id) }),
-  })
-  useEffect(() => () => cancelAnimationFrame(paisagem.current.voo), [])
-
-  const dificuldade = desafio ? prefs.nDesafio : prefs.tipo === 'facil' ? 0 : prefs.n
-  const semBorda = dificuldade === 0 ? [] : spotsSemBorda(selecionados)
-  const impedimento =
-    semBorda.length > 0 && !emAndamento
-      ? `${semBorda.map((s) => s.name).join(', ')} não tem borda. Use a dificuldade Easy.`
-      : null
-
-  const iniciar = () => aoComecar((desafio ? desafioDe : estudoDe)(selecionados, prefs))
-  const escolherSpots = (classe: string) => (
-    <button type="button" class={`escolher ${classe}`} onClick={() => setFolha('spots')}>
-      Escolher spots
-    </button>
-  )
-
+  const { borda, lado, feltro, chao } = coresDaBase(cenario.momento)
   return (
-    <main class="inicio">
-      <div class="cena">
-        <canvas ref={canvas} aria-hidden="true" />
-        <div class="marca">
-          <a href="#/">
-            <IconeAnterior />
-            Treino livre
-          </a>
-          {escolherSpots('so-celular')}
-        </div>
-        <div ref={caixa} class="carrossel" tabIndex={0} role="group" aria-label="Spots, arraste para o lado" onScroll={aoRolar}>
-          {paginas.map((p, i) => (
-            <div key={p.id} class="slide" aria-hidden={i !== pagina}>
-              <h1>{p.nome}</h1>
-              <p>{resumos[i]}</p>
+    <main class="livre" style={{ '--borda': borda, '--lado': lado, '--feltro-daqui': feltro, '--chao': chao }}>
+      <canvas ref={tela} aria-hidden="true" />
+      <header>
+        <a href="#/" aria-label="Voltar ao Início">
+          <IconeAnterior />
+        </a>
+        <h1>{marcados.length === 1 ? marcados[0]!.name : marcados.length === 0 ? 'Escolha um spot' : plural(marcados.length, 'spot', 'spots')}</h1>
+      </header>
+      {aviso && <p class="recado" role="alert">{aviso}</p>}
+      <div class="mesa-da-base">
+        <i />
+        <div class="monte" role="group" aria-label="Spots" data-fileiras={emFileiras(spots).length}>
+          {emFileiras(spots).map((fileira) => (
+            <div key={fileira[0]!.id}>
+              {fileira.map((s) => (
+                <button key={s.id} type="button" role="checkbox" aria-checked={marcados.includes(s)} aria-label={s.name} onClick={() => alternar(s)}>
+                  <FichaDoSpot valor={FICHAS.get(s.id) ?? 0} tamanho={50} />
+                  <span>{APELIDOS.get(s.id)}</span>
+                </button>
+              ))}
             </div>
           ))}
         </div>
-        <Pontos nomes={paginas.map((p) => p.nome)} pagina={pagina} aoIr={irParaPagina}>
-          {escolherSpots('so-largo')}
-        </Pontos>
       </div>
-
-      <div class="lancar">
-        {(aviso || impedimento) && <p class="recado" role="alert">{impedimento ?? aviso}</p>}
-        {!emAndamento && (
-          <ChaveDeModo
-            modo={prefs.modo}
-            caixa={chave}
-            posicao={() => paisagem.current.ceu}
-            aoArrastar={(p) => {
-              cancelAnimationFrame(paisagem.current.voo)
-              pintarCeu(p)
-            }}
-            aoEscolher={(m) => {
-              aoMudar({ modo: m })
-              levarCeuAte(ceuDo(m))
-            }}
-          />
-        )}
-        {emAndamento ? (
-          <button type="button" class="principal" onClick={aoContinuar}>
-            <IconeTreinar />
-            Continuar
-          </button>
-        ) : (
-          <button type="button" class="principal" disabled={impedimento !== null} onClick={iniciar}>
-            <IconeTreinar />
-            Iniciar
-          </button>
-        )}
-        <div class="ajustes-treino">
-          <Ajuste nome="Dificuldade" aoTocar={() => setFolha('dificuldade')}>
-            {nomeDaDificuldade(dificuldade)}
-          </Ajuste>
-          <Ajuste nome="Mãos" aoTocar={() => setFolha('maos')}>
-            {desafio ? prefs.totalDesafio : prefs.total || 'Livre'}
-          </Ajuste>
+      <div class="ajustes-da-mesa">
+        <button
+          type="button"
+          class="ir"
+          aria-label={continua ? 'Continuar' : 'Iniciar'}
+          disabled={marcados.length === 0}
+          onClick={() => (continua ? aoContinuar() : aoComecar(treinoLivre(marcados, prefs)))}
+        >
+          {continua && <AnelDoParado parado={continua} />}
+          <IconeTreinar />
+        </button>
+        <div class="fila" role="group" aria-label="Dificuldade">
+          {DIFICULDADES.map(({ valor, nome }) => (
+            <button key={valor} type="button" aria-pressed={valor === prefs.dificuldade} onClick={() => ajustar({ dificuldade: valor })}>
+              {nome}
+            </button>
+          ))}
+        </div>
+        <div class="fila" role="group" aria-label="Mãos">
+          <small aria-hidden="true">Mãos</small>
+          {MAOS_DO_TREINO.map((n) => (
+            <button key={n} type="button" aria-label={n ? `${n} mãos` : 'Até eu parar'} aria-pressed={n === prefs.total} onClick={() => ajustar({ total: n })}>
+              {n || '∞'}
+            </button>
+          ))}
         </div>
       </div>
-
-      {folha === 'spots' && (
-        <FolhaDeSpots spots={spots} sessoes={sessoes} marcadosAntes={selecionados.map((s) => s.id)} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
-      )}
-      {folha === 'dificuldade' && (
-        <FolhaDeDificuldade
-          valor={dificuldade}
-          exemplo={selecionados[0]!}
-          nota="O acerto só se compara com treinos desta dificuldade."
-          aoFechar={() => setFolha(null)}
-          aoMudar={(n) => aoMudar(desafio ? { nDesafio: n } : n === 0 ? { tipo: 'facil' } : { tipo: 'dificil', n })}
-        />
-      )}
-      {folha === 'maos' && (
-        <FolhaDeMaos
-          curva={desafio ? MAOS_DO_DESAFIO_A_ESCOLHER : MAOS_DO_ESTUDO}
-          total={desafio ? prefs.totalDesafio : prefs.total}
-          aoFechar={() => setFolha(null)}
-          aoMudar={(n) => aoMudar(desafio ? { totalDesafio: n } : { total: n })}
-        />
-      )}
     </main>
   )
 }
-
-const Ajuste = ({ nome, aoTocar, children }: { nome: string; aoTocar: () => void; children: ComponentChildren }) => (
-  <button type="button" class="ajuste" onClick={aoTocar}>
-    <small>{nome}</small>
-    <b>{children}</b>
-  </button>
-)

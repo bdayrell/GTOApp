@@ -154,6 +154,18 @@ A R6 (pintar a linha) é opcional: o usuário decide depois de usar o resto.
 
 ---
 
+## Jornada
+
+Aprovada em 30/12/2026. Regras em `decisoes.md`, seções 5, 6 e 12. Cada pacote parte da branch do anterior, e nada entra na `main` sem o ok do usuário.
+
+- **`jornada-1-treino`**: cartas que seguem a ação, puxador do range, ordem única de spots.
+- **`jornada-2-dados`**: estudo e desafio contam, última sessão contra a média, mapa de erros novo, banco no aparelho, apagar tudo.
+- **`jornada-3-reforco`**: leaks agrupados e um pouco de tudo.
+- **`jornada-4-jornada`**: Início novo, passos, fichas, trilha em Spots, treino livre.
+- **`jornada-5-bichos`**: oito bichos, frequência de raise, quem já apareceu. Na mesma branch, as correções do primeiro teste no celular: Treino livre na mesa, fichas no raise e no call, parar e continuar um passo, menos texto.
+
+---
+
 ## Fase 4: além do MVP
 
 - Editor visual de range (pintar a grade) e importar texto colado no app.

@@ -4,7 +4,7 @@ import type { Decisao } from '../domain/pontuacao.ts'
 import { decidir } from '../domain/pontuacao.ts'
 import { dificuldadeDoPasso, ehBase, MAOS_DO_PASSO, maosDoPasso, type Desafio } from '../domain/jornada.ts'
 import { repetirMaisTarde, type MaoParaRever } from '../domain/rever.ts'
-import { criarSorteador, sortearMao, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
+import { criarSorteador, sortearMao, spotsSemBorda, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
 import type { SessaoSalva, TipoDaSessao } from '../domain/progresso.ts'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import type { IdAcao } from '../domain/spot.ts'
@@ -20,33 +20,23 @@ interface Origem {
 
 export type Configuracao = Origem &
   (
-  /** Metade fold e metade jogo, com nota a cada mão e sem range (decisões, T7). `n` é a dificuldade. */
+  /** Sem o range: os passos da jornada depois da base. `n` é a dificuldade. */
   | { modo: 'desafio'; spots: SpotDeTreino[]; total: number; n: number }
   | {
       modo: 'estudo'
       spots: SpotDeTreino[]
       /** `rever` é "Estudar os erros": cada mão uma vez, e a que errar de novo volta. */
       sorteio: ModoDeSorteio | { tipo: 'rever'; maos: MaoParaRever[] }
-      /** null = livre, até encerrar (ou até acabar a fila). */
+      /** null = até você parar (ou até acabar a fila). */
       total: number | null
     }
   )
 
-/** Estudo com as suas preferências. */
-export const estudoDe = (spots: SpotDeTreino[], prefs: Preferencias): Configuracao => ({
-  modo: 'estudo',
-  spots,
-  sorteio: prefs.tipo === 'facil' ? { tipo: 'facil' } : { tipo: 'dificil', n: prefs.n },
-  total: prefs.total === 0 ? null : prefs.total,
-})
-
-/** Desafio com as suas preferências. */
-export const desafioDe = (spots: SpotDeTreino[], prefs: Preferencias): Configuracao => ({
-  modo: 'desafio',
-  spots,
-  total: prefs.totalDesafio,
-  n: prefs.nDesafio,
-})
+/** Treino livre: com o range à mão no puxador. Spot em que o range não muda nunca não tem mão difícil, e joga com qualquer uma. */
+export function treinoLivre(spots: SpotDeTreino[], { dificuldade, total }: Pick<Preferencias, 'dificuldade' | 'total'>): Configuracao {
+  const n = spotsSemBorda(spots).length > 0 ? 0 : dificuldade
+  return { modo: 'estudo', spots, sorteio: n === 0 ? { tipo: 'facil' } : { tipo: 'dificil', n }, total: total === 0 ? null : total }
+}
 
 /** Um passo da jornada. A base tem o range à mão; os outros, não. */
 export function treinoDoPasso(passo: Desafio, spot: SpotDeTreino, anteriores: SpotDeTreino[]): Configuracao {
@@ -61,7 +51,7 @@ export interface Sessao {
   inicio: number
   configuracao: Configuracao
   aleatorio: Sorteador
-  /** As mãos já definidas no começo: as do desafio ou os erros a rever. Vazia no estudo com sorteio. */
+  /** As mãos já definidas no começo. Vazia quando cada uma é sorteada na hora. */
   fila: MaoSorteada[]
   atual: MaoSorteada
   decisoes: Decisao[]
@@ -95,6 +85,10 @@ function filaDe(c: Configuracao, aleatorio: Sorteador): MaoSorteada[] {
     return maosDoPasso(c.passo.passo, spot!, { duasPartes, anteriores }, aleatorio)
   }
   if (c.modo === 'desafio') return sortearDesafio(c.spots, aleatorio, c.total, c.n)
+  // Com um número de mãos, metade é de fold e metade de jogo; até parar, cada mão é sorteada na hora.
+  if (c.sorteio.tipo === 'facil' || c.sorteio.tipo === 'dificil') {
+    return c.tipo || c.total === null ? [] : sortearDesafio(c.spots, aleatorio, c.total, c.sorteio.tipo === 'facil' ? 0 : c.sorteio.n)
+  }
   if (c.sorteio.tipo !== 'rever') return []
   return c.sorteio.maos.map((m) => ({ ...m, cartas: umDe(combosDaMao(m.mao), aleatorio) }))
 }
@@ -154,25 +148,43 @@ export function proxima(s: Sessao): Sessao {
   return { ...s, atual: s.fila[s.decisoes.length] ?? sortear(s.configuracao, s.aleatorio), respondida: false, olhou: false }
 }
 
-const CHAVE_DA_SESSAO = 'treino-preflop:em-andamento'
+/** Um passo da jornada parado no meio espera por você, mesmo que um treino livre comece depois. */
+export interface EmAndamento {
+  passo: Sessao | null
+  outro: Sessao | null
+  /** Qual dos dois está na tela do treino. */
+  naTela: 'passo' | 'outro'
+}
+export type Lugar = EmAndamento['naTela']
+export const lugarDe = (c: Configuracao): Lugar => (c.passo ? 'passo' : 'outro')
+const NADA: EmAndamento = { passo: null, outro: null, naTela: 'outro' }
 
-/** O navegador pode recarregar a página quando você sai do app e volta. A sessão fica guardada até a aba fechar. */
-export function guardarSessao(s: Sessao | null): void {
-  try {
-    if (!s) return sessionStorage.removeItem(CHAVE_DA_SESSAO)
+const CHAVE = 'treino-preflop:em-andamento'
+
+/** Fica no aparelho: dá para fechar o app no meio e continuar no outro dia. */
+export function guardarEmAndamento({ passo, outro, naTela }: EmAndamento): void {
+  const paraTexto = (s: Sessao | null) => {
+    if (!s) return null
     const { aleatorio: _, configuracao, ...resto } = s
-    sessionStorage.setItem(CHAVE_DA_SESSAO, JSON.stringify({ ...resto, configuracao: { ...configuracao, spots: configuracao.spots.map((x) => x.id) } }))
+    return { ...resto, configuracao: { ...configuracao, spots: configuracao.spots.map((x) => x.id) } }
+  }
+  try {
+    if (!passo && !outro) return localStorage.removeItem(CHAVE)
+    localStorage.setItem(CHAVE, JSON.stringify({ passo: paraTexto(passo), outro: paraTexto(outro), naTela }))
   } catch {
-    // Sem espaço: só não volta depois de recarregar.
+    // Sem espaço: só não volta depois de fechar.
   }
 }
-export function recuperarSessao(): Sessao | null {
+export function recuperarEmAndamento(): EmAndamento {
   try {
-    const s = JSON.parse(sessionStorage.getItem(CHAVE_DA_SESSAO) ?? 'null')
-    if (!s) return null
-    const spots = s.configuracao.spots.map((id: string) => spotPorId.get(id))
-    return spots.every(Boolean) ? { ...s, configuracao: { ...s.configuracao, spots }, aleatorio: criarSorteador(novaSemente()) } : null
+    const salvo = JSON.parse(localStorage.getItem(CHAVE) ?? 'null')
+    if (!salvo) return NADA
+    const ler = (s: any): Sessao | null => {
+      const spots = s?.configuracao.spots.map((id: string) => spotPorId.get(id))
+      return spots?.every(Boolean) ? { ...s, configuracao: { ...s.configuracao, spots }, aleatorio: criarSorteador(novaSemente()) } : null
+    }
+    return { passo: ler(salvo.passo), outro: ler(salvo.outro), naTela: salvo.naTela === 'passo' ? 'passo' : 'outro' }
   } catch {
-    return null
+    return NADA
   }
 }

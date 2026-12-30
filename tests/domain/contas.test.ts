@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { diferencaDaMedia, queContam, queMedem, ultimaEMedia, ultimosSpots } from '../../src/domain/contas.ts'
+import { diferencaDaMedia, queContam, queMedem, spotsNaEvolucao, ultimaEMedia, ultimosSpots } from '../../src/domain/contas.ts'
 import { btnOpen, comRange, jogar, noDia, sessaoDe, vezes } from './ajuda.ts'
 
 const btn = btnOpen('22+')
@@ -56,4 +56,11 @@ test('os últimos spots treinados, do mais recente para trás; reforço não con
   const sessoes = spots.map((s, i) => sessaoDe('desafio', s.id, i, noDia(i + 1, jogar(s, ['AA', 'raise']))))
   sessoes.push({ ...sessaoDe('estudo', 'r', 9, noDia(9, jogar(spots[0]!, ['AA', 'raise']))), tipo: 'reforco' })
   expect(ultimosSpots(sessoes, spots, 3).map((s) => s.id)).toEqual(['d', 'c', 'b'])
+})
+
+test('a Evolução mostra os spots abertos e os que já têm mãos jogadas, na ordem de aprender; os outros esperam', () => {
+  const spots = [{ ...btn, id: 'a' }, btn, { ...btn, id: 'c' }]
+  expect(ids(spotsNaEvolucao(spots, [spots[0]!], []))).toEqual(['a'])
+  // Jogado antes de a jornada existir, e com o range aberto: sumir seria pior que aparecer vazio.
+  expect(ids(spotsNaEvolucao(spots, [spots[0]!], [sessaoDe('estudo', 'e', 1, comRange(maos(1)))]))).toEqual(['a', btn.id])
 })

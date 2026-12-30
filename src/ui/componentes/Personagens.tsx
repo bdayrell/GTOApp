@@ -36,6 +36,41 @@ const DESENHOS: Record<Personagem, ComponentChildren> = {
       <path d="M47 79.50Q50 81.50 53 79.50" stroke={TINTA} stroke-width="2" stroke-linecap="round" fill="none" />
     </>
   ),
+  avestruz: (
+    <>
+      <path d="M22 100C22 78 32 68 50 68S78 78 78 100z" fill={ESCURO} />
+      <path d="M26 88Q32 78 38 88M44 84Q50 74 56 84M62 88Q68 78 74 88" stroke={C} stroke-width="5" stroke-linecap="round" fill="none" />
+      <path d="M43 78C46 66 45 58 45 48H55C55 58 54 66 57 78z" fill={CLARO} />
+      <path d="M50 13C64 13 72 23 72 34S63 54 50 54 28 45 28 34 36 13 50 13z" fill={C} />
+      <path d="M43 14C40 8 36 6 32 6M50 13V3M57 14C60 8 64 6 68 6" stroke={ESCURO} stroke-width="3.6" stroke-linecap="round" fill="none" />
+      <circle cx="38" cy="30" r="10.5" fill={CREME} />
+      <circle cx="62" cy="30" r="10.5" fill={CREME} />
+      <Olho x={40} y={31} r={5} />
+      <Olho x={60} y={31} r={5} />
+      <path d="M26 24Q32 17 41 19M74 24Q68 17 59 19" stroke={ESCURO} stroke-width="3.4" stroke-linecap="round" fill="none" />
+      <path d="M36 44Q50 35 64 44 60 53 50 53T36 44z" fill="#f0b46c" />
+      <path d="M37 45Q50 49 63 45" stroke={TINTA} stroke-width="2.2" stroke-linecap="round" fill="none" />
+    </>
+  ),
+  guaxinim: (
+    <>
+      <path d="M17 44C10 30 12 16 19 12 28 13 36 20 40 28zM83 44C90 30 88 16 81 12 72 13 64 20 60 28z" fill={ESCURO} />
+      <path d="M22 34C18 27 19 21 22 19 27 21 31 25 33 29zM78 34C82 27 81 21 78 19 73 21 69 25 67 29z" fill={CLARO} />
+      <path d="M50 20C74 20 86 36 86 52 86 66 68 84 50 84S14 66 14 52C14 36 26 20 50 20z" fill={C} />
+      <path d="M50 24C54 34 55 42 54 50H46C45 42 46 34 50 24z" fill={ESCURO} />
+      <path d="M46 44C36 34 20 40 15 56 24 66 40 64 47 54zM54 44C64 34 80 40 85 56 76 66 60 64 53 54z" fill={CREME} />
+      <path d="M46 46C37 39 24 43 19 55 27 62 40 60 46 53zM54 46C63 39 76 43 81 55 73 62 60 60 54 53z" fill={TINTA} />
+      <circle cx="35" cy="51" r="5.4" fill={CREME} />
+      <circle cx="65" cy="51" r="5.4" fill={CREME} />
+      <circle cx="36.50" cy="51.50" r="2.80" fill={TINTA} />
+      <circle cx="63.50" cy="51.50" r="2.80" fill={TINTA} />
+      <path d="M50 56C60 56 66 64 64 73 60 81 55 84 50 84S40 81 36 73C34 64 40 56 50 56z" fill={CREME} />
+      <ellipse cx="50" cy="63" rx="6" ry="4.4" fill={TINTA} />
+      <path d="M50 67V71M42 72Q46 77 50 71.50 54 77 58 72" stroke={TINTA} stroke-width="2.4" stroke-linecap="round" fill="none" />
+      <Carta x={18} y={84} giro={-18} naipe="ouros" />
+      <Carta x={82} y={84} giro={18} naipe="espadas" />
+    </>
+  ),
   polvo: (
     <>
       <g fill="none" stroke-linecap="round" stroke-width="9.50">

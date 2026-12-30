@@ -4,5 +4,5 @@ simplify:
   minFreq: 0.15   # ações abaixo disso viram 0 e somam na ação dominante
   maxFreq: 0.85   # ação dominante a partir disso vira 100%
 hardMode:
-  defaultN: 2     # nível máximo de borda sorteado no modo difícil (1 a 3)
+  defaultN: 3     # a dificuldade de quem ainda não escolheu: 3 = Medium, 2 = Hard, 1 = Insane
 slowDecisionSeconds: 5   # acerto acima disso conta como "acerto lento"

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
-import { queContam } from '../../domain/contas.ts'
+import { queContam, spotsNaEvolucao } from '../../domain/contas.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import type { Desafio, EstadoDoSpot } from '../../domain/jornada.ts'
 import { TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
@@ -26,12 +26,12 @@ interface Props {
   /** Ausente em spot de fora da jornada. */
   estado: EstadoDoSpot | undefined
   /** Ausente enquanto o spot está na névoa. */
-  aoEstudar: (() => void) | undefined
+  aoTreinar: (() => void) | undefined
   aoTreinarPasso: (passo: Desafio) => void
 }
 
 /** O que é certo neste spot: a grade nas lentes Range e Borda, o range em texto e de onde ele veio. */
-export function DetalheDoSpot({ spot, sessoes, estado, aoEstudar, aoTreinarPasso }: Props) {
+export function DetalheDoSpot({ spot, sessoes, estado, aoTreinar, aoTreinarPasso }: Props) {
   const largo = useLargo()
   const [mao, setMao] = useState<Mao | null>(null)
   const [lente, setLente] = useState<Lente>('range')
@@ -107,18 +107,20 @@ export function DetalheDoSpot({ spot, sessoes, estado, aoEstudar, aoTreinarPasso
       </div>
       <div>
         <div class="proximos">
-          {aoEstudar ? (
-            <button type="button" class="principal" onClick={aoEstudar}>
+          {aoTreinar ? (
+            <button type="button" class="principal" onClick={aoTreinar}>
               <IconeTreinar />
-              Estudar este spot
+              Treinar este spot
             </button>
           ) : (
             <p class="fechado">Abre quando você dominar o {estado!.espera!.name}.</p>
           )}
-          <a class="secundario" href={`#/evolucao/${spot.id}`}>
-            <IconeEvolucao />
-            Ver minha evolução aqui
-          </a>
+          {spotsNaEvolucao([spot], aoTreinar ? [spot] : [], sessoes).length > 0 && (
+            <a class="secundario" href={`#/evolucao/${spot.id}`}>
+              <IconeEvolucao />
+              Ver minha evolução aqui
+            </a>
+          )}
         </div>
         {estado && estado.estado !== 'nevoa' && (
           <section class="em-texto">

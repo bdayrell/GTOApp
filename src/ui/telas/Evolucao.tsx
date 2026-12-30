@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { apelidosDosSpots } from '../../domain/apelidos.ts'
-import { queContam, ultimosSpots } from '../../domain/contas.ts'
+import { nosSpots, queContam, ultimosSpots } from '../../domain/contas.ts'
+import { album } from '../../domain/personagem.ts'
 import { evolucaoDoSpot, pontosDaMira, treinosMedidos, type TreinoMedido } from '../../domain/evolucao.ts'
 import { leaks, type Leak, type LeakFechado } from '../../domain/leaks.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
@@ -21,9 +22,11 @@ import { MiniGrade } from '../componentes/MiniGrade.tsx'
 import { daUltimaEDaMedia, Mira } from '../componentes/Mira.tsx'
 import { OutraVersao } from '../componentes/OutraVersao.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
+import { Album } from '../componentes/Album.tsx'
+import { FrequenciaDeRaise } from '../componentes/FrequenciaDeRaise.tsx'
 import { Semana } from '../componentes/Semana.tsx'
 import { Tendencia } from '../componentes/Tendencia.tsx'
-import { spotPorId, spots } from '../dados.ts'
+import { spotPorId, spots as todosOsSpots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
 import { trocarPor } from '../rota.ts'
 import { LARGURA_DE_DESKTOP, desenharSerra } from '../serra.ts'
@@ -36,11 +39,8 @@ const PERIODOS = [
 ]
 type Periodo = (typeof PERIODOS)[number]
 
-/** O spot de cada página; a primeira é a de todos. */
-const PAGINAS: (SpotDeTreino | null)[] = [null, ...spots]
-const NOMES = PAGINAS.map((s) => s?.name ?? 'Todos os spots')
-const PERFIS = PAGINAS.map((s) => perfilDaSerra(s ? [s] : spots))
-const APELIDOS = apelidosDosSpots(spots)
+/** De todos, para o nome curto não mudar quando um spot novo abre. */
+const APELIDOS = apelidosDosSpots(todosOsSpots)
 
 const LEAKS_NA_TELA = 3
 /** Nove pontos na mira viram um borrão: só os spots que você treinou por último. */
@@ -53,13 +53,20 @@ const PAROU_MS = 150
 
 interface Props {
   sessoes: SessaoSalva[]
+  /** Os que a jornada abriu e os que já têm mãos jogadas. Os outros entram quando abrirem. */
+  spots: SpotDeTreino[]
   /** O spot do endereço; ausente = todos. */
   spotAberto?: string | undefined
   aoReforcar: (l: Leak[]) => void
 }
 
-export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
-  const doEndereco = Math.max(0, PAGINAS.findIndex((s) => s?.id === spotAberto))
+export function Evolucao({ sessoes, spots, spotAberto, aoReforcar }: Props) {
+  /** O spot de cada página; a primeira é a de todos. */
+  const [paginas, nomesDasPaginas, perfis] = useMemo(() => {
+    const todas: (SpotDeTreino | null)[] = [null, ...spots]
+    return [todas, todas.map((s) => s?.name ?? 'Todos os spots'), todas.map((s) => perfilDaSerra(s ? [s] : spots))] as const
+  }, [spots])
+  const doEndereco = Math.max(0, paginas.findIndex((s) => s?.id === spotAberto))
   const [pagina, setPagina] = useState(doEndereco)
   const [periodo, setPeriodo] = useState(PERIODOS[1]!)
   const [escolhendo, setEscolhendo] = useState(false)
@@ -84,9 +91,9 @@ export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
       h.style.transform = `translateX(${inicio(i) - andou}px) scale(${escalas[i]})`
       h.style.opacity = String(Math.max(0, longe <= 0 ? 1 + longe * 1.4 : 1 - Math.min(1, longe) * 0.62 - Math.max(0, longe - 1)))
     })
-    desenharSerra(canvas.current!, PERFIS, pos, 1)
+    desenharSerra(canvas.current!, perfis, pos, 1)
   }
-  const { caixa, aoRolar, irParaPagina } = useCarrossel({ total: PAGINAS.length, pagina, aoMover: mover, aoTrocar: setPagina })
+  const { caixa, aoRolar, irParaPagina } = useCarrossel({ total: paginas.length, pagina, aoMover: mover, aoTrocar: setPagina })
 
   // A largura dos nomes só vale depois que a fonte chega.
   useEffect(() => {
@@ -100,7 +107,7 @@ export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
   // O endereço acompanha a página, para o voltar do Android trazer de volta ao mesmo spot.
   useEffect(() => {
     if (pagina === doEndereco) return
-    const t = setTimeout(() => trocarPor(['evolucao', PAGINAS[pagina]?.id].filter(Boolean).join('/')), PAROU_MS)
+    const t = setTimeout(() => trocarPor(['evolucao', paginas[pagina]?.id].filter(Boolean).join('/')), PAROU_MS)
     return () => clearTimeout(t)
   }, [pagina])
   // E o contrário: tocar em Evolução no menu leva a "Todos os spots".
@@ -111,16 +118,16 @@ export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
   // Uma vez por período: deslizar não refaz as contas nem as grades.
   const conteudo = useMemo(() => {
     const doPeriodo = porPeriodo(sessoes, periodo.dias, Date.now())
-    return PAGINAS.map((spot, i) => (
-      <section key={NOMES[i]} class="rolar" aria-label={NOMES[i]}>
+    return paginas.map((spot, i) => (
+      <section key={nomesDasPaginas[i]} class="rolar" aria-label={nomesDasPaginas[i]}>
         {spot ? (
           <PaginaDoSpot spot={spot} sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoReforcar={aoReforcar} />
         ) : (
-          <PaginaDeTodos sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoReforcar={aoReforcar} />
+          <PaginaDeTodos spots={spots} sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoReforcar={aoReforcar} />
         )}
       </section>
     ))
-  }, [sessoes, periodo])
+  }, [sessoes, periodo, spots])
 
   return (
     <main class="evolucao">
@@ -141,13 +148,13 @@ export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
           </button>
         </p>
         <div ref={nomes} class="nomes">
-          {NOMES.map((nome, i) => (
+          {nomesDasPaginas.map((nome, i) => (
             <h1 key={nome} aria-hidden={i !== pagina}>
               {nome}
             </h1>
           ))}
         </div>
-        <Pontos nomes={NOMES} pagina={pagina} aoIr={irParaPagina} />
+        <Pontos nomes={nomesDasPaginas} pagina={pagina} aoIr={irParaPagina} />
       </header>
       <div ref={caixa} class="paginas" tabIndex={0} role="group" aria-label="Spots, arraste para o lado" onScroll={aoRolar}>
         {conteudo}
@@ -183,7 +190,7 @@ interface PropsDaPagina {
   aoReforcar: (l: Leak[]) => void
 }
 
-function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
+function PaginaDeTodos({ spots, sessoes, todas, periodo, aoReforcar }: PropsDaPagina & { spots: SpotDeTreino[] }) {
   const jogados = ultimosSpots(sessoes, spots, SPOTS_NA_MIRA).flatMap((spot) => {
     const { mira } = evolucaoDoSpot(sessoes, spot)
     return mira ? [{ mira, nome: APELIDOS.get(spot.id)! }] : []
@@ -200,7 +207,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
         <h2>Sua mira</h2>
         <p class="sub">{naMira.length === 0 ? leituraDaMira(jogados[0]!.mira) : jogados.map((j) => `${j.nome}: ${ladoDaMira(j.mira)}.`).join(' ')}</p>
       </section>
-      <MapasPorSpot sessoes={sessoes} />
+      <MapasPorSpot spots={spots} sessoes={sessoes} />
       <div>
         <Leaks abertos={abertos} aoReforcar={aoReforcar} />
         <Corrigidos lista={fechados} />
@@ -211,6 +218,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
           }))}
         />
         <Semana sessoes={todas} />
+        <Album vezes={album(todas, spots)} />
       </div>
     </div>
   )
@@ -246,6 +254,7 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoReforcar }: PropsDaPagi
         <Leaks abertos={abertos} aoReforcar={aoReforcar} umSpot />
         <Corrigidos lista={fechados} />
         <Acertos treinos={treinosMedidos(sessoes, [spot])} diferenca={e.diferenca} />
+        <FrequenciaDeRaise spot={spot} decisoes={nosSpots(queContam(sessoes), [spot]).flatMap((s) => s.decisoes)} />
         {outraVersao}
       </div>
     </div>
@@ -253,7 +262,7 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoReforcar }: PropsDaPagi
 }
 
 /** Cada spot tem o seu range, então o mapa é por spot: aqui estão todos, na ordem de aprender, como nas outras telas. */
-function MapasPorSpot({ sessoes }: { sessoes: SessaoSalva[] }) {
+function MapasPorSpot({ spots, sessoes }: { spots: SpotDeTreino[]; sessoes: SessaoSalva[] }) {
   const linhas = spots.map((spot) => ({ spot, e: evolucaoDoSpot(sessoes, spot) }))
   return (
     <section class="secao">
@@ -347,8 +356,10 @@ function Acertos({ treinos, diferenca = null }: { treinos: (TreinoMedido & { emb
           <ol class="acertos">
             {naTela.map((d) => (
               <li key={d.id} title={`${dia(d.inicio)}, ${plural(d.maos, 'mão', 'mãos')}, ${nomeDaDificuldade(d.n)}`}>
-                {porcento(d.parcelaDeAcertos)}
-                <i style={{ height: `${d.parcelaDeAcertos * ALTURA_DA_BARRA_PX}px` }}>{variam && nomeDaDificuldade(d.n)[0]}</i>
+                <span>
+                  {porcento(d.parcelaDeAcertos)}
+                  <i style={{ height: `${d.parcelaDeAcertos * ALTURA_DA_BARRA_PX}px` }}>{variam && nomeDaDificuldade(d.n)[0]}</i>
+                </span>
                 {d.embaixo}
               </li>
             ))}

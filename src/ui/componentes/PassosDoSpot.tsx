@@ -1,15 +1,4 @@
-import {
-  ACERTOS_NO_NOVO,
-  ACERTOS_PARA_VENCER,
-  MAOS_DO_PASSO,
-  dificuldadeDoPasso,
-  ehBase,
-  nomeDoPasso,
-  type Desafio,
-  type EstadoDoSpot,
-  type Passo,
-} from '../../domain/jornada.ts'
-import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
+import { ehBase, nomeDoPasso, type Desafio, type EstadoDoSpot, type Passo } from '../../domain/jornada.ts'
 import { IconeTreinar } from './Icones.tsx'
 
 /** "Base 2 de 2" quando a base tem duas partes; nos outros passos, só o nome. */
@@ -18,12 +7,16 @@ export function tituloDoPasso(passo: Desafio, passos: Passo[]): string {
   return `Base, ${passo === 'base' ? 'offsuit' : 'suited e pares'}`
 }
 
-const regra = (passo: Desafio, { spot }: EstadoDoSpot) => {
-  const comeco = `${MAOS_DO_PASSO} mãos, ${nomeDaDificuldade(dificuldadeDoPasso(passo, [spot]))}`
-  if (ehBase(passo)) return `${comeco}, com o range à mão`
-  if (passo === 'travessia') return `${comeco}, com spots anteriores. Passa com ${ACERTOS_PARA_VENCER}, ${ACERTOS_NO_NOVO} delas aqui`
-  return `${comeco}. Passa com ${ACERTOS_PARA_VENCER}`
-}
+/** O que se vive em cada passo, sem as regras dele: quem não passar vê quantos acertos faltaram. */
+const convite = (passo: Desafio, passos: Passo[]): string =>
+  ({
+    base: passos.includes('base-2') ? 'Conheça as primeiras mãos' : 'Conheça o spot',
+    'base-2': 'Aprofunde com as que faltam',
+    subida: 'Jogue de memória',
+    cume: 'Encare as mãos difíceis',
+    travessia: 'Misture com o que já sabe',
+    insane: 'Só para quem não tem medo de altura',
+  })[passo]
 
 /** Os passos do spot, da base ao fim. Dá para repetir os vencidos e pular a base; os outros esperam a vez. */
 export function PassosDoSpot({ estado, aoTreinar }: { estado: EstadoDoSpot; aoTreinar: (passo: Desafio) => void }) {
@@ -46,7 +39,7 @@ export function PassosDoSpot({ estado, aoTreinar }: { estado: EstadoDoSpot; aoTr
                 {tituloDoPasso(passo, passos)}
                 {feito && <span class="so-voz">, vencido</span>}
               </b>
-              <small>{regra(passo, estado)}</small>
+              <small>{convite(passo, passos)}</small>
             </span>
             {pode && <IconeTreinar />}
           </button>

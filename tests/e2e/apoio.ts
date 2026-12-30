@@ -43,8 +43,9 @@ export async function progressoSalvo(page: Page): Promise<Progresso> {
 }
 export const sessoesSalvas = async (page: Page): Promise<SessaoSalva[]> => (await progressoSalvo(page)).sessoes
 
-/** "8/25": a mão na mesa e o total, embaixo da trilha. */
-export const contador = (page: Page) => page.locator('.andamento small span').last()
+/** "8/30": a mão na mesa e o total. A tela só mostra a trilha; o número está no nome dela, para leitor de tela. */
+export const naMao = (page: Page, numero: string, opcoes?: { timeout: number }) =>
+  expect(page.locator('.andamento')).toHaveAccessibleName(`Mão ${numero}. Rever as mãos`, opcoes)
 
 interface Ponto { x: number; y: number }
 

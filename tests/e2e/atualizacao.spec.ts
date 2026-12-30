@@ -30,7 +30,8 @@ async function conferirNaTela(page: Page, sessoes: SessaoSalva[]) {
     const maos = sessoes.flatMap((s) => s.decisoes.filter((d) => d.spot === spot.id))
     const cartao = page.locator('.mapas li', { hasText: spot.name })
     if (maos.length === 0) {
-      await expect(cartao).toContainText('sem treino')
+      // A jornada ainda não chegou nele, e nunca foi treinado: fica fora da Evolução.
+      await expect(cartao).toHaveCount(0)
       continue
     }
     const certas = maos.filter((d) => d.nota !== 'erro').length
@@ -107,7 +108,7 @@ test('desafio antigo num spot que saiu do app (BB vs UTG): o resultado abre com 
   await expect(page.locator('.resultado h1')).toContainText('2 spots')
   await expect(page.locator('.rever .grosseiro, .rever .marginal')).toHaveCount(new Set(erraveis.map((d) => d.spot + d.mao)).size)
   await page.goto('/#/relatorio/so-bb')
-  await expect(page.locator('.resultado h1')).toContainText('spot que saiu do app')
+  await expect(page.locator('.resultado h1')).toContainText('Spot que saiu do app')
   await expect(page.locator('.rever')).toHaveCount(0)
 })
 

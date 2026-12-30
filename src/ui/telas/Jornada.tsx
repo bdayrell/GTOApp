@@ -11,14 +11,22 @@ import { PassosDoSpot, tituloDoPasso } from '../componentes/PassosDoSpot.tsx'
 import { BARRACA, INICIAR, MESA, PARADAS, desenharMontanha, enquadrar, noCaminho, type Momento, type Quadro } from '../montanha.ts'
 import { semMovimento } from '../useCarrossel.ts'
 
+export interface Parado {
+  feitas: number
+  /** null = até parar. */
+  total: number | null
+}
+
 interface Props {
   estados: EstadoDoSpot[]
   foco: EstadoDoSpot
   grupos: GrupoDeLeaks[]
   aviso?: string | undefined
-  /** Treino que ficou no meio. */
-  parado: { tipo: 'passo' | 'livre' | 'reforco'; feitas: number; total: number | null } | null
+  /** Os treinos que ficaram no meio. */
+  parado: Record<'passo' | 'livre' | 'reforco', Parado | null>
+  /** Continua o passo, se foi ele que parou. */
   aoTreinar: (passo: Desafio) => void
+  /** Volta ao treino livre ou ao reforço que parou. */
   aoContinuar: () => void
   aoReforcar: (leaks: Leak[]) => void
   aoReforcarTudo: () => void
@@ -116,10 +124,8 @@ export function Jornada(props: Props) {
 
   const escala = Math.min(1.25, quadro?.escala ?? 1)
   const tamanho = (y: number) => (44 + Math.max(0, (y - 247) / 381) * 10) * escala
-  const passoParado = parado?.tipo === 'passo' && !chegando ? parado : null
-  const andamento = passoParado ? passoParado.feitas / (passoParado.total ?? 1) : 0
-  const treinar = () => (passoParado ? aoContinuar() : aoTreinar(foco.atual ?? foco.passos.at(-1)!))
-  const quantas = (tipo: 'livre' | 'reforco') => parado?.tipo === tipo && (parado.total ? `${parado.feitas} de ${parado.total}` : `mão ${parado.feitas + 1}`)
+  const passoParado = chegando ? null : parado.passo
+  const quantas = (p: Parado | null) => p && (p.total ? `${p.feitas} de ${p.total}` : `mão ${p.feitas + 1}`)
   const nomeAtual = atual ? tituloDoPasso(atual, passos) : 'Dominado'
 
   return (
@@ -145,23 +151,18 @@ export function Jornada(props: Props) {
             class="ir"
             aria-label={passoParado ? `Continuar ${nomeAtual}, ${passoParado.feitas} de ${passoParado.total}` : `Iniciar ${nomeAtual}`}
             style={{ ...quadro.naTela(INICIAR), '--d': `${Math.max(56, 66 * escala)}px` }}
-            onClick={treinar}
+            onClick={() => aoTreinar(foco.atual ?? foco.passos.at(-1)!)}
           >
-            {passoParado && (
-              <svg class="andou" viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="50" cy="50" r="47" />
-                <circle class="feito" cx="50" cy="50" r="47" pathLength="1" stroke-dasharray={`${andamento} 1`} />
-              </svg>
-            )}
+            {passoParado && <AnelDoParado parado={passoParado} />}
             <IconeTreinar />
           </button>
-          <button type="button" class="lugar-na-base" style={quadro.naTela(BARRACA)} onClick={parado?.tipo === 'reforco' ? aoContinuar : () => setFolha('reforco')}>
+          <button type="button" class="lugar-na-base" style={quadro.naTela(BARRACA)} onClick={parado.reforco ? aoContinuar : () => setFolha('reforco')}>
             Reforço
-            {quantas('reforco') && <small>{quantas('reforco')}</small>}
+            {parado.reforco && <small>{quantas(parado.reforco)}</small>}
           </button>
-          <button type="button" class="lugar-na-base" style={quadro.naTela(MESA)} onClick={parado?.tipo === 'livre' ? aoContinuar : aoTreinarLivre}>
+          <button type="button" class="lugar-na-base" style={quadro.naTela(MESA)} onClick={parado.livre ? aoContinuar : aoTreinarLivre}>
             Treino livre
-            {quantas('livre') && <small>{quantas('livre')}</small>}
+            {parado.livre && <small>{quantas(parado.livre)}</small>}
           </button>
         </>
       )}
@@ -174,3 +175,11 @@ export function Jornada(props: Props) {
     </main>
   )
 }
+
+/** Em volta do ▶, quanto já foi do treino que ficou no meio. */
+export const AnelDoParado = ({ parado: { feitas, total } }: { parado: Parado }) => (
+  <svg class="andou" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" />
+    {total && <circle class="feito" cx="50" cy="50" r="47" pathLength="1" stroke-dasharray={`${feitas / total} 1`} />}
+  </svg>
+)
