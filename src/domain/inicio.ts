@@ -64,8 +64,3 @@ export function maosDaSemana(sessoes: SessaoSalva[], agora: number): Semana {
     diasJogados: porDia.filter((n) => n > 0).length,
   }
 }
-
-export function saudacao(hora: number, nome: string): string {
-  const texto = hora < 5 || hora >= 18 ? 'Boa noite' : hora < 12 ? 'Bom dia' : 'Boa tarde'
-  return nome.trim() ? `${texto}, ${nome.trim()}` : texto
-}

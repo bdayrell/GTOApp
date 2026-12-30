@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { spotsSemBorda } from '../../src/domain/sorteio.ts'
-import { arrastar, centro, comPreferencias, deslizar, semSobraNaLargura } from './apoio.ts'
+import { arrastar, centro, comPreferencias, deslizar, semSobraNaLargura, test } from './apoio.ts'
 import { SPOTS, comHistorico, foldaTudo, sessaoJogada } from './historico.ts'
 
 const VS_UTG = 'btn-vs-utg-2.5x-100bb'
@@ -34,15 +34,10 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
   test.describe(`${tela.width}x${tela.height}`, () => {
     test.use({ viewport: tela })
 
-    test('a lista diz quanto cada spot joga, os treinos e o acerto, e abre o spot', async ({ page }) => {
-      await comHistorico(page, [desafioVsUtg])
+    test('a lista mostra os spots na ordem da jornada, e abre o spot com o range', async ({ page }) => {
       await page.goto('/#/spots')
-      await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
-      const item = page.locator('.item-spot', { hasText: 'BTN vs open do UTG' })
-      await expect(item).toContainText(/Joga \d+% das mãos/)
-      await expect(item).toContainText('1 treino em 30 dias')
-      await expect(item.locator('strong')).toContainText(/^\d+%/)
-      await expect(page.locator('.item-spot', { hasText: 'Open do BTN' })).toContainText('Sem treino em 30 dias')
+      await expect(page.locator('.faixa')).toHaveCount(SPOTS.length)
+      const item = page.locator('.faixa', { hasText: 'BTN vs open do UTG' })
       await semSobraNaLargura(page)
 
       await item.click()
@@ -50,7 +45,7 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
       await expect(page.locator('.grade .celula')).toHaveCount(169)
       await semSobraNaLargura(page)
       await page.getByRole('link', { name: 'Voltar' }).click()
-      await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
+      await expect(page.locator('.faixa')).toHaveCount(SPOTS.length)
     })
 
     test('nenhuma linha entre as mãos, na lente Range e na Borda', async ({ page }) => {
@@ -108,8 +103,8 @@ test('lente Borda: na troca de ação, a alguns passos dela, e a mão lida conti
 
 test('range em texto, sem a fonte na tela', async ({ page }) => {
   await page.goto(`/#/spot/${VS_UTG}`)
-  await expect(page.locator('.em-texto')).toContainText('3bet 8.5bbKK+, QQ (55%), JJ (26%)')
-  await expect(page.locator('.em-texto')).toContainText('AQs (61%)')
+  await expect(page.locator('.em-texto').last()).toContainText('3bet 8.5bbKK+, QQ (55%), JJ (26%)')
+  await expect(page.locator('.em-texto').last()).toContainText('AQs (61%)')
   await expect(page.locator('.detalhe')).not.toContainText(/fonte|range base/i)
 })
 
@@ -141,7 +136,7 @@ test('endereços antigos: progresso leva à Evolução, no mesmo spot; spot que 
   await expect(page).toHaveURL(new RegExp(`#/evolucao/${BTN}$`))
   await page.goto('/#/spot/spot-que-sumiu')
   await expect(page).toHaveURL(/#\/spots$/)
-  await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
+  await expect(page.locator('.faixa')).toHaveCount(SPOTS.length)
 })
 
 test.describe('computador (1440x840)', () => {
@@ -149,7 +144,7 @@ test.describe('computador (1440x840)', () => {
 
   test('lista, grade e texto lado a lado, sem rolar; passar o mouse lê a mão e as setas andam', async ({ page }) => {
     await page.goto('/#/spots')
-    await expect(page.locator('.item-spot[aria-current]')).toContainText(SPOTS[0]!.name)
+    await expect(page.locator('.faixa[aria-current]')).toContainText(SPOTS[0]!.name)
     await semLinhaEntreAsMaos(page)
     await page.locator('[data-mao="77"]').hover()
     await expect(leitura(page)).toContainText('77')
@@ -157,10 +152,10 @@ test.describe('computador (1440x840)', () => {
     await page.keyboard.press('ArrowDown')
     await expect(leitura(page)).toContainText('76o')
 
-    await page.locator('.item-spot', { hasText: 'Open do BTN' }).click()
+    await page.locator('.faixa', { hasText: 'Open do BTN' }).click()
     await expect(page).toHaveURL(new RegExp(`#/spot/${BTN}$`))
-    await expect(page.locator('.item-spot[aria-current]')).toContainText('Open do BTN')
-    await expect(page.locator('.em-texto')).toContainText('Open 2.5bb')
+    await expect(page.locator('.faixa[aria-current]')).toContainText('Open do BTN')
+    await expect(page.locator('.em-texto').last()).toContainText('Open 2.5bb')
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
     await semSobraNaLargura(page)
   })

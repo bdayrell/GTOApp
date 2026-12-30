@@ -1,12 +1,52 @@
-# A ordem dos spots em todas as telas, do primeiro que se aprende ao último.
-# O porquê está em docs/decisoes.md. Spot que não está aqui aparece no fim da lista.
-ordem:
-  - btn-rfi-2.5x-100bb
-  - utg-rfi-2.5x-100bb
-  - bb-vs-btn-2.5x-100bb
-  - btn-vs-utg-2.5x-100bb
-  - co-rfi-2.5x-100bb
-  - bb-vs-co-2.5x-100bb
-  - btn-vs-co-2.5x-100bb
-  - sb-rfi-3x-100bb
-  - utg-vs-btn-3bet-100bb
+# A jornada: os spots na ordem de aprender, que é também a ordem deles em todas as telas.
+# O porquê está em docs/decisoes.md, seção 12. Spot que não está aqui aparece no fim da lista, sem jornada.
+#
+#   ficha:      o valor da ficha deste spot, a mesma da base ao fim da travessia
+#   duasPartes: a base se divide em offsuit e depois suited e pares, para os ranges mais difíceis de decorar
+#   mistura:    os spots anteriores que voltam na travessia
+#   maisFraco:  além deles, volta também o anterior em que você mais erra
+jornada:
+  - spot: btn-rfi-2.5x-100bb
+    ficha: 10
+
+  - spot: utg-rfi-2.5x-100bb
+    ficha: 25
+    mistura: [btn-rfi-2.5x-100bb]
+
+  - spot: bb-vs-btn-2.5x-100bb
+    ficha: 50
+    duasPartes: true
+    mistura: [btn-rfi-2.5x-100bb, utg-rfi-2.5x-100bb]
+
+  - spot: btn-vs-utg-2.5x-100bb
+    ficha: 100
+    duasPartes: true
+    mistura: [utg-rfi-2.5x-100bb, bb-vs-btn-2.5x-100bb, btn-rfi-2.5x-100bb]
+
+  - spot: co-rfi-2.5x-100bb
+    ficha: 500
+    mistura: [btn-rfi-2.5x-100bb, utg-rfi-2.5x-100bb]
+    maisFraco: true
+
+  - spot: bb-vs-co-2.5x-100bb
+    ficha: 1000
+    duasPartes: true
+    mistura: [bb-vs-btn-2.5x-100bb, co-rfi-2.5x-100bb]
+    maisFraco: true
+
+  - spot: btn-vs-co-2.5x-100bb
+    ficha: 5000
+    duasPartes: true
+    mistura: [btn-vs-utg-2.5x-100bb, bb-vs-co-2.5x-100bb]
+    maisFraco: true
+
+  - spot: sb-rfi-3x-100bb
+    ficha: 25000
+    duasPartes: true
+    mistura: [btn-rfi-2.5x-100bb, btn-vs-co-2.5x-100bb]
+    maisFraco: true
+
+  - spot: utg-vs-btn-3bet-100bb
+    ficha: 100000
+    mistura: [utg-rfi-2.5x-100bb, btn-vs-utg-2.5x-100bb]
+    maisFraco: true

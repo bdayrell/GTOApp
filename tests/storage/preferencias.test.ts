@@ -21,7 +21,7 @@ const padrao: Preferencias = {
   linha: 'erro',
   gestos: true,
   vibrar: true,
-  nome: '',
+  todosAbertos: false,
 }
 
 function deposito(inicial: Record<string, string> = {}) {
@@ -53,7 +53,7 @@ describe('última configuração da tela inicial', () => {
       linha: 'sempre',
       gestos: false,
       vibrar: false,
-      nome: 'Ana',
+      todosAbertos: true,
     }
     gravarPreferencias(d, escolha)
     expect(lerPreferencias(d, padrao)).toEqual(escolha)
@@ -62,9 +62,9 @@ describe('última configuração da tela inicial', () => {
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ tipo: 'impossivel', n: 3 }) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 3 })
   })
-  test('preferências salvas antes do redesign: abre no Estudo, arrastar e vibrar ligados, sem nome, e o resto fica', () => {
-    const { modo: _m, escolhidos: _e, gestos: _g, vibrar: _v, nome: _n, ...resto } = { ...padrao, total: 50 }
-    const antigas = { ...resto, correcao: 'fim' }
+  test('preferências salvas antes do redesign: abre no Estudo, arrastar e vibrar ligados, a jornada valendo, e o resto fica', () => {
+    const { modo: _m, escolhidos: _e, gestos: _g, vibrar: _v, todosAbertos: _t, ...resto } = { ...padrao, total: 50 }
+    const antigas = { ...resto, correcao: 'fim', nome: 'Ana' }
     const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify(antigas) })
     expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, total: 50 })
   })

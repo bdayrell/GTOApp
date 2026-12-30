@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { treinosRecentes, maosDaSemana, resumoDosTreinos, saudacao } from '../../src/domain/inicio.ts'
+import { treinosRecentes, maosDaSemana, resumoDosTreinos } from '../../src/domain/inicio.ts'
 import { bbVsUtg, btnOpen, comRange, jogar, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+', call: 'JJ-22' })
@@ -69,14 +69,5 @@ describe('mãos da semana', () => {
     // 24/12/2026 é quinta-feira.
     expect(s.dias.map((d) => d.letra).join('')).toBe('SSDSTQQ')
     expect(s).toMatchObject({ maos: 5, diasJogados: 2 })
-  })
-})
-
-describe('saudação', () => {
-  test('muda com a hora e só usa o nome se houver', () => {
-    expect(saudacao(8, 'Ana')).toBe('Bom dia, Ana')
-    expect(saudacao(12, '')).toBe('Boa tarde')
-    expect(saudacao(18, '  ')).toBe('Boa noite')
-    expect(saudacao(3, 'Ana')).toBe('Boa noite, Ana')
   })
 })

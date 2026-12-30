@@ -52,27 +52,47 @@ function recortar(pontos: number, largo: boolean): Recorte {
   return recorte
 }
 
-/**
- * Desenha a serra. `perfis` tem um perfil (ver domain/serra.ts) por página do carrossel, `pos` é a página
- * com fração (1,5 = no meio do caminho entre a 1 e a 2) e `noite` vai de 0 (entardecer) a 1.
- */
-export function desenharSerra(tela: HTMLCanvasElement, perfis: number[][][], pos: number, noite: number): void {
+/** O amanhecer de quem já chegou ao topo: mais claro que o entardecer. */
+const CEU_DO_DIA: Cor[] = [[44, 84, 104], [86, 132, 146], [166, 170, 160], [238, 190, 148], [255, 214, 164], [255, 232, 196]]
+
+/** Ajuste a tela ao tamanho dela em pontos de verdade. null quando ela ainda não tem tamanho. */
+export function preparar(tela: HTMLCanvasElement): { g: CanvasRenderingContext2D; L: number; A: number; z: number } | null {
   const L = tela.clientWidth
   const A = tela.clientHeight
-  if (!L || !A || perfis.length === 0) return
+  if (!L || !A) return null
   const z = Math.min(devicePixelRatio || 1, 2)
   const [l, a] = [Math.round(L * z), Math.round(A * z)]
   if (tela.width !== l) tela.width = l
   if (tela.height !== a) tela.height = a
   const g = tela.getContext('2d')
-  if (!g) return
+  if (!g) return null
   g.setTransform(z, 0, 0, z, 0, 0)
+  return { g, L, A, z }
+}
 
+/**
+ * Desenha a serra. `perfis` tem um perfil (ver domain/serra.ts) por página do carrossel, `pos` é a página
+ * com fração (1,5 = no meio do caminho entre a 1 e a 2) e `noite` vai de 0 (entardecer) a 1; negativo clareia o dia.
+ */
+export function desenharSerra(tela: HTMLCanvasElement, perfis: number[][][], pos: number, noite: number): void {
+  const t = preparar(tela)
+  if (t && perfis.length > 0) pintarSerra(t.g, t.L, t.A, perfis, pos, noite)
+}
+
+/** Onde ficam o sol ou a lua e o horizonte, quando não é a própria serra que decide. */
+export interface Lugar {
+  astro: { x: number; y: number; raio: number }
+  horizonte: number
+}
+
+export function pintarSerra(g: CanvasRenderingContext2D, L: number, A: number, perfis: number[][][], pos: number, ceuDe: number, lugar?: Lugar): void {
+  const noite = Math.max(0, ceuDe)
+  const dia = Math.max(0, -ceuDe)
   const largo = innerWidth >= LARGURA_DE_DESKTOP
   const vale = A < ALTURA_DO_VALE
   const baixa = !largo && !vale && A < 300
-  const horizonte = A * (vale ? 0.6 : largo ? 0.54 : baixa ? 0.84 : 0.66)
-  const astro = {
+  const horizonte = lugar?.horizonte ?? A * (vale ? 0.6 : largo ? 0.54 : baixa ? 0.84 : 0.66)
+  const astro = lugar?.astro ?? {
     // Em janela estreita a lua recua para não ficar atrás do menu.
     x: vale && largo ? Math.min(L * 0.52, L - 580) : L * (vale ? 0.9 : largo ? 0.78 : baixa ? 0.9 : 0.76),
     y: horizonte - A * (vale ? 0.38 : largo ? 0.19 : baixa ? 0.03 : 0.085),
@@ -80,7 +100,7 @@ export function desenharSerra(tela: HTMLCanvasElement, perfis: number[][][], pos
   }
 
   const ceu = g.createLinearGradient(0, 0, 0, horizonte + 10)
-  PARADAS.forEach((p, k) => ceu.addColorStop(p, css(misturar(CEU_DO_ENTARDECER[k]!, CEU_DA_NOITE[k]!, noite))))
+  PARADAS.forEach((p, k) => ceu.addColorStop(p, css(misturar(misturar(CEU_DO_ENTARDECER[k]!, CEU_DO_DIA[k]!, dia), CEU_DA_NOITE[k]!, noite))))
   g.fillStyle = ceu
   g.fillRect(0, 0, L, A)
 

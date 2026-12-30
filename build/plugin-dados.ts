@@ -1,7 +1,7 @@
 import { join, sep } from 'node:path'
 import type { Plugin } from 'vite'
 import { lerConfig } from '../src/domain/config.ts'
-import { lerOrdem } from '../src/domain/ordem.ts'
+import { lerJornada } from '../src/domain/jornada.ts'
 import { carregarSpots } from '../src/domain/spot.ts'
 import { lerDados } from './ler-dados.ts'
 
@@ -23,7 +23,7 @@ export function pluginDados(): Plugin {
       const dados = lerDados(raiz, process.env.SPOTS_DOS_TESTES)
       // Range errado interrompe o build (e aparece na tela no `npm run dev`).
       lerConfig(dados.config)
-      lerOrdem(dados.jornada)
+      lerJornada(dados.jornada)
       carregarSpots(dados.spots)
       return `export default ${JSON.stringify(dados)}`
     },

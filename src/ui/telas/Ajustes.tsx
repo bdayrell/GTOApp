@@ -55,23 +55,14 @@ export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo }: Props) {
         ligada={prefs.vibrar}
         aoMudar={(vibrar) => aoMudar({ vibrar })}
       />
-      <label class="campo">
-        <span>
-          <b>Seu nome</b>
-          <small>Opcional. Aparece na saudação e fica só neste aparelho</small>
-        </span>
-        <input
-          type="text"
-          value={prefs.nome}
-          maxLength={20}
-          autocomplete="given-name"
-          enterkeyhint="done"
-          onInput={(e) => aoMudar({ nome: e.currentTarget.value })}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
-      </label>
+      <Chave
+        nome="Abrir todos os spots"
+        explica="Treina qualquer um, sem esperar a jornada"
+        ligada={prefs.todosAbertos}
+        aoMudar={(todosAbertos) => aoMudar({ todosAbertos })}
+      />
       <Backup progresso={progresso} aoImportar={progresso.importar} />
-      <ApagarTudo progresso={progresso} desfazerAte={progresso.desfazerAte} aoApagar={aoApagarTudo} aoDesfazer={progresso.desfazer} />
+      <ApagarTudo progresso={progresso} desfazerAte={progresso.desfazerAte} aoApagar={aoApagarTudo} aoDesfazer={progresso.desfazer} aoRecomecar={progresso.recomecarJornada} />
     </main>
   )
 }

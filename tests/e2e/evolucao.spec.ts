@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { familiaDaMao } from '../../src/domain/familias.ts'
-import { comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas, test } from './apoio.ts'
 import { SPOTS, comHistorico, foldaA, foldaTudo, sessaoJogada } from './historico.ts'
 
 const VS_UTG = 'btn-vs-utg-2.5x-100bb'
@@ -325,7 +325,7 @@ test.describe('com pouca coisa para mostrar', () => {
     await page.goto('/#/relatorio/u')
     await expect(page.locator('.leitura-do-jogador')).toContainText('Preguiça')
     await expect(page.getByRole('heading', { name: 'Faltou raise' })).toBeVisible()
-    await page.goto('/')
+    await page.goto('/#/livre')
     await page.getByRole('button', { name: nomeDe(VS_UTG), exact: true }).click()
     await expect(page.getByText('Você paga onde o range aumenta.')).toBeVisible()
   })
@@ -376,7 +376,7 @@ test('exportar e importar num navegador limpo', async ({ page, browser }) => {
 
 test('jogar e recarregar no meio do desafio: as mãos já jogadas contam na Evolução', async ({ page }) => {
   await comPreferencias(page, { modo: 'desafio', spots: [BTN] })
-  await page.goto('/?seed=5')
+  await page.goto('/?seed=5#/livre')
   await iniciar(page)
   for (let i = 1; i <= 4; i++) {
     await expect(contador(page)).toHaveText(`${i}/30`)
@@ -479,7 +479,7 @@ test('sem o banco do navegador, o app avisa e continua salvando', async ({ page 
   await comHistorico(page, HISTORICO)
   await page.goto('/#/ajustes')
   await expect(page.getByRole('alert')).toContainText('do jeito antigo')
-  await page.goto('/')
+  await page.goto('/#/livre')
   await iniciar(page)
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()

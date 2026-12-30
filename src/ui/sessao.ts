@@ -2,17 +2,20 @@ import { sortearDesafio } from '../domain/desafio.ts'
 import { combosDaMao } from '../domain/maos.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
 import { decidir } from '../domain/pontuacao.ts'
+import { dificuldadeDoPasso, ehBase, MAOS_DO_PASSO, maosDoPasso, type Desafio } from '../domain/jornada.ts'
 import { repetirMaisTarde, type MaoParaRever } from '../domain/rever.ts'
 import { criarSorteador, sortearMao, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
 import type { SessaoSalva, TipoDaSessao } from '../domain/progresso.ts'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import type { IdAcao } from '../domain/spot.ts'
 import type { Preferencias } from '../storage/preferencias.ts'
-import { config, spotPorId } from './dados.ts'
+import { config, jornada, spotPorId } from './dados.ts'
 
 interface Origem {
   /** Ausente = treino livre. */
   tipo?: TipoDaSessao
+  /** O passo da jornada: as mãos já vêm escolhidas. Em `spots`, o primeiro é o do passo e os outros voltam na travessia. */
+  passo?: { spot: string; passo: Desafio }
 }
 
 export type Configuracao = Origem &
@@ -45,6 +48,14 @@ export const desafioDe = (spots: SpotDeTreino[], prefs: Preferencias): Configura
   n: prefs.nDesafio,
 })
 
+/** Um passo da jornada. A base tem o range à mão; os outros, não. */
+export function treinoDoPasso(passo: Desafio, spot: SpotDeTreino, anteriores: SpotDeTreino[]): Configuracao {
+  const n = dificuldadeDoPasso(passo, [spot])
+  const comum = { tipo: 'jornada' as const, passo: { spot: spot.id, passo }, total: MAOS_DO_PASSO }
+  if (ehBase(passo)) return { ...comum, modo: 'estudo', spots: [spot], sorteio: n === 0 ? { tipo: 'facil' } : { tipo: 'dificil', n } }
+  return { ...comum, modo: 'desafio', spots: passo === 'travessia' ? [spot, ...anteriores] : [spot], n }
+}
+
 export interface Sessao {
   id: string
   inicio: number
@@ -65,7 +76,7 @@ export interface Sessao {
 /** Como a sessão fica guardada. */
 export function paraSalvar({ id, inicio, configuracao: c, decisoes }: Sessao): SessaoSalva {
   const n = c.modo === 'desafio' ? c.n : c.sorteio.tipo === 'facil' ? 0 : c.sorteio.tipo === 'dificil' ? c.sorteio.n : undefined
-  return { id, inicio, modo: c.modo, tipo: c.tipo ?? 'livre', total: c.total ?? undefined, n, decisoes }
+  return { id, inicio, modo: c.modo, tipo: c.tipo ?? 'livre', passo: c.passo, total: c.total ?? undefined, n, decisoes }
 }
 
 /** `?seed=42` no endereço fixa o sorteio, para testes e para reproduzir um problema. */
@@ -78,6 +89,11 @@ export function novaSemente(): number {
 const novoId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('')
 
 function filaDe(c: Configuracao, aleatorio: Sorteador): MaoSorteada[] {
+  if (c.passo) {
+    const [spot, ...anteriores] = c.spots
+    const duasPartes = jornada.find((p) => p.spot === spot!.id)?.duasPartes ?? false
+    return maosDoPasso(c.passo.passo, spot!, { duasPartes, anteriores }, aleatorio)
+  }
   if (c.modo === 'desafio') return sortearDesafio(c.spots, aleatorio, c.total, c.n)
   if (c.sorteio.tipo !== 'rever') return []
   return c.sorteio.maos.map((m) => ({ ...m, cartas: umDe(combosDaMao(m.mao), aleatorio) }))

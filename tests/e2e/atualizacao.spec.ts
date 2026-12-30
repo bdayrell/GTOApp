@@ -23,20 +23,19 @@ const maos = (sessoes: SessaoSalva[]) => sessoes.flatMap((s) => s.decisoes.map(m
 const abrirNoDiaSeguinte = async (page: Page) =>
   page.clock.setFixedTime(sessoesDe(2).at(-1)!.inicio + 86_400_000)
 
-/** A lista de Spots mostra os treinos e o acerto que saem destas sessões. */
+/** Os cartões da Evolução mostram as mãos e o acerto que saem destas sessões. */
 async function conferirNaTela(page: Page, sessoes: SessaoSalva[]) {
-  await page.goto('/#/spots')
+  await page.goto('/#/evolucao')
   for (const spot of SPOTS) {
-    const jogos = sessoes.map((s) => s.decisoes.filter((d) => d.spot === spot.id)).filter((ds) => ds.length > 0)
-    const todas = jogos.flat()
-    const certas = todas.filter((d) => d.nota !== 'erro').length
-    const item = page.locator('.item-spot', { hasText: spot.name })
-    if (jogos.length === 0) {
-      await expect(item).toContainText('Sem treino em 30 dias')
+    const maos = sessoes.flatMap((s) => s.decisoes.filter((d) => d.spot === spot.id))
+    const cartao = page.locator('.mapas li', { hasText: spot.name })
+    if (maos.length === 0) {
+      await expect(cartao).toContainText('sem treino')
       continue
     }
-    await expect(item).toContainText(`${jogos.length} treino${jogos.length === 1 ? '' : 's'} em 30 dias`)
-    await expect(item).toContainText(`${Math.round((certas / todas.length) * 100)}%`)
+    const certas = maos.filter((d) => d.nota !== 'erro').length
+    await expect(cartao.locator('strong')).toHaveText(`${Math.round((certas / maos.length) * 100)}%`)
+    if (maos.length < 60) await expect(cartao.getByRole('img', { name: `${maos.length} de 60 mãos` })).toBeVisible()
   }
 }
 
@@ -56,7 +55,7 @@ for (const formato of [1, 2] as const) {
     await conferirNaTela(page, antigas)
 
     // Uma mão nova grava no formato de hoje, com todas as antigas junto.
-    await page.goto('/')
+    await page.goto('/#/livre')
     await iniciar(page)
     // Nos primeiros instantes a mesa ignora toques, para um toque duplo não responder.
     await page.waitForTimeout(300)
@@ -116,6 +115,6 @@ test('preferências salvas pela fase 3, com opções que não existem mais, não
   await comPreferencias(page, {
     spots: null, tipo: 'facil', n: 2, total: 0, correcao: 'mao', avancar: false, rangeAberto: false,
   } as Parameters<typeof comPreferencias>[1])
-  await page.goto('/')
+  await page.goto('/#/livre')
   await iniciar(page)
 })
