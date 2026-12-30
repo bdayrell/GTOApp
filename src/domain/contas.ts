@@ -66,3 +66,9 @@ export function ultimosSpots<T extends { id: string; version: number }>(sessoes:
     .sort((a, b) => ultimaVez.get(b.id)! - ultimaVez.get(a.id)!)
     .slice(0, quantos)
 }
+
+/** Os spots da Evolução: os que a jornada já abriu e os que têm alguma mão jogada, mesmo que hoje estejam fechados. */
+export function spotsNaEvolucao<T extends { id: string }>(spots: T[], abertos: T[], sessoes: SessaoSalva[]): T[] {
+  const jogados = new Set(sessoes.flatMap((s) => s.decisoes.map((d) => d.spot)))
+  return spots.filter((s) => abertos.includes(s) || jogados.has(s.id))
+}

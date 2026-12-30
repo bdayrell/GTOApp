@@ -1,7 +1,7 @@
 # Decisões do projeto
 
 Fonte única das decisões. Cada decisão aparece uma vez, aqui. Os outros documentos apontam para cá.
-Atualizado em 30/12/2026: jornada de aprendizado (seção 12), em pacotes; o primeiro muda o treino (T2, T12), a ordem dos spots (D18) e o fim do treino. Antes: em 29/12/2026, seis spots novos e o primeiro contra 3bet (D8, D17). Antes, no mesmo dia: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
+Atualizado em 30/12/2026: jornada de aprendizado (seção 12), em pacotes; o primeiro muda o treino (T2, T12), a ordem dos spots (D18) e o fim do treino. No mesmo dia, à noite, depois do primeiro teste no celular: Treino livre sem modos (D5, seção 5), fichas no raise e no call (T12), parar e continuar um passo (T11, seção 12), Evolução só com o que abriu (seção 6). Antes: em 29/12/2026, seis spots novos e o primeiro contra 3bet (D8, D17). Antes, no mesmo dia: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
 O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a aparência das telas; aqui, as regras. Ele chega em sessões (R1 a R5, em `fases.md`), então o app publicado pode ainda mostrar a tela antiga de uma regra que já mudou aqui.
 
 ## 1. Produto e escopo
@@ -12,7 +12,7 @@ O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a
 | D2 | Foco: cash 6-max, 100bb, pré-flop. 9-max, MTT, banco de dados e sincronização ficam para a fase 4. ICM e pós-flop fora de escopo por enquanto. | Fechada |
 | D3 | Mobile first, Android (Chrome). Responsivo no PC. | Fechada |
 | D4 | Sem PWA. No Android o Chrome não apaga o armazenamento por inatividade (a regra de 7 dias é do Safari/iPhone). O app pede armazenamento persistente com uma linha (`navigator.storage.persist()`) e oferece exportar/importar o progresso. Atalho na tela inicial funciona pelo menu do Chrome sem PWA. | Fechada |
-| D5 | Dois modos. **Estudo** é para aprender: nota a cada mão, range à mão, dificuldade e número de mãos à escolha. **Desafio** é para medir: metade fold e metade jogo, com número de mãos e dificuldade à escolha (seção 5), certo ou errado a cada mão, mas sem range e sem frequências; o resto aparece no resultado. **Os dois contam na evolução** (30/12), menos a mão respondida com o range aberto (T3). O Desafio substitui o modo prova, e o ajuste "Correção" some. | Revista (30/12) |
+| D5 | **O usuário não escolhe modo** (30/12, à noite). O treino livre e a base da jornada têm o range à mão e as frequências nos botões. Os outros passos da jornada são de memória: certo ou errado a cada mão, sem range e sem frequências. Por dentro continuam sendo *estudo* e *desafio*, que é como o progresso está salvo e como este documento os chama. **Os dois contam na evolução**, menos a mão respondida com o range aberto (T3). O Desafio substitui o modo prova, e o ajuste "Correção" some. | Revista (30/12) |
 | D6 | A referência do relatório é o próprio range do spot. Range de referência separado fica para a fase 3, se fizer falta. | Padrão adotado (sem resposta) |
 
 ## 2. Ranges e spots
@@ -53,16 +53,18 @@ Por que 15% e 85%: é uma convenção prática, não um número teórico. Abaixo
 
 **Modo difícil**: sorteia, com peso igual, as células com nível de borda ≤ N. N de 1 a 3, padrão 2.
 
-As dificuldades (24/12), no Estudo e no Desafio: **Easy** (o modo fácil), **Medium** (N = 3), **Hard** (N = 2) e **Insane** (N = 1). Cada modo guarda a sua. O Estudo começa em Easy e o Desafio em Hard.
+As dificuldades (24/12): **Easy** (o modo fácil), **Medium** (N = 3), **Hard** (N = 2) e **Insane** (N = 1). O treino livre começa em Medium.
 
-**Desafio** (24/12): de 20 a 300 mãos (padrão 30), na dificuldade escolhida. Menos de 20 mãos não daria as 8 de fold e as 8 de jogo que a mira pede.
+**Treino livre** (30/12): 10, 30, 50 ou 100 mãos, ou até você parar. Padrão 30.
+
+**Como as mãos saem**, nos passos da jornada e no treino livre com fim. Sem fim não há o que dividir, então cada mão é sorteada na hora:
 
 - Metade das mãos é de fold, metade é de jogo, pela ação dominante. Em spot com call e raise, as mãos de jogo se dividem entre os dois.
 - Vários spots: cada um recebe o mesmo número de mãos (30 em 3 spots = 10 de cada).
 - Uma mão só se repete no mesmo spot depois que todas as daquele tipo já saíram.
 - A ordem é embaralhada. Se fold e jogo se alternassem à vista, daria para acertar sem olhar as cartas.
-- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, a mira de última e média e os acertos do Treino livre e dos cartões da Evolução usam só os treinos na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por treino", uma letra na barra diz a dificuldade quando há mais de uma.
-- No Easy, a metade de fold continua: sem ela sobrariam poucas mãos de jogo para medir. Spot sem borda só pode ser jogado no Easy.
+- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, a mira de última e média e os acertos dos cartões da Evolução usam só os treinos na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por treino", uma letra na barra diz a dificuldade quando há mais de uma.
+- No Easy, a metade de fold continua: sem ela sobrariam poucas mãos de jogo para medir. Spot sem borda joga sempre como no Easy.
 - "Treinar de novo", no resultado, repete os spots, o número de mãos e a dificuldade do que acabou.
 
 Algoritmo da borda, sobre o range simplificado:
@@ -130,6 +132,7 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 
 - Estudo e desafio (30/12), menos a mão respondida com o range aberto. O estudo jogado antes de 30/12 não dizia se o range estava aberto, então fica de fora.
 - "Estudar os erros" e os treinos de leak contam no mapa e nos leaks, mas não no acerto: são só as mãos em que você tropeça, e puxariam o número para baixo.
+- **Só aparecem os spots que a jornada abriu e os que já têm mãos jogadas** (30/12). Os outros entram quando abrirem.
 - Período: 7 dias, 30 dias ou tudo (padrão 30 dias). Os leaks olham sempre todo o histórico.
 - Só mãos da `version` atual do range (C7).
 - Treino encerrado antes do fim conta do mesmo jeito. No gráfico "Acerto por treino" só entra treino com 20 mãos ou mais.
@@ -210,7 +213,7 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | C1 | **Empate** (ex.: 3bet 50% / call 50%): a ação mais agressiva é a dominante para o perfil da célula e para a direção do erro. Na pontuação, as duas são **melhor** (✓✓), porque as duas têm a maior frequência. |
 | C2 | **Notação estrita**: `AJ+` é recusado por ser ambíguo (escreva `AJs+` ou `AJo+`), e intervalos que mudam a carta alta (`T9s-76s`) também. |
 | C3 | **Direção do erro em mão mista**: vale a ação dominante. Se o range folda 70% e paga 30% e você deu 3bet, o erro é *loose* (a mão é principalmente fold). |
-| C4 | **Borda com vários spots**: no estudo, o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. No desafio, os spots dividem as mãos por igual (seção 5). Se um dos spots escolhidos não tem borda, o app diz qual e só começa no Easy. "Estudar este spot", na tela do spot, estuda com qualquer mão nesse caso. |
+| C4 | **Borda com vários spots**: no treino sem fim, o spot é sorteado primeiro, com peso igual, e depois a mão dentro dele. Nos outros, os spots dividem as mãos por igual (seção 5). Se um dos spots escolhidos não tem borda, o treino livre sorteia qualquer mão, como no Easy. |
 | C5 | **Mãos para estudar**: uma linha por mão e spot, com quantas vezes você errou. Mão com erro e acerto lento aparece uma vez só, como erro. |
 | C6 | **Importar progresso junta, não substitui**: sessões do arquivo entram ao lado das que já existem; importar o mesmo arquivo duas vezes não duplica nada. |
 | C7 | **Mudou a `version` do range**: a evolução mostra só decisões da versão atual. As antigas continuam guardadas e o app diz quantas são. |
@@ -230,13 +233,13 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | T4 | **Nota nos botões, só no estudo**: depois de responder, cada botão mostra a própria nota (✓✓, ✓ ou ✗) com a frequência, e o tocado ganha um contorno. No meio da mesa, só a nota ("✗ Erro grosseiro"). A **linha da mão** (a mesma carta alta e tipo, até 7 mãos de kicker vizinho; em pares, os pares vizinhos) aparece no pé das cartas, só no erro; em Ajustes dá para mudar para nunca ou sempre. Na pausa ela sempre aparece. |
 | T5 | **Avançar sozinho** (ligado por padrão, chave em Ajustes): acerto passa para a próxima em 1 s, erro em 1,3 s. Os tempos se ajustam de 0,5 a 3 s no acerto e de 0,5 a 5 s no erro. Com a chave desligada, uma seta à direita das cartas chama a próxima. |
 | T6 | **Pausa, no estudo e no desafio** (24/12): botão no alto, toque na trilha, puxar a mesa para a direita, P no teclado, voltar do Android ou sair do app. O tempo para, e a trilha vira uma fita com as mãos jogadas. Tocar nela, puxar a mesa de lado ou usar ← e → anda nas mãos, só para ler. Um botão só leva de volta à mão atual. Para os lados, o dedo só anda no tempo: o range não depende mais disso. |
-| T7 | **Desafio** (antes modo prova): diz certo ou errado a cada mão, e deixa voltar. Sem range, sem linha da mão e sem frequências: isso é estudo. |
-| T8 | **Última configuração**: o treino livre volta com os spots, o modo (Estudo ou Desafio), a dificuldade e o número de mãos da última vez, separados por modo. Os Ajustes guardam avançar sozinho e os tempos, a linha da mão, arrastar as cartas, vibrar e um nome opcional, só no aparelho. |
+| T7 | **Treino de memória** (o desafio; antes modo prova): diz certo ou errado a cada mão, e deixa voltar. Sem range, sem linha da mão e sem frequências: isso é estudo. |
+| T8 | **Última configuração**: o treino livre volta com os spots, a dificuldade e o número de mãos da última vez. Os Ajustes guardam avançar sozinho e os tempos, a linha da mão, arrastar as cartas e vibrar, só no aparelho. |
 | T9 | **Cores**: as do redesign (`planos/redesign/redesign.md`, seção 6). Uma cor por ação, usada só para ela: fold cinza-azulado, call verde, raise vermelho, all-in vinho. Mesa verde no estudo, azul no desafio. Nenhuma linha entre as mãos do range: só a cor separa. |
-| T10 | **No alto do treino** (24/12): só fechar, a trilha e a pausa. O modo e o número da mão ficam pequenos embaixo da trilha. O nome do spot aparece só na pausa: reconhecer o spot pela mesa faz parte do treino. |
-| T11 | **Recarregar não perde o treino** (24/12): o celular pode recarregar a página ao sair do app e voltar. A sessão fica guardada até a aba fechar, e volta na mesma mão. |
-| T12 | **As cartas seguem a ação** (30/12), igual no gesto e no botão. Fold: vão para a esquerda, viram de costas e somem, e a mão fica pequena ao lado da nota. Call: um passo à direita, e a ficha verde vai para a mesa. Raise: um passo para cima, com uma pilha vermelha. Elas nunca voltam ao meio depois de responder; na pausa a mão reaparece inteira. |
-| T13 | **Botões do fim** (30/12): "Estudar os erros" primeiro e "Treinar de novo" ao lado, que repete o mesmo treino. |
+| T10 | **No alto do treino** (24/12): só fechar, a trilha e a pausa. Nada escrito, em treino nenhum (30/12): o número da mão e o nome do spot aparecem só na pausa. Reconhecer o spot pela mesa faz parte do treino. |
+| T11 | **Recarregar não perde o treino** (24/12): o celular pode recarregar a página ao sair do app e voltar. Desde 30/12 fica guardado no aparelho: fechar o app também não perde, e ele volta na mesma mão. Um passo da jornada parado e um treino livre têm cada um o seu lugar, e um não apaga o outro. |
+| T12 | **O gesto é o da mesa** (30/12), igual no dedo e no botão. Fold: as cartas vão para a esquerda, viram de costas e somem, e a mão fica pequena ao lado da nota. Call e raise: as cartas ficam paradas e quem anda são as fichas, uma verde no call e um punhado de vermelhas no raise. Elas saem de perto das cartas, seguem o dedo e caem no feltro. |
+| T13 | **Botões do fim** (30/12): "Estudar os erros" primeiro e "Treinar de novo" ao lado, que repete o mesmo treino. Quem parou no meio não vê "Treinar de novo". Num passo da jornada: "Seguir a trilha" para quem passou, "Ver a próxima montanha" para quem dominou o spot, "Tentar de novo" para quem não passou. |
 
 ## 11. Para depois
 
@@ -262,7 +265,7 @@ Cada spot é uma montanha, e os spots abrem um a um, na ordem de D18. Os passos 
 - **Base em duas partes** nos ranges mais difíceis de decorar: primeiro as offsuit, depois suited e pares. São os que têm `duasPartes` em `data/jornada.yaml`.
 - **Dá para pular a base** e ir direto à subida. Quem já sabe o range não precisa provar que leu. Vencer um passo vale pelos de trás.
 - **Aceita conta como acerto**, como no resto do app.
-- **Sair no meio**: as mãos ficam no histórico, a tentativa não. Com o app aberto, ela continua de onde parou, mesmo se a página recarregar. Fechar a aba começa de novo.
+- **Parar no meio** (30/12): o X volta para o Início, sem resultado. O passo espera na mesma mão, com um anel no botão de iniciar, mesmo que você feche o app ou faça um treino livre antes de voltar. Começar outro passo descarta o que estava parado; as mãos jogadas ficam no histórico.
 - **Anteriores na travessia**: os que mais se confundem com o spot novo, escritos em `data/jornada.yaml` (`mistura`), e do quinto spot em diante também aquele em que você mais erra.
 - **Spot novo no meio da jornada** não fecha o que já estava aberto depois dele.
 - **14 dias sem treino** esfriam um spot dominado: a faixa perde a cor e diz há quantos dias. Ele nunca volta a fechar, porque punir quem viajou não ensina nada. Range que muda depois também não tira o que foi vencido.
@@ -272,11 +275,13 @@ Cada spot é uma montanha, e os spots abrem um a um, na ordem de D18. Os passos 
 
 ### A tela (30/12)
 
-- **O Início é a jornada**, uma cena só: a montanha do spot atual, a trilha, a ficha, a próxima parada vazia e, na base, a barraca (Reforço), o botão de iniciar e a mesa (Treino livre). O Início antigo virou o Treino livre, sem mudar de comportamento.
+- **O Início é a jornada**, uma cena só: a montanha do spot atual, a trilha, a ficha, a próxima parada vazia e, na base, a barraca (Reforço), o botão de iniciar e a mesa (Treino livre).
+- **Treino livre** (30/12) é a mesa na base da montanha: em cima dela, só as fichas dos spots abertos. Tocar põe ou tira. Dificuldade e mãos ficam à vista, sem janela. O range não aparece aqui, só no puxador durante o treino.
 - **Cada spot tem uma ficha de valor fixo**, e é ela que anda por todos os passos: 10, 25, 50, 100, 500, 1K, 5K, 25K e 100K, na ordem de D18. Tocar nela abre os passos.
 - **O céu diz a altura**: entardecer na base, noite na subida, quase manhã no cume, sol na travessia. A tela não escreve isso.
 - **Iniciar fica sempre no mesmo lugar**, para o dedo achar. Com um passo no meio, um anel mostra quanto já foi.
 - **Spots** é uma trilha de faixas de paisagem, sem títulos: dia claro com a ficha para o dominado, o céu do passo atual para o que está aberto, névoa para os outros.
 - **Aro de ouro na ficha** (30/12): é a medalha do Insane. Medalha só por domínio; bicho de erro não é prêmio.
 - **Saudação e nome saíram**, e a semana foi para a Evolução.
+- **Os passos falam da experiência, não da regra** (30/12): "Conheça o spot", "Jogue de memória", "Encare as mãos difíceis", "Misture com o que já sabe". Mãos, dificuldade e nota para passar não aparecem antes; quanto faltou aparece no resultado de quem não passou.
 - **Resultado de um passo**: "passou" ou quantos acertos faltaram. Quem passou segue para o próximo passo; quem não passou tem "Estudar os erros" primeiro.

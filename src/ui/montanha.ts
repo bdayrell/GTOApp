@@ -116,6 +116,11 @@ const TONS: Tom[] = [
     chao: '#f0c9ae', feito: '#fff0de', buraco: '#7d6b6c', feltro: '#3b7362',
   },
 ]
+/** Para a mesa da base, vista de perto no treino livre. */
+export const coresDaBase = (m: Momento) => {
+  const { claro, feltro, colina } = TONS[m]!
+  return { borda: claro[0]!, lado: claro[1]!, feltro, chao: colina[1]! }
+}
 /** O céu da serra em cada etapa, para as faixas da lista de spots. */
 export const noiteDo = (m: Momento) => TONS[m]!.noite
 

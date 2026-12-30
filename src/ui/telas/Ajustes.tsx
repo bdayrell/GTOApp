@@ -11,6 +11,7 @@ interface Props {
   aoMudar: (mudanca: Partial<Preferencias>) => void
   progresso: ReturnType<typeof useProgresso>
   aoApagarTudo: () => void
+  aoRecomecar: () => void
 }
 
 const LINHAS: { valor: Preferencias['linha']; nome: string }[] = [
@@ -21,7 +22,7 @@ const LINHAS: { valor: Preferencias['linha']; nome: string }[] = [
 const ESPERA_MINIMA_MS = 500
 const PASSO_MS = 100
 
-export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo }: Props) {
+export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo, aoRecomecar }: Props) {
   return (
     <main class="estreito">
       <Topo titulo="Ajustes" />
@@ -39,9 +40,9 @@ export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo }: Props) {
         </div>
       )}
       <div class="esperas">
-        <b>Linha da mão no estudo</b>
+        <b>Linha da mão</b>
         <small>As mãos vizinhas, depois da resposta</small>
-        <ReguaDeOpcoes rotulo="Linha da mão no estudo" opcoes={LINHAS} valor={prefs.linha} aoMudar={(linha) => aoMudar({ linha })} />
+        <ReguaDeOpcoes rotulo="Linha da mão" opcoes={LINHAS} valor={prefs.linha} aoMudar={(linha) => aoMudar({ linha })} />
       </div>
       <Chave
         nome="Arrastar as cartas"
@@ -62,7 +63,7 @@ export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo }: Props) {
         aoMudar={(todosAbertos) => aoMudar({ todosAbertos })}
       />
       <Backup progresso={progresso} aoImportar={progresso.importar} />
-      <ApagarTudo progresso={progresso} desfazerAte={progresso.desfazerAte} aoApagar={aoApagarTudo} aoDesfazer={progresso.desfazer} aoRecomecar={progresso.recomecarJornada} />
+      <ApagarTudo progresso={progresso} desfazerAte={progresso.desfazerAte} aoApagar={aoApagarTudo} aoDesfazer={progresso.desfazer} aoRecomecar={aoRecomecar} />
     </main>
   )
 }

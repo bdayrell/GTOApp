@@ -7,14 +7,9 @@ import {
 } from '../../src/storage/preferencias.ts'
 
 const padrao: Preferencias = {
-  modo: 'estudo',
   spots: null,
-  escolhidos: [],
-  tipo: 'facil',
-  n: 2,
-  total: 25,
-  totalDesafio: 30,
-  nDesafio: 2,
+  dificuldade: 3,
+  total: 30,
   avancar: true,
   esperaAcerto: 1000,
   esperaErro: 1300,
@@ -33,20 +28,16 @@ function deposito(inicial: Record<string, string> = {}) {
   }
 }
 
-describe('última configuração da tela inicial', () => {
-  test('primeira abertura: tudo no padrão (Estudo, todos os spots, Fácil, 25 mãos)', () =>
-    expect(lerPreferencias(deposito(), padrao)).toEqual(padrao))
-  test('o que foi gravado volta igual: 1 spot, difícil N=3, 50 mãos, modo Desafio, sem arrastar nem vibrar', () => {
+const lendo = (salvo: object) => lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify(salvo) }), padrao)
+
+describe('última configuração do treino livre', () => {
+  test('primeira abertura: tudo no padrão (todos os spots abertos, Medium, 30 mãos)', () => expect(lerPreferencias(deposito(), padrao)).toEqual(padrao))
+  test('o que foi gravado volta igual: 1 spot, Insane, até parar, sem arrastar nem vibrar', () => {
     const d = deposito()
     const escolha: Preferencias = {
-      modo: 'desafio',
       spots: ['sb-rfi'],
-      escolhidos: ['sb-rfi', 'btn-rfi'],
-      tipo: 'dificil',
-      n: 3,
-      total: 50,
-      totalDesafio: 100,
-      nDesafio: 0,
+      dificuldade: 1,
+      total: 0,
       avancar: false,
       esperaAcerto: 600,
       esperaErro: 4000,
@@ -59,27 +50,23 @@ describe('última configuração da tela inicial', () => {
     expect(lerPreferencias(d, padrao)).toEqual(escolha)
   })
   test('campo estragado volta ao padrão sem perder os outros', () => {
-    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ tipo: 'impossivel', n: 3 }) })
-    expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 3 })
+    expect(lendo({ dificuldade: 'impossivel', total: 50 })).toEqual({ ...padrao, total: 50 })
+    expect(lendo({ dificuldade: 1, spots: [] })).toEqual({ ...padrao, dificuldade: 1 })
   })
-  test('preferências salvas antes do redesign: abre no Estudo, arrastar e vibrar ligados, a jornada valendo, e o resto fica', () => {
-    const { modo: _m, escolhidos: _e, gestos: _g, vibrar: _v, todosAbertos: _t, ...resto } = { ...padrao, total: 50 }
-    const antigas = { ...resto, correcao: 'fim', nome: 'Ana' }
-    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify(antigas) })
-    expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, total: 50 })
-  })
-  test('quem já treinava 2 de 3 spots abre com eles em "spots escolhidos"', () => {
-    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ spots: ['sb-rfi', 'btn-rfi'] }) })
-    expect(lerPreferencias(d, padrao).escolhidos).toEqual(['sb-rfi', 'btn-rfi'])
-  })
-  test('o "range aberto" que o app guardava antes é ignorado: toda mão começa sem o range', () => {
-    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ rangeAberto: true, n: 1 }) })
-    expect(lerPreferencias(d, padrao)).toEqual({ ...padrao, n: 1 })
-  })
-  test('espera fora dos limites e desafio de 5 mãos voltam ao padrão', () => {
-    const d = deposito({ [CHAVE_PREFERENCIAS]: JSON.stringify({ esperaAcerto: 0, esperaErro: 99_000, totalDesafio: 5, nDesafio: 7 }) })
-    expect(lerPreferencias(d, padrao)).toEqual(padrao)
-  })
+  test('espera fora dos limites volta ao padrão', () => expect(lendo({ esperaAcerto: 0, esperaErro: 99_000 })).toEqual(padrao))
   test('texto ilegível: tudo no padrão', () =>
     expect(lerPreferencias(deposito({ [CHAVE_PREFERENCIAS]: '{quebrado' }), padrao)).toEqual(padrao))
+})
+
+describe('preferências de quando havia estudo e desafio', () => {
+  const antigas = { tipo: 'dificil', n: 1, total: 50, totalDesafio: 100, nDesafio: 2, escolhidos: ['a', 'b'] }
+  test('quem jogava desafio fica com a dificuldade e as mãos do desafio', () =>
+    expect(lendo({ ...antigas, modo: 'desafio' })).toEqual({ ...padrao, dificuldade: 2, total: 100 }))
+  test('quem estudava fica com as do estudo', () => {
+    expect(lendo({ ...antigas, modo: 'estudo' })).toEqual({ ...padrao, dificuldade: 1, total: 50 })
+    expect(lendo({ ...antigas, modo: 'estudo', tipo: 'facil' })).toEqual({ ...padrao, dificuldade: 0, total: 50 })
+  })
+  test('25 mãos, que não existe mais, vira 30', () => expect(lendo({ modo: 'estudo', tipo: 'facil', total: 25 })).toEqual({ ...padrao, dificuldade: 0, total: 30 }))
+  test('de antes do redesign, sem modo: vale a dificuldade, e o resto entra no padrão', () =>
+    expect(lendo({ tipo: 'dificil', n: 2, total: 50, correcao: 'fim', nome: 'Ana', rangeAberto: true })).toEqual({ ...padrao, dificuldade: 2, total: 50 }))
 })

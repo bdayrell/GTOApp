@@ -17,12 +17,12 @@ interface Props {
   /** O spot do endereço; ausente = só a lista. */
   aberto?: SpotDeTreino | undefined
   podeTreinar: (spot: SpotDeTreino) => boolean
-  aoEstudar: (spot: SpotDeTreino) => void
+  aoTreinar: (spot: SpotDeTreino) => void
   aoTreinarPasso: (spot: SpotDeTreino, passo: Desafio) => void
 }
 
 /** No celular, a lista e o spot são duas telas. No desktop ficam lado a lado, e a lista já abre no primeiro. */
-export function Spots({ sessoes, estados, aberto, podeTreinar, aoEstudar, aoTreinarPasso }: Props) {
+export function Spots({ sessoes, estados, aberto, podeTreinar, aoTreinar, aoTreinarPasso }: Props) {
   const largo = useLargo()
   const spot = aberto ?? (largo ? estados[0]?.spot : undefined)
   const detalhe = spot && (
@@ -31,7 +31,7 @@ export function Spots({ sessoes, estados, aberto, podeTreinar, aoEstudar, aoTrei
       spot={spot}
       estado={estados.find((e) => e.spot.id === spot.id)}
       sessoes={sessoes}
-      aoEstudar={podeTreinar(spot) ? () => aoEstudar(spot) : undefined}
+      aoTreinar={podeTreinar(spot) ? () => aoTreinar(spot) : undefined}
       aoTreinarPasso={(passo) => aoTreinarPasso(spot, passo)}
     />
   )

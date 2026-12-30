@@ -96,7 +96,6 @@ main.treino { display: grid; grid-template-columns: minmax(0, 1fr); grid-templat
 main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .andamento { flex: 1; min-width: 0; display: grid; align-content: center; gap: 5px; min-height: 48px; padding: 6px 4px 0; border: 0; background: none; }
 .andamento:disabled { cursor: default; }
-.andamento small { display: flex; justify-content: space-between; font-size: 0.78rem; line-height: 1; }
 .placa .redondo:focus-visible { outline-offset: -5px; }
 .pausar { color: var(--suave); }
 .pausar.sol { color: var(--sol); }
@@ -163,11 +162,33 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .ficha-3 { left: 50%; top: calc(9% + 40px); }
 .ficha-4 { left: 71%; top: 28%; }
 .ficha-5 { left: 72%; top: 77%; }
-/* A sua aposta sai das cartas: uma ficha no call, uma pilha no raise. */
-.ficha.posta { animation: poe 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
-.ficha.raise.posta::before { box-shadow: 0 -5px 0 -1px color-mix(in oklab, var(--cor) 70%, #000), 0 -7px 0 -1px var(--cor), 0 -12px 0 -1px color-mix(in oklab, var(--cor) 70%, #000), 0 -14px 0 -1px var(--cor); }
-.pausado .ficha.posta { animation: none; }
-@keyframes poe { from { translate: 0 84px; scale: 1.5; opacity: 0; } 40% { opacity: 1; } }
+/* A sua aposta: o valor aparece quando as fichas chegam. --t é o tamanho de cada uma. */
+.mesa, .jogadas { --t: clamp(24px, var(--a) * 0.26, 38px); }
+.ficha.posta { left: calc(50% + var(--t) * 1.02 + 6px); top: 67%; transform: translate(0, -50%); font-size: 1.05rem; animation: aparece 0.2s 0.42s backwards; }
+.ficha.call.posta { left: calc(50% + var(--t) * 0.5 + 7px); }
+.ficha.posta::before { display: none; }
+@keyframes aparece { from { opacity: 0; } }
+/* --x0 e --y0: de onde as fichas saem, o dedo ou as cartas, medido a partir de onde caem. */
+.jogadas { --cor: var(--raise); position: absolute; z-index: 2; left: 50%; top: calc((100% - var(--base)) * 0.67); width: 0; height: 0; pointer-events: none; }
+.jogadas:is(.call, [data-acao='call']) { --cor: var(--call); }
+.jogadas > span { position: absolute; left: calc(var(--t) / -2); top: calc(var(--t) * -0.56); width: var(--t); opacity: 0; }
+.jogadas svg { display: block; width: 100%; filter: drop-shadow(0 4px 4px #0007); }
+.jogadas > :nth-child(1) { --x: 0; --y: 0; }
+.raise > :nth-child(1) { --x: -0.52; --y: 0.12; }
+.jogadas > :nth-child(2) { --x: 0.42; --y: -0.2; }
+.jogadas > :nth-child(3) { --x: -0.2; --y: -0.36; }
+.jogadas > :nth-child(4) { --x: 0.3; --y: 0.3; }
+.jogadas > :nth-child(5) { --x: -0.06; --y: 0; }
+.jogadas.na-mao > span { opacity: 1; transform: translate(var(--x0), calc(var(--y0) - var(--i) * 6px)); transition: opacity 0.1s; }
+.jogadas.na-mao[data-acao='call'] > .so-raise { opacity: 0; }
+/* Cada ficha voa no seu arco, girando, uma logo depois da outra. */
+.jogadas.vai > span { opacity: 1; transform: translate(calc(var(--x) * var(--t)), calc(var(--y) * var(--t))); animation: voa 0.44s calc(var(--i) * 45ms) cubic-bezier(0.25, 0.6, 0.45, 1) backwards; }
+.jogadas.vai svg { rotate: calc(var(--i) * 37deg); animation: arco 0.44s calc(var(--i) * 45ms) linear backwards; }
+.jogadas.vai.call > .so-raise { display: none; }
+@keyframes voa { from { transform: translate(var(--x0, 0px), calc(var(--y0, 120px) - var(--i) * 6px)); } }
+@keyframes arco { from { rotate: 0deg; } 45% { translate: 0 -46px; scale: 1.35; } 88% { translate: 0 0; scale: 1; } 94% { translate: 0 -4px; } }
+.jogadas.vai.saindo { animation: sai 0.16s ease-in calc(var(--sai) - 160ms) forwards; }
+.pausado :is(.ficha.posta, .jogadas.vai > span, .jogadas.vai svg) { animation: none; }
 .foldadas { display: flex; gap: 4px; animation: assenta 0.25s 0.2s ease-out backwards; }
 .foldadas b { padding: 3px 5px; border-radius: 5px; background: #fdf9f1; font-size: 0.95rem; line-height: 1; }
 .meio { position: absolute; inset: 36% 13% auto; display: grid; align-content: center; justify-items: center; gap: 8px; height: 32%; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
@@ -192,11 +213,9 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   from { translate: 0 -42cqh; rotate: y 180deg; scale: 0.2; }
   55% { translate: 0 0; rotate: y 150deg; scale: 1; }
 }
-/* As cartas seguem para o lado da ação: o fold vai embora virado para baixo; no call e no raise elas ficam com você. */
+/* As cartas seguem para o lado da ação: o fold vai embora virado para baixo; no call e no raise elas ficam com você, e quem vai são as fichas. */
 .foi-fold .leva { transform: translateX(-64cqw) rotate(-15deg); opacity: 0; transition: transform 0.4s cubic-bezier(0.3, 0.2, 0.6, 1), opacity 0.16s 0.22s; }
 .foi-fold .carta { rotate: y 180deg; transition: rotate 0.24s ease-in; }
-.foi-call .leva { transform: translateX(16px) rotate(1.5deg); transition-duration: 0.26s; }
-.foi-raise .leva { transform: translateY(-10px) scale(1.03); transition-duration: 0.26s; }
 .saindo:not(.foi-fold) .leva { animation: sai 0.16s ease-in calc(var(--sai) - 160ms) forwards; }
 @keyframes sai { to { opacity: 0; } }
 .naipe-s { color: #17211f; }
@@ -554,43 +573,40 @@ main.jornada { position: relative; max-width: none; height: 100dvh; min-height: 
 .passos .icone-traco { width: 20px; height: 20px; fill: currentColor; stroke: none; color: var(--suave); }
 .passos .atual .icone-traco { color: var(--sol); }
 
-/* Treino livre */
-main.inicio { position: relative; display: flex; flex-direction: column; max-width: none; padding: 0 0 var(--menu); }
-.inicio :is(h1, p, ol) { margin: 0; padding: 0; }
-.inicio ol { list-style: none; }
-.cena { position: relative; flex: 1 1 0; min-height: 200px; }
-.cena canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.marca { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 10px 12px 0 20px; font-weight: 650; pointer-events: none; }
-.marca > button { pointer-events: auto; }
-.marca > a { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -8px; padding-right: 10px; text-decoration: none; pointer-events: auto; }
-.carrossel { position: absolute; inset: 0; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-.carrossel::-webkit-scrollbar { display: none; }
-.carrossel:focus-visible { outline-offset: -3px; }
-.slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 68px 20px 0; }
-.slide h1 { font-size: clamp(1.8rem, 9vw, 2.4rem); font-weight: 760; font-stretch: 112%; letter-spacing: -0.015em; line-height: 1.02; text-wrap: balance; }
-.slide p { margin-top: 8px; max-width: 34ch; color: #dfe6e4; }
+/* Treino livre: a mesa da base da montanha. --am é a altura dela, e --pe, o que fica embaixo. */
+main.livre { --am: clamp(200px, 100dvh - var(--menu) - 276px, 262px); --lm: min(117vw, 520px); --pe: calc(var(--menu) + 154px); position: relative; max-width: none; height: 100dvh; min-height: 520px; padding: 0 0 var(--menu); overflow: hidden; background: var(--chao); }
+/* O pé da montanha cai logo atrás da mesa: ver enquadrar, em montanha.ts. */
+.livre > canvas { position: absolute; inset: 0 0 auto; width: 100%; height: calc((100% - var(--pe) - var(--am) + 45px) * 1.117 + var(--menu) + 36px); mask-image: linear-gradient(#000 72%, #0000 90%); }
+/* O escuro atrás do nome: o sol da travessia sobe até ali. */
+.livre > header { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 8px 18px 40px 8px; background: linear-gradient(#0a171ce6, #0a171cb3 48px, #0a171c00); text-shadow: 0 1px 10px #07121a; pointer-events: none; }
+.livre > header a { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 48px; }
+.livre > header h1 { margin: 0; font-size: min(1.45rem, 6.2vw); font-weight: 770; font-stretch: 110%; letter-spacing: -0.015em; line-height: 1.12; text-wrap: balance; }
+.recado { padding: 10px 14px; border-radius: 12px; background: var(--painel); font-size: 0.92rem; }
+.livre .recado { position: absolute; z-index: 3; inset: 62px 16px auto; margin: 0; }
+.mesa-da-base { position: absolute; left: 50%; bottom: var(--pe); width: var(--lm); height: var(--am); translate: -50% 0; }
+/* O tampo: feltro, borda e a lateral embaixo dela. */
+.mesa-da-base > i { position: absolute; inset: 0 0 12px; border: solid var(--borda); border-width: 12px 16px; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, color-mix(in oklab, var(--feltro-daqui), #fff 7%), var(--feltro-daqui) 70%); box-shadow: inset 0 6px 0 #0003, 0 11px 0 var(--lado), 0 26px 22px 4px #07131988; }
+.monte { --df: min(50px, var(--am) * 0.21); position: absolute; inset: 14px 0 30px; display: grid; align-content: center; gap: calc(var(--am) * 0.012); }
+.monte[data-fileiras='3'] { --df: calc(var(--am) * 0.158); }
+.monte > div { display: flex; justify-content: center; }
+.monte button { position: relative; display: grid; justify-items: center; gap: 1px; width: 79px; min-height: 48px; padding: 0; border: 0; background: none; color: #a8c0b6; font-size: 0.76rem; font-weight: 600; line-height: 1.15; }
+.monte .ficha-do-spot { width: var(--df); height: auto; opacity: 0.4; scale: 0.88; transition: 0.18s; }
+.monte [aria-checked='true'] { color: #f2f6f1; }
+.monte [aria-checked='true'] .ficha-do-spot { opacity: 1; scale: 1; translate: 0 -2px; filter: drop-shadow(0 0 8px #ffd2a0bb) drop-shadow(0 5px 4px #0008); }
+.ajustes-da-mesa { position: absolute; z-index: 2; inset: auto 0 var(--menu); display: grid; gap: 4px; max-width: 460px; margin: 0 auto; padding: 0 14px 8px; }
+.livre .ir { position: relative; justify-self: center; translate: none; --d: 64px; margin-bottom: 8px; }
+.livre .ir:disabled { background: var(--painel-2); color: var(--suave); box-shadow: none; }
+.fila { display: flex; align-items: center; }
+.fila small { width: 46px; color: var(--suave); }
+.fila button { position: relative; flex: 1; min-height: 46px; padding: 0; border: 0; background: none; color: var(--suave); font-size: 0.98rem; font-weight: 600; }
+.fila [aria-pressed='true'] { color: var(--sol); font-weight: 750; }
+.fila [aria-pressed='true']::after { content: ''; position: absolute; left: 50%; bottom: 7px; width: 18px; height: 3px; border-radius: 3px; background: var(--sol); translate: -50% 0; }
 .pontos { position: absolute; z-index: 2; inset: auto 0 4px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .pontos button { pointer-events: auto; }
 .ponto { display: grid; place-items: center; width: 28px; height: 44px; padding: 0; border: 0; background: none; }
 .ponto i { width: 8px; height: 8px; border-radius: 9px; background: #ffffff66; transition: width 0.2s, background 0.2s; }
 .ponto[aria-current='true'] i { width: 22px; background: var(--sol); }
-.escolher { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px; background: #0d1b2099; font-size: 0.92rem; font-weight: 600; }
 .so-largo { display: none; }
-
-.lancar { display: grid; gap: 10px; padding: 4px 16px 8px; }
-.lancar > * { min-width: 0; }
-.lancar .principal { min-height: 66px; font-size: 1.35rem; }
-.recado { padding: 10px 14px; border-radius: 12px; background: var(--painel); font-size: 0.92rem; }
-/* --p vai de 0 (estudo) a 1 (desafio); o céu usa o mesmo número. */
-.modos { position: relative; justify-self: center; display: grid; grid-template-columns: 1fr 1fr; width: 236px; height: 40px; margin-top: -2px; border-radius: 99px; background: #0a171ccc; touch-action: pan-y; user-select: none; }
-.modos i { position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px); border-radius: 99px; background: color-mix(in oklab, #2f6fa3 calc(var(--p) * 100%), #2c7565); transform: translateX(calc(var(--p) * 100%)); }
-.modos button { position: relative; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--suave); font-size: 0.95rem; font-weight: 600; touch-action: pan-y; }
-.modos button[aria-pressed='true'] { color: var(--texto); }
-.modos button::before { content: ''; position: absolute; inset: -5px 0; }
-.ajustes-treino { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ajuste { display: grid; align-content: center; min-width: 0; min-height: 58px; padding: 6px 12px; border: 0; border-radius: 15px; background: var(--painel); text-align: left; line-height: 1.25; }
-.ajustes-treino .ajuste { padding: 6px 12px; }
-.ajuste b { overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .semana { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; }
 .semana ol { display: flex; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .semana .sub { margin-bottom: 0; }
@@ -608,29 +624,17 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
 .opcao { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 14px; border: 0; border-radius: 14px; background: none; text-align: left; }
 .opcao > span:last-child { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
 .opcao[aria-checked='true'] { background: var(--selecao); }
-.opcoes-de-spot { display: grid; gap: 4px; }
-.escolha { display: flex; align-items: center; gap: 18px; margin: 4px 0 14px; }
-.escolha p { display: grid; min-height: 72px; align-content: center; margin: 0; }
-.escolha p b { font-size: 1.6rem; font-weight: 750; line-height: 1.15; }
-.escolha .mini { width: 112px; height: 112px; }
-.numero { display: grid; justify-items: center; margin: 0 0 6px; line-height: 1.1; }
-.numero b { font-size: 3.6rem; font-weight: 780; letter-spacing: -0.02em; }
-.numero small { font-size: 0.95rem; }
 /* Barra de arrastar: a parte cheia vai até o meio do botão. */
 .regua-de-escolha { --cheio: calc(16px + var(--em) * (100% - 32px)); display: block; width: 100%; height: 48px; margin: 0; background: none; appearance: none; cursor: pointer; touch-action: pan-y; }
 .regua-de-escolha::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, var(--texto) var(--cheio), var(--selecao) 0); }
 .regua-de-escolha::-moz-range-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, var(--texto) var(--cheio), var(--selecao) 0); }
 .regua-de-escolha::-webkit-slider-thumb { width: 32px; height: 32px; margin-top: -11px; border: 0; border-radius: 50%; background: var(--texto); box-shadow: 0 0 0 5px var(--painel), 0 3px 10px #0008; appearance: none; }
 .regua-de-escolha::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--texto); }
-.marcos { position: relative; height: 44px; }
-.marcos button { position: absolute; left: calc(16px + var(--em) * (100% - 32px)); translate: -50% 0; min-width: 48px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--suave); font-size: 0.95rem; }
-.marcos [aria-pressed='true'] { color: var(--texto); font-weight: 700; }
 /* As posições da barra caem no meio de cada nome. */
 .regua-de-opcoes .regua-de-escolha { width: calc(100% - 100% / var(--casas) + 32px); margin-inline: auto; }
 .regua-de-opcoes div { display: grid; grid-template-columns: repeat(var(--casas), 1fr); }
 .regua-de-opcoes button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--suave); font-size: 0.95rem; }
 .regua-de-opcoes [aria-pressed='true'] { color: var(--texto); font-weight: 700; }
-.regua-de-opcoes + .ajuda { margin: 8px 0 0; text-align: center; }
 .mini { display: grid; grid-template-columns: repeat(13, 1fr); flex: none; width: 65px; height: 65px; overflow: hidden; border-radius: 9px; }
 .icone-spot { position: relative; flex: none; line-height: 0; }
 .icone-spot em { position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 5px; background: var(--noite); color: var(--texto); font-size: 0.8rem; font-style: normal; font-weight: 700; font-stretch: 85%; line-height: 1.35; }
@@ -694,9 +698,7 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
 
 /* Celular baixo */
 @media (max-height: 660px) and (max-width: 859px) {
-  .slide { padding-top: 58px; }
   .pe .principal, .pe .secundario { min-height: 54px; font-size: 1rem; }
-  .lancar .principal { min-height: 58px; }
   .acao { min-height: 58px; }
   .comandos { gap: 6px; }
   .moeda { width: 150px; height: 150px; }
@@ -705,6 +707,7 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
 }
 
 @media (max-height: 580px) {
+  .meio { top: 29%; }
   .lugar { height: 38px; }
   .lugar small { display: none; }
 }
@@ -718,25 +721,18 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
   .celula { font-size: 14px; }
   .mapa .celula { font-size: clamp(11px, 1.25vw, 17px); }
 
-  :is(.jornada, .inicio, .evolucao, .spots) + .menu { inset: 0 0 auto auto; background: none; }
-  :is(.jornada, .inicio, .evolucao) + .menu a:not([aria-current]) { color: #e6ecea; }
+  :is(.jornada, .livre, .evolucao, .spots) + .menu { inset: 0 0 auto auto; background: none; }
+  :is(.jornada, .livre, .evolucao) + .menu a:not([aria-current]) { color: #e6ecea; }
   main.jornada { max-width: none; padding: 0; }
-  main.inicio { max-width: none; min-height: max(100dvh, 560px); padding: 0; }
-  .cena { position: absolute; inset: 0; }
-  .marca { min-height: 0; padding: 24px 40px 0; font-size: 1.1rem; }
+  main.livre { --am: clamp(200px, 100dvh - 420px, 380px); --lm: 700px; --pe: 178px; max-width: none; padding: 0; }
+  .livre > canvas { height: calc((100% - var(--pe) - var(--am) + 45px) * 1.117 + 56px); }
+  .livre > header { padding: 72px 40px 0 28px; background: none; }
+  .livre > header h1 { font-size: clamp(2.2rem, 3.4vw, 3.2rem); max-width: 14ch; }
+  .monte { --df: min(76px, var(--am) * 0.21); }
+  .monte button { width: 112px; font-size: 0.95rem; }
+  .ajustes-da-mesa { inset: auto 0 20px; }
   .so-celular { display: none; }
   .so-largo { display: grid; place-items: center; }
-  .slide { padding: clamp(90px, 17dvh, 190px) 40px 0; }
-  .slide h1 { max-width: 15ch; font-size: clamp(3rem, 5.4vw, 4.8rem); }
-  .slide p { max-width: 42ch; margin-top: 14px; font-size: 1.15rem; }
-  .pontos { inset: auto auto 304px 28px; }
-  .pontos .escolher { margin-left: 12px; }
-  .lancar { position: absolute; z-index: 3; inset: auto 40px 40px; grid-template: 'recado' auto 'modos' auto 'cta' 84px 'ajustes' auto / 420px; align-items: end; gap: 12px; padding: 0; }
-  .recado { grid-area: recado; }
-  .modos { grid-area: modos; justify-self: start; width: 260px; height: 44px; margin: 0 0 4px; }
-  .lancar .principal { grid-area: cta; min-height: 84px; font-size: 1.6rem; }
-  .ajustes-treino { grid-area: ajustes; }
-  .ajustes-treino .ajuste { padding: 6px 16px; background: #15282ee6; }
 
   .jornada > header { padding: 84px 40px 0; }
   .jornada > header h1 { max-width: 12ch; font-size: clamp(2.6rem, 4.4vw, 4rem); }
@@ -785,7 +781,7 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
   .rever .grosseiro .mao { font-size: 1.3rem; }
 }
 @media (hover: hover) {
-  .lancar button.ajuste:hover, .item-spot:hover, .secundario:not(:disabled):hover { background: var(--selecao); }
+  .secundario:not(:disabled):hover { background: var(--selecao); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 import { familiaDaMao } from '../../src/domain/familias.ts'
-import { comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas, test } from './apoio.ts'
+import { comPreferencias, naMao, deslizar, iniciar, semSobraNaLargura, sessoesSalvas, test } from './apoio.ts'
 import { SPOTS, comHistorico, foldaA, foldaTudo, sessaoJogada } from './historico.ts'
 
 const VS_UTG = 'btn-vs-utg-2.5x-100bb'
@@ -192,7 +192,7 @@ test('"Reforçar" num leak de uma família só abre 15 mãos dela naquele spot',
   await page.goto(`/#/evolucao/${VS_UTG}`)
   const cartao = pagina(page, nomeDe(VS_UTG)).locator('.leak', { hasText: 'Ax suited' })
   await cartao.getByRole('button', { name: 'Reforçar' }).click()
-  await expect(contador(page)).toHaveText('1/15')
+  await naMao(page, '1/15')
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(300)
     await page.locator('.botoes .acao').first().click()
@@ -212,7 +212,7 @@ test('"Reforço" no Início abre com o maior leak, e reforçar treina aquela fam
   const folha = page.getByRole('dialog', { name: 'Reforço' })
   await expect(folha.locator('.leak h3')).toHaveText('BTN vs open do UTG: fold demais')
   await folha.getByRole('button', { name: 'Reforçar' }).click()
-  await expect(contador(page)).toHaveText('1/15')
+  await naMao(page, '1/15')
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
   expect(familiaDaMao((await sessoesSalvas(page)).at(-1)!.decisoes[0]!.mao)).toBe('Ax suited')
@@ -227,13 +227,13 @@ test('do resultado do desafio, um toque leva ao estudo dos erros: só as mãos e
   await page.goto('/#/relatorio/x')
   await page.getByRole('button', { name: 'Estudar os erros' }).click()
 
-  await expect(contador(page)).toHaveText(`1/${erradas.size}`)
+  await naMao(page, `1/${erradas.size}`)
   // Folda a primeira de novo: ela volta, e o total cresce em um. Depois acerta tudo.
   const total = erradas.size + 1
   for (let i = 0; i < total; i++) {
     await page.waitForTimeout(300)
     await page.locator('.botoes .acao')[i === 0 ? 'first' : 'last']().click()
-    await expect(contador(page)).toHaveText(`${i + 1}/${total}`)
+    await naMao(page, `${i + 1}/${total}`)
     await page.waitForTimeout(300)
     await page.getByRole('button', { name: i < total - 1 ? 'Próxima' : 'Ver resultado' }).click()
   }
@@ -245,15 +245,15 @@ test('do resultado do desafio, um toque leva ao estudo dos erros: só as mãos e
   expect(new Set(estudo.decisoes.map((d) => d.mao))).toEqual(erradas)
 })
 
-test('"Treinar de novo" começa outro desafio igual, e voltar não cai no resultado antigo', async ({ page }) => {
+test('"Treinar de novo" começa outro treino igual, e voltar não cai no resultado antigo', async ({ page }) => {
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
   await page.goto('/#/relatorio/e')
   await page.getByRole('button', { name: 'Treinar de novo' }).click()
-  await expect(contador(page)).toHaveText('1/30')
+  await naMao(page, '1/30')
   await page.goBack()
   await expect(page.locator('.onde')).toContainText(nomeDe(BTN))
-  await expect(page.locator('.onde')).toContainText('Desafio Hard, mão 1 de 30')
+  await expect(page.locator('.onde')).toContainText('Mão 1 de 30')
   await page.goBack()
   await expect(nomeDaPagina(page)).toHaveText('Todos os spots')
 })
@@ -325,9 +325,6 @@ test.describe('com pouca coisa para mostrar', () => {
     await page.goto('/#/relatorio/u')
     await expect(page.locator('.leitura-do-jogador')).toContainText('Preguiça')
     await expect(page.getByRole('heading', { name: 'Faltou raise' })).toBeVisible()
-    await page.goto('/#/livre')
-    await page.getByRole('button', { name: nomeDe(VS_UTG), exact: true }).click()
-    await expect(page.getByText('Você paga onde o range aumenta.')).toBeVisible()
   })
   test('desafio encerrado com 5 mãos: poucas mãos, sem veredito, e fora do acerto por treino', async ({ page }) => {
     await comHistorico(page, [sessaoJogada({ id: 'p', spot: BTN, maos: 5, joga: foldaTudo })])
@@ -375,15 +372,15 @@ test('exportar e importar num navegador limpo', async ({ page, browser }) => {
 })
 
 test('jogar e recarregar no meio do desafio: as mãos já jogadas contam na Evolução', async ({ page }) => {
-  await comPreferencias(page, { modo: 'desafio', spots: [BTN] })
+  await comPreferencias(page, { spots: [BTN] })
   await page.goto('/?seed=5#/livre')
   await iniciar(page)
   for (let i = 1; i <= 4; i++) {
-    await expect(contador(page)).toHaveText(`${i}/30`)
+    await naMao(page, `${i}/30`)
     await page.waitForTimeout(300)
     await page.locator('.botoes .acao').first().click()
   }
-  await expect(contador(page)).toHaveText('5/30')
+  await naMao(page, '5/30')
   await page.reload()
   await page.goto(`/#/evolucao/${BTN}`)
   const contas = await pagina(page, nomeDe(BTN)).locator('.balanca small').allTextContents()
@@ -503,7 +500,7 @@ test('reforço: tocar numa família treina só ela, os outros leaks abrem no lug
   const familia = folha.locator('.familias button').nth(1)
   const nome = (await familia.locator('b').textContent())!
   await familia.click()
-  await expect(contador(page)).toHaveText('1/15')
+  await naMao(page, '1/15')
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
   const salva = (await sessoesSalvas(page)).at(-1)!
@@ -512,7 +509,7 @@ test('reforço: tocar numa família treina só ela, os outros leaks abrem no lug
   await page.getByRole('button', { name: /^Encerrar|^Fechar/ }).first().click()
   await abrir()
   await folha.getByRole('button', { name: /Um pouco de tudo/ }).click()
-  await expect(contador(page)).toHaveText('1/20')
+  await naMao(page, '1/20')
 })
 
 test('sempre a melhor ação contra o open do UTG: 100% de acerto, e a Frequência mostra menos 3bet que o range', async ({ page }) => {

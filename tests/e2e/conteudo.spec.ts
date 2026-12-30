@@ -20,8 +20,8 @@ for (const spot of SPOTS) {
     await expect(page.locator('.grade .celula')).toHaveCount(169)
     await semSobraNaLargura(page)
 
-    await comPreferencias(page, { tipo: 'facil', total: 10 })
-    await page.getByRole('button', { name: 'Estudar este spot' }).click()
+    await comPreferencias(page, { dificuldade: 0, total: 10 })
+    await page.getByRole('button', { name: 'Treinar este spot' }).click()
     const botoes = page.locator('.botoes .acao')
     await expect(botoes).toHaveCount(spot.actions.length)
     const caixas = await Promise.all((await botoes.all()).map((b) => b.boundingBox()))
@@ -31,12 +31,12 @@ for (const spot of SPOTS) {
   })
 }
 
-test('a lista de spots, as páginas do treino livre e as da Evolução seguem a mesma ordem: BTN, UTG, BB vs BTN, BTN vs UTG...', async ({ page }) => {
+test('a lista de spots, as fichas do treino livre e as da Evolução seguem a mesma ordem: BTN, UTG, BB vs BTN, BTN vs UTG...', async ({ page }) => {
   const ordem = naOrdem(SPOTS, lerJornada(dados.jornada)).map((s) => s.name)
   await page.goto('/#/spots')
   await expect(page.locator('.faixa b')).toHaveText(ordem)
   await page.goto('/#/livre')
-  await expect(page.locator('.slide h1')).toHaveText(['Todos os spots', ...ordem])
+  expect(await page.getByRole('checkbox').evaluateAll((fs) => fs.map((f) => f.getAttribute('aria-label')))).toEqual(ordem)
   await page.goto('/#/evolucao')
   await expect(page.locator('.nomes h1')).toHaveText(['Todos os spots', ...ordem])
 })
@@ -52,8 +52,20 @@ test('contra o 3bet, a mão que o UTG não abre aparece apagada', async ({ page 
   await expect(page.locator('.legenda')).toContainText('Você não abre')
 })
 
-test('um desafio em todos os spots começa', async ({ page }) => {
-  await comPreferencias(page, { modo: 'desafio', spots: null })
+test('as nove fichas cabem na mesa, uma sem cobrir a outra, e um treino com todas começa', async ({ page }) => {
+  await comPreferencias(page, { spots: null })
   await page.goto('/?seed=7#/livre')
+  await expect(page.getByRole('checkbox')).toHaveCount(9)
+  const caixas = await Promise.all((await page.getByRole('checkbox').all()).map(async (f) => (await f.boundingBox())!))
+  const ir = (await page.getByRole('button', { name: 'Iniciar' }).boundingBox())!
+  for (const [i, a] of caixas.entries()) {
+    expect(a.x).toBeGreaterThanOrEqual(0)
+    expect(a.x + a.width).toBeLessThanOrEqual(360)
+    expect(a.y + a.height).toBeLessThanOrEqual(ir.y + 1)
+    for (const b of caixas.slice(i + 1)) {
+      const separadas = a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1
+      expect(separadas).toBe(true)
+    }
+  }
   await iniciar(page)
 })

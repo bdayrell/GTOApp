@@ -1,23 +1,40 @@
 import type { VNode } from 'preact'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { dificuldadeDe } from '../domain/dificuldade.ts'
-import { anterioresDaTravessia, avaliarPasso, estadoDaJornada, focoDaJornada, nomeDoPasso, type Desafio, type Passo } from '../domain/jornada.ts'
+import { spotsNaEvolucao } from '../domain/contas.ts'
+import { anterioresDaTravessia, avaliarPasso, estadoDaJornada, focoDaJornada, nomeDoPasso, type Desafio } from '../domain/jornada.ts'
 import { leaks as leaksDe, type Leak } from '../domain/leaks.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
 import type { SessaoSalva } from '../domain/progresso.ts'
+import { opcaoMaisPerto } from '../domain/quantidade.ts'
 import { gruposDeLeaks, maosDoReforcoDe, reforcoGeral } from '../domain/reforco.ts'
 import { maosDoReforco, maosParaRever } from '../domain/rever.ts'
-import { criarSorteador, spotsSemBorda } from '../domain/sorteio.ts'
+import { criarSorteador } from '../domain/sorteio.ts'
 import type { Banco } from '../storage/banco.ts'
-import type { Preferencias } from '../storage/preferencias.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import { jornada, spotPorId, spots } from './dados.ts'
-import { irPara, trocarPor, useRota } from './rota.ts'
-import { acabou, comecar, estudoDe, guardarSessao, novaSemente, paraSalvar, proxima, recuperarSessao, responder, totalDeMaos, treinoDoPasso, type Configuracao, type Sessao } from './sessao.ts'
+import { irPara, sairParaOInicio, trocarPor, useRota } from './rota.ts'
+import {
+  acabou,
+  comecar,
+  guardarEmAndamento,
+  lugarDe,
+  novaSemente,
+  paraSalvar,
+  proxima,
+  recuperarEmAndamento,
+  responder,
+  totalDeMaos,
+  treinoDoPasso,
+  treinoLivre,
+  type Configuracao,
+  type Lugar,
+  type Sessao,
+} from './sessao.ts'
 import { Ajustes } from './telas/Ajustes.tsx'
 import { Evolucao } from './telas/Evolucao.tsx'
-import { Jornada } from './telas/Jornada.tsx'
+import { Jornada, momentoDo } from './telas/Jornada.tsx'
 import { Resultado, type PassoJogado } from './telas/Resultado.tsx'
 import { Spots } from './telas/Spots.tsx'
 import { Treino } from './telas/Treino.tsx'
@@ -28,37 +45,32 @@ import { useProgresso } from './useProgresso.ts'
 /** Um toque curto no acerto, dois no erro. Onde o aparelho não vibra, não faz nada. */
 const vibrar = (d: Decisao) => navigator.vibrate?.(d.nota === 'erro' ? [25, 60, 25] : 12)
 
-/** Do passo vencido para o próximo, no mesmo spot. */
-const CONVITE: Record<Passo, string> = {
-  base: 'Voltar à base',
-  'base-2': 'Próxima parte',
-  subida: 'Começar a subida',
-  cume: 'Rumo ao cume',
-  travessia: 'Fazer a travessia',
-}
-
-/** O treino de uma sessão de outro dia. Sem os spots dela, ou sem a borda que ele pedia, não há como repetir. */
-function treinoDe(salva: SessaoSalva, prefs: Preferencias): Configuracao | undefined {
+/** O treino de uma sessão de outro dia. Sem os spots dela, não há como repetir. */
+function treinoDe(salva: SessaoSalva): Configuracao | undefined {
   const doPasso = salva.passo && spotPorId.get(salva.passo.spot)
   if (doPasso) return passoDaJornada(doPasso, salva.passo!.passo as Desafio, [salva])
   const jogados = spots.filter((s) => salva.decisoes.some((d) => d.spot === s.id))
-  const comBorda = spotsSemBorda(jogados).length === 0
-  if (jogados.length === 0) return undefined
-  if (salva.modo === 'estudo') return estudoDe(jogados, comBorda ? prefs : { ...prefs, tipo: 'facil' })
-  const n = dificuldadeDe(salva)
-  return comBorda || n === 0 ? { modo: 'desafio', spots: jogados, total: salva.total ?? prefs.totalDesafio, n } : undefined
+  // Sem o total guardado, um treino do tamanho do que você jogou.
+  const total = salva.total ?? opcaoMaisPerto(salva.decisoes.length)
+  return jogados.length > 0 ? treinoLivre(jogados, { dificuldade: dificuldadeDe(salva), total }) : undefined
 }
 
 const passoDaJornada = (spot: SpotDeTreino, passo: Desafio, sessoes: SessaoSalva[]) =>
   treinoDoPasso(passo, spot, anterioresDaTravessia(spot.id, jornada, spots, sessoes))
 
+const paradoEm = (s: Sessao) => ({ feitas: s.decisoes.length, total: totalDeMaos(s) })
+
 export function App({ banco }: { banco: Banco }) {
   const [tela, id] = useRota()
   const progresso = useProgresso(banco)
   const [prefs, mudarPrefs] = usePreferencias()
-  const [sessao, setSessao] = useState<Sessao | null>(recuperarSessao)
+  const [andamento, setAndamento] = useState(recuperarEmAndamento)
+  const sessao = andamento[andamento.naTela]
+  const passoParado = andamento.passo?.configuracao.passo
   // Junto com a tela, e não um instante depois: recarregar logo após encerrar não pode trazer a sessão de volta.
-  useLayoutEffect(() => guardarSessao(sessao), [sessao])
+  useLayoutEffect(() => guardarEmAndamento(andamento), [andamento])
+  const setSessao = (s: Sessao) => setAndamento((a) => ({ ...a, [lugarDe(s.configuracao)]: s, naTela: lugarDe(s.configuracao) }))
+  const tirar = (lugar: Lugar) => setAndamento((a) => ({ ...a, [lugar]: null }))
   /** O passo é vencido na última resposta, e não ao abrir o resultado: fechar o app ali não o perde. */
   const guardar = (s: Sessao) => {
     progresso.acrescentar(paraSalvar(s))
@@ -69,10 +81,12 @@ export function App({ banco }: { banco: Banco }) {
   }
   // Se o app fechou antes de a última mão chegar ao banco, ela ainda está na sessão recuperada.
   useEffect(() => {
-    if (sessao && sessao.decisoes.length > 0) guardar(sessao)
+    for (const s of [andamento.passo, andamento.outro]) if (s && s.decisoes.length > 0) guardar(s)
   }, [])
   /** O treino de cada sessão jogada, para "Treinar de novo". Estudar os erros guarda o treino em que eles saíram. */
   const treinos = useRef(new Map<string, Configuracao>())
+  /** Os que você encerrou antes do fim: não faz sentido oferecer o mesmo treino outra vez. */
+  const encerrados = useRef(new Set<string>())
 
   const iniciar = (c: Configuracao, treino = c) => {
     const nova = comecar(c)
@@ -86,6 +100,7 @@ export function App({ banco }: { banco: Banco }) {
     () => spots.filter((s) => prefs.todosAbertos || estados.find((e) => e.spot === s)?.estado !== 'nevoa'),
     [estados, prefs.todosAbertos],
   )
+  const naEvolucao = useMemo(() => spotsNaEvolucao(spots, abertos, progresso.sessoes), [abertos, progresso.sessoes])
   const grupos = useMemo(() => gruposDeLeaks(leaksDe(progresso.sessoes, abertos).abertos), [progresso.sessoes, abertos])
 
   const treinar = (c: Configuracao) => {
@@ -105,14 +120,24 @@ export function App({ banco }: { banco: Banco }) {
     const maos = reforcoGeral(grupos, abertos, criarSorteador(novaSemente()))
     treinar({ modo: 'estudo', tipo: 'reforco', spots: abertos, sorteio: { tipo: 'rever', maos }, total: null })
   }
-  const treinarPasso = (spot: SpotDeTreino, passo: Desafio) => treinar(passoDaJornada(spot, passo, progresso.sessoes))
-  const continuar = () => {
+  const continuar = (lugar: Lugar) => {
+    setAndamento((a) => ({ ...a, naTela: lugar }))
     irPara('treino')
     irPara('treino/jogo')
   }
+  /** O passo que parou no meio segue da mesma mão. */
+  const treinarPasso = (spot: SpotDeTreino, passo: Desafio) =>
+    passoParado?.spot === spot.id && passoParado.passo === passo ? continuar('passo') : treinar(passoDaJornada(spot, passo, progresso.sessoes))
   const encerrar = (s: Sessao) => {
-    setSessao(null)
+    if (!acabou(s)) encerrados.current.add(s.id)
+    tirar(lugarDe(s.configuracao))
     trocarPor(s.decisoes.length > 0 ? `relatorio/${s.id}` : '')
+  }
+  /** Um passo da jornada não se encerra: ele espera na montanha, na mão seguinte à última que você respondeu. */
+  const pararOPasso = (s: Sessao, telas: number) => {
+    if (s.decisoes.length === 0) tirar('passo')
+    else if (s.respondida) setSessao(proxima(s))
+    sairParaOInicio(telas)
   }
 
   const spot = id ? spotPorId.get(id) : undefined
@@ -137,7 +162,8 @@ export function App({ banco }: { banco: Banco }) {
   if (salva) {
     const rever = maosDoReforco(salva.decisoes).filter((m) => spotPorId.has(m.spot))
     const reforco = spots.filter((s) => rever.some((m) => m.spot === s.id))
-    const treino = treinos.current.get(salva.id) ?? treinoDe(salva, prefs)
+    const treino = treinos.current.get(salva.id) ?? treinoDe(salva)
+    const parou = encerrados.current.has(salva.id) || (salva.total !== undefined && salva.decisoes.length < salva.total)
     // O reforço dos erros guarda o treino em que eles saíram; um passo novo é ele mesmo.
     const seguirCom = (c: Configuracao, novo = false) => () => {
       iniciar(c, novo ? c : (treino ?? c))
@@ -151,9 +177,10 @@ export function App({ banco }: { banco: Banco }) {
       if (!avaliacao) return undefined
       const jogado = { nome: nomeDoPasso(passo), avaliacao }
       const { atual, spot } = doSpot
-      if (!avaliacao.venceu || passo === 'insane') return jogado
-      if (atual) return { ...jogado, proximo: { texto: CONVITE[atual], aoIr: seguirCom(passoDaJornada(spot, atual, progresso.sessoes), true) } }
-      return { ...jogado, dominou: passo === doSpot.passos.at(-1) ? spot.name : undefined, proximo: { texto: foco.spot === spot ? 'Ver do alto' : 'Próxima montanha', aoIr: () => irPara('') } }
+      if (!avaliacao.venceu) return jogado
+      if (atual) return { ...jogado, proximo: { texto: 'Seguir a trilha', aoIr: seguirCom(passoDaJornada(spot, atual, progresso.sessoes), true) } }
+      const dominou = passo === doSpot.passos.at(-1) ? spot.name : undefined
+      return { ...jogado, dominou, proximo: { texto: foco.spot === spot ? 'Ver a montanha' : 'Ver a próxima montanha', aoIr: () => irPara('') } }
     })()
     return (
       <Resultado
@@ -164,7 +191,7 @@ export function App({ banco }: { banco: Banco }) {
         aviso={progresso.aviso}
         comErros={maosParaRever(salva.decisoes).some((m) => spotPorId.has(m.spot))}
         aoRever={rever.length > 0 ? seguirCom({ modo: 'estudo', tipo: 'reforco', spots: reforco, sorteio: { tipo: 'rever', maos: rever }, total: null }) : undefined}
-        aoTreinarDeNovo={treino && seguirCom(treino)}
+        aoTreinarDeNovo={parou ? undefined : treino && seguirCom(treino)}
       />
     )
   }
@@ -185,7 +212,7 @@ export function App({ banco }: { banco: Banco }) {
         }}
         aoOlhar={() => setSessao({ ...sessao, olhou: true })}
         aoAvancar={() => seguir(sessao)}
-        aoEncerrar={() => encerrar(sessao)}
+        aoSair={(telas) => (sessao.configuracao.passo && !acabou(sessao) ? pararOPasso(sessao, telas) : encerrar(sessao))}
       />
     )
   }
@@ -205,13 +232,12 @@ export function App({ banco }: { banco: Banco }) {
         aberto={tela === 'spot' ? spot : undefined}
         podeTreinar={(s) => abertos.includes(s)}
         aoTreinarPasso={treinarPasso}
-        // Sem borda não há mão difícil para sortear (C4): estuda com qualquer mão.
-        aoEstudar={(s) => treinar(estudoDe([s], spotsSemBorda([s]).length > 0 ? { ...prefs, tipo: 'facil' } : prefs))}
+        aoTreinar={(s) => treinar(treinoLivre([s], prefs))}
       />,
     )
   }
   if (tela === 'evolucao') {
-    return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spotAberto={id} aoReforcar={reforcar} />)
+    return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spots={naEvolucao} spotAberto={id} aoReforcar={reforcar} />)
   }
   if (tela === 'ajustes') {
     return comMenu(
@@ -221,8 +247,13 @@ export function App({ banco }: { banco: Banco }) {
         aoMudar={mudarPrefs}
         progresso={progresso}
         aoApagarTudo={() => {
-          setSessao(null)
+          tirar('passo')
+          tirar('outro')
           progresso.apagarTudo()
+        }}
+        aoRecomecar={() => {
+          tirar('passo')
+          progresso.recomecarJornada()
         }}
       />,
     )
@@ -232,18 +263,18 @@ export function App({ banco }: { banco: Banco }) {
       '',
       <TreinoLivre
         spots={abertos}
-        emAndamento={(sessao?.configuracao.tipo ?? 'livre') === 'livre' ? sessao : null}
-        sessoes={progresso.sessoes}
+        cenario={{ spot: foco.spot, momento: momentoDo(foco.atual) }}
+        parado={andamento.outro && !andamento.outro.configuracao.tipo ? paradoEm(andamento.outro) : null}
         aviso={progresso.aviso}
         prefs={prefs}
         aoMudar={mudarPrefs}
         aoComecar={treinar}
-        aoContinuar={continuar}
+        aoContinuar={() => continuar('outro')}
       />,
     )
   }
-  const passoParado = sessao?.configuracao.passo
-  const doFoco = passoParado?.spot === foco.spot.id && passoParado.passo === foco.atual
+  const { outro } = andamento
+  const doFoco = passoParado?.spot === foco.spot.id && passoParado.passo === (foco.atual ?? foco.passos.at(-1))
   return comMenu(
     '',
     <Jornada
@@ -251,15 +282,13 @@ export function App({ banco }: { banco: Banco }) {
       foco={foco}
       grupos={grupos}
       aviso={progresso.aviso}
-      parado={
-        sessao && {
-          tipo: doFoco ? 'passo' : sessao.configuracao.tipo === 'reforco' ? 'reforco' : 'livre',
-          feitas: sessao.decisoes.length,
-          total: totalDeMaos(sessao),
-        }
-      }
+      parado={{
+        passo: doFoco ? paradoEm(andamento.passo!) : null,
+        livre: outro && !outro.configuracao.tipo ? paradoEm(outro) : null,
+        reforco: outro?.configuracao.tipo ? paradoEm(outro) : null,
+      }}
       aoTreinar={(passo) => treinarPasso(foco.spot, passo)}
-      aoContinuar={continuar}
+      aoContinuar={() => continuar('outro')}
       aoReforcar={reforcar}
       aoReforcarTudo={reforcarTudo}
       aoTreinarLivre={() => irPara('livre')}

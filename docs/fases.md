@@ -162,7 +162,7 @@ Aprovada em 30/12/2026. Regras em `decisoes.md`, seções 5, 6 e 12. Cada pacote
 - **`jornada-2-dados`**: estudo e desafio contam, última sessão contra a média, mapa de erros novo, banco no aparelho, apagar tudo.
 - **`jornada-3-reforco`**: leaks agrupados e um pouco de tudo.
 - **`jornada-4-jornada`**: Início novo, passos, fichas, trilha em Spots, treino livre.
-- **`jornada-5-bichos`**: oito bichos, frequência de raise, quem já apareceu.
+- **`jornada-5-bichos`**: oito bichos, frequência de raise, quem já apareceu. Na mesma branch, as correções do primeiro teste no celular: Treino livre na mesa, fichas no raise e no call, parar e continuar um passo, menos texto.
 
 ---
 

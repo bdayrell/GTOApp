@@ -1,6 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
-import { nomeDoPasso } from '../../domain/jornada.ts'
 import { notasDasAcoes, type Nota } from '../../domain/pontuacao.ts'
 import type { MaoSorteada } from '../../domain/sorteio.ts'
 import { rotuloDaAcao, type IdAcao } from '../../domain/spot.ts'
@@ -28,7 +26,8 @@ interface Props {
   /** O range foi aberto antes da resposta. */
   aoOlhar: () => void
   aoAvancar: () => void
-  aoEncerrar: () => void
+  /** Quantas telas do treino estão no botão voltar: o jogo, a pausa e, aberto, o range. */
+  aoSair: (telas: number) => void
 }
 
 /** Ignora o segundo toque de um toque duplo, para não responder ou pular sem querer. */
@@ -38,11 +37,10 @@ const SINAL: Record<Nota, string> = { melhor: '✓✓', aceita: '✓', erro: '�
 const SETA: Record<IdAcao, string> = { fold: '←', call: '→', raise: '↑' }
 const TECLA: Record<string, IdAcao> = { ArrowLeft: 'fold', ArrowRight: 'call', ArrowUp: 'raise' }
 
-export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoOlhar, aoAvancar, aoEncerrar }: Props) {
+export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoOlhar, aoAvancar, aoSair }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
   const { passo } = configuracao
-  const nome = passo ? nomeDoPasso(passo.passo) : configuracao.modo === 'desafio' ? `Desafio ${nomeDaDificuldade(configuracao.n)}` : 'Estudo'
   const total = totalDeMaos(sessao)
   /** Índice da mão que está sendo revista; null = mão atual. Só na pausa. */
   const [revendo, setRevendo] = useState<number | null>(null)
@@ -171,24 +169,20 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
   return (
     <main class={`treino ${desafio ? 'desafio' : ''} ${pausado ? 'pausado' : ''}`}>
       <header class="placa">
-        <button type="button" class="redondo" aria-label="Encerrar" onClick={aoEncerrar}>
+        <button type="button" class="redondo" aria-label={passo ? 'Voltar ao Início' : 'Encerrar'} onClick={() => aoSair((pausado ? 1 : 2) + (aberto ? 1 : 0))}>
           <IconeFechar />
         </button>
         {pausado ? (
           <p class="onde">
             <b>{spot.name}</b>
             <small>
-              {nome}, mão {vendo + 1}
+              Mão {vendo + 1}
               {total === null ? '' : ` de ${total}`}
             </small>
           </p>
         ) : (
           <button type="button" class="andamento" aria-label={`Mão ${numero}. Rever as mãos`} disabled={decisoes.length === 0} onClick={() => ver(respondida ? indice : indice - 1)}>
             <Trilha decisoes={decisoes} total={total} agora={respondida ? null : indice} />
-            <small>
-              <span>{passo ? nomeDoPasso(passo.passo) : desafio ? 'Desafio' : 'Estudo'}</span>
-              <span>{numero}</span>
-            </small>
           </button>
         )}
         <button type="button" class={`redondo pausar ${pausado ? 'sol' : ''}`} aria-label={pausado ? 'Continuar' : 'Pausar'} onClick={pausado ? continuar : pausar}>
@@ -218,6 +212,7 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
           cartas={mostrada.cartas}
           spot={spot}
           saiEm={espera}
+          acao={decisao?.acao ?? null}
           foi={foi}
           aoResponder={prefs.gestos && podeResponder ? responder : null}
         />
