@@ -1,4 +1,5 @@
 import { leituraDaMira } from '../../domain/mira.ts'
+import { nomeDoPasso, type Avaliacao, type Desafio } from '../../domain/jornada.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import { maosParaEstudar, type MaoParaEstudar, type Motivo } from '../../domain/relatorio.ts'
 import { resultadoDaSessao } from '../../domain/resultado.ts'
@@ -26,10 +27,29 @@ interface Props {
   aoRever?: (() => void) | undefined
   /** O mesmo treino outra vez. Ausente quando o range não tem mais como repetir. */
   aoTreinarDeNovo?: (() => void) | undefined
+  /** Quando a sessão foi um passo da jornada jogado até o fim. */
+  passo?: PassoJogado | undefined
+}
+
+export interface PassoJogado {
+  nome: string
+  avaliacao: Avaliacao
+  /** O nome do spot, quando era o último passo dele. */
+  dominou?: string | undefined
+  /** Ausente em quem não venceu. */
+  proximo?: { texto: string; aoIr: () => void } | undefined
+}
+
+/** Uma linha: venceu, ou o que faltou para vencer. */
+function contaDoPasso({ nome, avaliacao: a, dominou }: PassoJogado): string {
+  if (a.venceu) return dominou ? `${dominou} dominado!` : `${nome}: passou!`
+  const falta = Math.max(a.faltaram, a.faltaramNoNovo)
+  const onde = a.faltaramNoNovo > a.faltaram ? ' no spot novo' : ''
+  return `${falta === 1 ? 'Faltou 1 acerto' : `Faltaram ${falta} acertos`}${onde} para passar.`
 }
 
 /** Fim do desafio e fim do estudo: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
-export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinarDeNovo }: Props) {
+export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinarDeNovo, passo }: Props) {
   const r = resultadoDaSessao(sessao, sessoes, spots)
   const desafio = sessao.modo === 'desafio'
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
@@ -39,16 +59,32 @@ export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinar
   const rever = maosParaEstudar(sessao.decisoes).filter((m) => spotPorId.has(m.spot))
   const ficha = fichaDoJogador(sessao.decisoes, r.ultima)
 
+  const doPasso = sessao.passo && spotPorId.get(sessao.passo.spot)
+  const titulo = doPasso
+    ? `${nomeDoPasso(sessao.passo!.passo as Desafio)}: ${doPasso.name}`
+    : sessao.tipo === 'reforco'
+      ? 'Fim do reforço'
+      : desafio
+        ? `Desafio ${nomeDaDificuldade(dificuldadeDe(sessao))}: ${onde}`
+        : 'Fim do estudo'
+
+  // Quem venceu um passo segue em frente; os erros ficam para quem quiser.
+  const segue = passo?.proximo
   const botoes = (classe: string) =>
-    (aoRever || aoTreinarDeNovo) && (
+    (segue || aoRever || aoTreinarDeNovo) && (
       <div class={`pe ${classe}`}>
+        {segue && (
+          <button type="button" class="principal" onClick={segue.aoIr}>
+            {segue.texto}
+          </button>
+        )}
         {aoRever && (
-          <button type="button" class={comErros ? 'principal' : 'secundario'} onClick={aoRever}>
+          <button type="button" class={comErros && !segue ? 'principal' : 'secundario'} onClick={aoRever}>
             {comErros ? 'Estudar os erros' : 'Rever acertos'}
           </button>
         )}
-        {aoTreinarDeNovo && (
-          <button type="button" class={comErros ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
+        {aoTreinarDeNovo && !(segue && aoRever) && (
+          <button type="button" class={comErros || segue ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
             Treinar de novo
           </button>
         )}
@@ -59,7 +95,7 @@ export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinar
     <main class="resultado">
       <header class="topo">
         <h1>
-          {desafio ? `Desafio ${nomeDaDificuldade(dificuldadeDe(sessao))}: ${onde}` : 'Fim do estudo'}
+          {titulo}
         </h1>
         <a class="redondo" href="#/" aria-label="Fechar">
           <IconeFechar />
@@ -79,6 +115,7 @@ export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinar
                 </b>
               </p>
             )}
+            {passo && <p class={`conta-do-passo ${passo.avaliacao.venceu ? 'venceu' : ''}`}>{contaDoPasso(passo)}</p>}
             {botoes('so-largo')}
           </div>
           {r.ultima && (

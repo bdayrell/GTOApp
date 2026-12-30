@@ -1,27 +1,25 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
-import { maosDaSemana, resumoDosTreinos, saudacao } from '../../domain/inicio.ts'
-import { leaks, type Leak } from '../../domain/leaks.ts'
+import { resumoDosTreinos } from '../../domain/inicio.ts'
 import type { ModoDaSessao, SessaoSalva } from '../../domain/progresso.ts'
 import { MAOS_DO_DESAFIO_A_ESCOLHER, MAOS_DO_ESTUDO } from '../../domain/quantidade.ts'
-import { gruposDeLeaks, nomeDoLado } from '../../domain/reforco.ts'
 import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
 import { spotsSemBorda } from '../../domain/sorteio.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
 import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots } from '../componentes/FolhasDoInicio.tsx'
-import { FolhaDoReforco } from '../componentes/FolhaDoReforco.tsx'
-import { IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
+import { IconeAnterior, IconeTreinar } from '../componentes/Icones.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
-import { spotPorId, spots } from '../dados.ts'
-import { plural } from '../formato.ts'
+import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { desenharSerra } from '../serra.ts'
 import { desafioDe, estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
 import { semMovimento, useCarrossel } from '../useCarrossel.ts'
 
 interface Props {
+  /** Só os que já abriram na jornada. */
+  spots: SpotDeTreino[]
   emAndamento: Sessao | null
   sessoes: SessaoSalva[]
   aviso?: string | undefined
@@ -30,33 +28,21 @@ interface Props {
   /** Volta para a mão em que o treino parou. */
   aoContinuar: () => void
   aoComecar: (c: Configuracao) => void
-  aoReforcar: (ls: Leak[]) => void
-  aoReforcarTudo: () => void
 }
 
-/** Com esta quantidade a barrinha do dia fica cheia. */
-const MAOS_DO_DIA_CHEIO = 33
 const DURACAO_DO_CEU_MS = 480
 
 const ceuDo = (modo: ModoDaSessao) => (modo === 'desafio' ? 1 : 0)
 
-export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar, aoReforcar, aoReforcarTudo }: Props) {
-  const [folha, setFolha] = useState<'reforco' | 'spots' | 'dificuldade' | 'maos' | null>(null)
-  const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [prefs.escolhidos])
+export function TreinoLivre({ spots, emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar }: Props) {
+  const [folha, setFolha] = useState<'spots' | 'dificuldade' | 'maos' | null>(null)
+  const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [spots, prefs.escolhidos])
   const pagina = paginaDaSelecao(paginas, prefs.spots)
   const selecionados = paginas[pagina]!.spots
   const modo = emAndamento?.configuracao.modo ?? prefs.modo
   const desafio = modo === 'desafio'
 
-  const agora = Date.now()
-  const { semana, grupos, resumos } = useMemo(
-    () => ({
-      semana: maosDaSemana(sessoes, agora),
-      grupos: gruposDeLeaks(leaks(sessoes, spots).abertos),
-      resumos: paginas.map((p) => resumoDosTreinos(sessoes, p.spots, agora)),
-    }),
-    [sessoes, paginas],
-  )
+  const resumos = useMemo(() => paginas.map((p) => resumoDosTreinos(sessoes, p.spots, Date.now())), [sessoes, paginas])
 
   // A paisagem acompanha o dedo, então posição e céu ficam fora do estado: desenham sem redesenhar a tela.
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -119,7 +105,10 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
       <div class="cena">
         <canvas ref={canvas} aria-hidden="true" />
         <div class="marca">
-          <span>{saudacao(new Date(agora).getHours(), prefs.nome)}</span>
+          <a href="#/">
+            <IconeAnterior />
+            Treino livre
+          </a>
           {escolherSpots('so-celular')}
         </div>
         <div ref={caixa} class="carrossel" tabIndex={0} role="group" aria-label="Spots, arraste para o lado" onScroll={aoRolar}>
@@ -163,15 +152,6 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
             Iniciar
           </button>
         )}
-        {grupos[0] && !emAndamento && (
-          <button type="button" class="secundario maior-leak" onClick={() => setFolha('reforco')}>
-            <span>
-              <small>Reforço</small>
-              {spotPorId.get(grupos[0].spot)!.name}: {nomeDoLado(grupos[0].direcao)}
-            </span>
-            <IconeProximo />
-          </button>
-        )}
         <div class="ajustes-treino">
           <Ajuste nome="Dificuldade" aoTocar={() => setFolha('dificuldade')}>
             {nomeDaDificuldade(dificuldade)}
@@ -180,28 +160,10 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
             {desafio ? prefs.totalDesafio : prefs.total || 'Livre'}
           </Ajuste>
         </div>
-        <div class="semana">
-          <small>
-            {semana.maos === 0
-              ? 'Nenhuma mão nesta semana'
-              : `${plural(semana.maos, 'mão', 'mãos')} em ${plural(semana.diasJogados, 'dia', 'dias')} nesta semana`}
-          </small>
-          <ol aria-hidden="true">
-            {semana.dias.map((d, i) => (
-              <li key={i}>
-                <i style={{ '--h': `${Math.min(100, (d.maos / MAOS_DO_DIA_CHEIO) * 100)}%` }} />
-                {d.letra}
-              </li>
-            ))}
-          </ol>
-        </div>
       </div>
 
-      {folha === 'reforco' && (
-        <FolhaDoReforco grupos={grupos} aoFechar={() => setFolha(null)} aoReforcar={aoReforcar} aoReforcarTudo={aoReforcarTudo} />
-      )}
       {folha === 'spots' && (
-        <FolhaDeSpots sessoes={sessoes} marcadosAntes={selecionados.map((s) => s.id)} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
+        <FolhaDeSpots spots={spots} sessoes={sessoes} marcadosAntes={selecionados.map((s) => s.id)} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
       )}
       {folha === 'dificuldade' && (
         <FolhaDeDificuldade

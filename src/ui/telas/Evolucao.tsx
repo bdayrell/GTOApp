@@ -21,6 +21,7 @@ import { MiniGrade } from '../componentes/MiniGrade.tsx'
 import { daUltimaEDaMedia, Mira } from '../componentes/Mira.tsx'
 import { OutraVersao } from '../componentes/OutraVersao.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
+import { Semana } from '../componentes/Semana.tsx'
 import { Tendencia } from '../componentes/Tendencia.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
@@ -209,6 +210,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
             embaixo: d.spots.length === 1 ? APELIDOS.get(d.spots[0]!)! : d.spots.length === spots.length ? 'todos' : 'vários',
           }))}
         />
+        <Semana sessoes={todas} />
       </div>
     </div>
   )

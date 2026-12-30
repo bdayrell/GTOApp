@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { arrastar, arrastarCartas, comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas } from './apoio.ts'
+import { expect, type Page } from '@playwright/test'
+import { arrastar, arrastarCartas, comPreferencias, contador, deslizar, iniciar, semSobraNaLargura, sessoesSalvas, test } from './apoio.ts'
 
 const TELAS = [
   { width: 360, height: 560 },
@@ -12,20 +12,20 @@ const chave = (page: Page) =>
   page.locator('.modos').evaluate((e) => Number(getComputedStyle(e).getPropertyValue('--p')))
 
 test('primeira vez: um toque em Iniciar e a primeira mão está na mesa', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/livre')
   await iniciar(page)
   await expect(page.locator('.carta')).toHaveCount(2)
 })
 
 test('pela rede de casa (http, sem as funções que exigem https) Iniciar também funciona', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(crypto, 'randomUUID', { value: undefined }))
-  await page.goto('/')
+  await page.goto('/#/livre')
   await iniciar(page)
   await expect(page.locator('.carta')).toHaveCount(2)
 })
 
 test('o botão principal diz só "Iniciar"', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/livre')
   await expect(page.locator('.lancar .principal')).toHaveText('Iniciar')
 })
 
@@ -33,8 +33,8 @@ for (const tela of TELAS) {
   test.describe(`${tela.width}x${tela.height}`, () => {
     test.use({ viewport: tela })
 
-    test('tudo do Início cabe na tela, com o menu à vista', async ({ page }) => {
-      await page.goto('/')
+    test('tudo do treino livre cabe na tela, com o menu à vista', async ({ page }) => {
+      await page.goto('/#/livre')
       await semSobraNaLargura(page)
       for (const nome of ['Iniciar', 'Estudo', 'Desafio', /^Dificuldade/, /^Mãos/, 'Escolher spots']) {
         await expect(page.getByRole('button', { name: nome })).toBeInViewport({ ratio: 1 })
@@ -48,7 +48,7 @@ for (const tela of TELAS) {
     })
 
     test('deslizar para o lado troca o spot e a serra; rolar para baixo não troca', async ({ page }) => {
-      await page.goto('/')
+      await page.goto('/#/livre')
       expect(await paginaAtual(page)).toBe('Todos os spots')
       const antes = await paisagem(page)
       await deslizar(page, tela.width * 0.8, 130, -tela.width * 0.6, 0)
@@ -66,8 +66,8 @@ for (const tela of TELAS) {
       expect(sobra).toBeLessThan(1)
     })
 
-    test('arrastar a chave leva a paisagem do entardecer à noite, e o Início continua no mesmo spot', async ({ page }) => {
-      await page.goto('/')
+    test('arrastar a chave leva a paisagem do entardecer à noite, e o treino livre continua no mesmo spot', async ({ page }) => {
+      await page.goto('/#/livre')
       const dia = await paisagem(page)
       const caixa = (await page.locator('.modos').boundingBox())!
       const dedo = { x: caixa.x + caixa.width * 0.25, y: caixa.y + caixa.height / 2 }
@@ -93,9 +93,9 @@ for (const tela of TELAS) {
   })
 }
 
-test('tela muito baixa: o Início rola para baixo e o spot continua o mesmo', async ({ page }) => {
+test('tela muito baixa: o treino livre rola para baixo e o spot continua o mesmo', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 380 })
-  await page.goto('/')
+  await page.goto('/#/livre')
   await deslizar(page, 180, 150, 0, -120)
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20)
   expect(await paginaAtual(page)).toBe('Todos os spots')
@@ -104,7 +104,7 @@ test('tela muito baixa: o Início rola para baixo e o spot continua o mesmo', as
 test('desafio Hard de 30 mãos: com certo ou errado e volta, sem range, e fica salvo como desafio', async ({ page }) => {
   test.setTimeout(90_000) // 30 mãos, cada uma com a espera do avanço automático
   await comPreferencias(page, { spots: ['btn-rfi-2.5x-100bb'] })
-  await page.goto('/?seed=7')
+  await page.goto('/?seed=7#/livre')
   await page.getByRole('button', { name: 'Desafio' }).click()
   await expect(page.locator('.ajuste')).toHaveText(['DificuldadeHard', 'Mãos30'])
   await iniciar(page)
@@ -128,7 +128,7 @@ test('desafio Hard de 30 mãos: com certo ou errado e volta, sem range, e fica s
 })
 
 test('estudo Easy fica salvo como estudo, não como desafio', async ({ page }) => {
-  await page.goto('/?seed=7')
+  await page.goto('/?seed=7#/livre')
   await iniciar(page)
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
@@ -136,8 +136,8 @@ test('estudo Easy fica salvo como estudo, não como desafio', async ({ page }) =
   expect((await sessoesSalvas(page)).map((s) => s.modo)).toEqual(['estudo'])
 })
 
-test('o Início lembra modo, spot, dificuldade e mãos', async ({ page }) => {
-  await page.goto('/')
+test('o treino livre lembra modo, spot, dificuldade e mãos', async ({ page }) => {
+  await page.goto('/#/livre')
   await page.getByRole('button', { name: /^Dificuldade/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Medium' }).click()
   await page.getByRole('button', { name: 'Fechar' }).click()
@@ -159,7 +159,7 @@ test('o Início lembra modo, spot, dificuldade e mãos', async ({ page }) => {
 })
 
 test('escolher 2 spots cria a página deles; sem nenhum marcado não dá para usar', async ({ page }) => {
-  await page.goto('/?seed=3')
+  await page.goto('/?seed=3#/livre')
   await page.getByRole('button', { name: 'Escolher spots' }).click()
   const spots = page.getByRole('checkbox')
   await expect(spots).toHaveCount(3)
@@ -177,7 +177,7 @@ test('escolher 2 spots cria a página deles; sem nenhum marcado não dá para us
 
 test('desafio com a sua dificuldade e o seu número de mãos, sem mexer nas do estudo', async ({ page }) => {
   await comPreferencias(page, { modo: 'desafio', spots: ['btn-rfi-2.5x-100bb'] })
-  await page.goto('/?seed=7')
+  await page.goto('/?seed=7#/livre')
   await page.getByRole('button', { name: /^Dificuldade/ }).click()
   // Quatro posições: a última é Insane.
   const barra = page.getByRole('slider', { name: 'Dificuldade' })
@@ -200,7 +200,7 @@ test('desafio com a sua dificuldade e o seu número de mãos, sem mexer nas do e
 })
 
 test('as folhas fecham no fundo escuro, no X e no Esc', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/livre')
   const fechos = [
     () => page.mouse.click(180, 30),
     () => page.getByRole('button', { name: 'Fechar' }).click(),
@@ -215,7 +215,7 @@ test('as folhas fecham no fundo escuro, no X e no Esc', async ({ page }) => {
 })
 
 test('menu: leva às quatro telas e some durante o treino', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/livre')
   const menu = page.getByRole('navigation')
   for (const nome of ['Evolução', 'Spots', 'Ajustes']) {
     await menu.getByRole('link', { name: nome }).click()
@@ -227,24 +227,22 @@ test('menu: leva às quatro telas e some durante o treino', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Todos os spots' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Evolução' })).toHaveAttribute('aria-current', 'page')
   await menu.getByRole('link', { name: 'Treinar' }).click()
-  await iniciar(page)
+  await page.getByRole('button', { name: /^Iniciar/ }).click()
+  await expect(page.locator('.arena')).toBeVisible()
   await expect(menu).toHaveCount(0)
 })
 
-test('ajustes: o nome aparece na saudação e "avançar sozinho" fica como você deixou', async ({ page }) => {
+test('ajustes: "avançar sozinho" fica como você deixou', async ({ page }) => {
   await page.goto('/#/ajustes')
   await page.getByRole('switch', { name: /Avançar sozinho/ }).click()
-  await page.getByLabel(/Seu nome/).fill('Ana')
   await page.reload()
   await expect(page.getByRole('switch', { name: /Avançar sozinho/ })).toHaveAttribute('aria-checked', 'false')
-  await page.getByRole('link', { name: 'Treinar' }).click()
-  await expect(page.locator('.marca')).toContainText(/, Ana/)
 })
 
 test.describe('computador (1440x840)', () => {
   test.use({ viewport: { width: 1440, height: 840 }, isMobile: false, hasTouch: false })
   test('menu no topo, setas trocam o spot e nada passa da tela', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('/#/livre')
     expect((await page.getByRole('navigation').boundingBox())!.y).toBeLessThan(80)
     await expect(page.getByRole('button', { name: 'Spot anterior' })).toBeDisabled()
     await page.getByRole('button', { name: 'Próximo spot' }).click()

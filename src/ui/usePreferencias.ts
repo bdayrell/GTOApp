@@ -19,7 +19,7 @@ const PADRAO: Preferencias = {
   linha: 'erro',
   gestos: true,
   vibrar: true,
-  nome: '',
+  todosAbertos: false,
 }
 
 function ler(): Preferencias {

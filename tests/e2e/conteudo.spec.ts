@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { lerDados } from '../../build/ler-dados.ts'
 import { lerConfig } from '../../src/domain/config.ts'
-import { lerOrdem, naOrdem } from '../../src/domain/ordem.ts'
+import { lerJornada, naOrdem } from '../../src/domain/jornada.ts'
 import { chegadaDe, prepararSpot } from '../../src/domain/spot-de-treino.ts'
 import { carregarSpots, rotuloDaAcao } from '../../src/domain/spot.ts'
-import { comPreferencias, iniciar, semSobraNaLargura } from './apoio.ts'
+import { comPreferencias, iniciar, semSobraNaLargura, test } from './apoio.ts'
 
 /** Os spots de verdade, os de data/spots, no celular mais estreito. */
 test.use({ baseURL: 'http://localhost:4174', viewport: { width: 360, height: 640 } })
@@ -31,11 +31,11 @@ for (const spot of SPOTS) {
   })
 }
 
-test('a lista de spots, as páginas do Início e as da Evolução seguem a mesma ordem: BTN, UTG, BB vs BTN, BTN vs UTG...', async ({ page }) => {
-  const ordem = naOrdem(SPOTS, lerOrdem(dados.jornada)).map((s) => s.name)
+test('a lista de spots, as páginas do treino livre e as da Evolução seguem a mesma ordem: BTN, UTG, BB vs BTN, BTN vs UTG...', async ({ page }) => {
+  const ordem = naOrdem(SPOTS, lerJornada(dados.jornada)).map((s) => s.name)
   await page.goto('/#/spots')
-  await expect(page.locator('.item-spot b')).toHaveText(ordem)
-  await page.goto('/#/')
+  await expect(page.locator('.faixa b')).toHaveText(ordem)
+  await page.goto('/#/livre')
   await expect(page.locator('.slide h1')).toHaveText(['Todos os spots', ...ordem])
   await page.goto('/#/evolucao')
   await expect(page.locator('.nomes h1')).toHaveText(['Todos os spots', ...ordem])
@@ -54,6 +54,6 @@ test('contra o 3bet, a mão que o UTG não abre aparece apagada', async ({ page 
 
 test('um desafio em todos os spots começa', async ({ page }) => {
   await comPreferencias(page, { modo: 'desafio', spots: null })
-  await page.goto('/?seed=7')
+  await page.goto('/?seed=7#/livre')
   await iniciar(page)
 })

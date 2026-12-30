@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
+import { nomeDoPasso } from '../../domain/jornada.ts'
 import { notasDasAcoes, type Nota } from '../../domain/pontuacao.ts'
 import type { MaoSorteada } from '../../domain/sorteio.ts'
 import { rotuloDaAcao, type IdAcao } from '../../domain/spot.ts'
@@ -40,6 +41,8 @@ const TECLA: Record<string, IdAcao> = { ArrowLeft: 'fold', ArrowRight: 'call', A
 export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoOlhar, aoAvancar, aoEncerrar }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
+  const { passo } = configuracao
+  const nome = passo ? nomeDoPasso(passo.passo) : configuracao.modo === 'desafio' ? `Desafio ${nomeDaDificuldade(configuracao.n)}` : 'Estudo'
   const total = totalDeMaos(sessao)
   /** Índice da mão que está sendo revista; null = mão atual. Só na pausa. */
   const [revendo, setRevendo] = useState<number | null>(null)
@@ -175,7 +178,7 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
           <p class="onde">
             <b>{spot.name}</b>
             <small>
-              {configuracao.modo === 'desafio' ? `Desafio ${nomeDaDificuldade(configuracao.n)}` : 'Estudo'}, mão {vendo + 1}
+              {nome}, mão {vendo + 1}
               {total === null ? '' : ` de ${total}`}
             </small>
           </p>
@@ -183,7 +186,7 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
           <button type="button" class="andamento" aria-label={`Mão ${numero}. Rever as mãos`} disabled={decisoes.length === 0} onClick={() => ver(respondida ? indice : indice - 1)}>
             <Trilha decisoes={decisoes} total={total} agora={respondida ? null : indice} />
             <small>
-              <span>{desafio ? 'Desafio' : 'Estudo'}</span>
+              <span>{passo ? nomeDoPasso(passo.passo) : desafio ? 'Desafio' : 'Estudo'}</span>
               <span>{numero}</span>
             </small>
           </button>

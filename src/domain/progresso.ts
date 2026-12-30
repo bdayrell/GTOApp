@@ -11,7 +11,7 @@ export type ModoDaSessao = (typeof MODOS_DA_SESSAO)[number]
 export const TIPOS_DA_SESSAO = ['livre', 'jornada', 'reforco'] as const
 export type TipoDaSessao = (typeof TIPOS_DA_SESSAO)[number]
 
-/** Um passo da jornada vencido. Fica guardado à parte das mãos: recomeçar a jornada não apaga o histórico. */
+/** Um passo da jornada vencido (ver jornada.ts). Fica guardado à parte das mãos: recomeçar a jornada não apaga o histórico. */
 export interface PassoVencido {
   id: string
   spot: string

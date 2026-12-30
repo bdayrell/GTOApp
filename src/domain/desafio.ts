@@ -20,15 +20,17 @@ export function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
 
 /**
  * Todas as mãos de um desafio: metade de fold e metade de jogo, com call e raise divididos por igual,
- * e o mesmo número de mãos para cada spot. A ordem sai embaralhada para não entregar a resposta.
+ * e o mesmo número de mãos para cada spot. `so` deixa só uma parte das mãos. A ordem sai embaralhada para não entregar a resposta.
  */
-export function sortearDesafio(spots: SpotDeTreino[], aleatorio: Sorteador, total = MAOS_DO_DESAFIO, n = DIFICULDADE_PADRAO): MaoSorteada[] {
+export function sortearDesafio(spots: SpotDeTreino[], aleatorio: Sorteador, total = MAOS_DO_DESAFIO, n = DIFICULDADE_PADRAO, so: (m: Mao) => boolean = () => true): MaoSorteada[] {
   const semBorda = n === 0 ? [] : spots.filter((s) => !temBorda(s.niveis))
   if (semBorda.length > 0) throw new Error(`${semBorda.map((s) => s.name).join(', ')} não tem borda para o desafio`)
 
   const maos: MaoSorteada[] = []
   embaralhar(spots, aleatorio).forEach((spot, i) => {
-    const faixa = maosDaDificuldade(spot.niveis, n, spot.chegada)
+    const todas = maosDaDificuldade(spot.niveis, n, spot.chegada)
+    const daParte = todas.filter(so)
+    const faixa = daParte.length > 0 ? daParte : todas
     const daAcao = (id: IdAcao) => faixa.filter((m) => acaoDominante(spot.simples[m]!) === id)
     const folds = daAcao('fold')
     // Só as ações que aparecem na faixa: há spot com call em que nenhuma mão da borda é de call.

@@ -1,14 +1,28 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import type { Preferencias } from '../../src/storage/preferencias.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
 import { deListas, type Listas, type Progresso } from '../../src/storage/progresso.ts'
 
-/** Abre o app como quem já escolheu estas preferências antes. Recarregar não desfaz o que o teste mudar. */
+/** Os testes do treino livre não esperam a jornada: abrem com todos os spots. A jornada tem os dela, em jornada.spec.ts. */
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await comPreferencias(page, {})
+    await use(page)
+  },
+})
+
+/** Abre o app como quem já escolheu estas preferências antes. Vale a última chamada; recarregar não desfaz o que o teste mudar. */
 export async function comPreferencias(page: Page, prefs: Partial<Preferencias>) {
-  await page.addInitScript((texto) => {
-    if (!localStorage.getItem('treino-preflop:preferencias')) localStorage.setItem('treino-preflop:preferencias', texto)
-  }, JSON.stringify(prefs))
+  await page.addInitScript(
+    ([texto, vez]) => {
+      if (Number(localStorage.getItem('teste:preferencias')) >= vez) return
+      localStorage.setItem('treino-preflop:preferencias', texto)
+      localStorage.setItem('teste:preferencias', String(vez))
+    },
+    [JSON.stringify({ todosAbertos: true, ...prefs }), ++vezes] as const,
+  )
 }
+let vezes = 0
 
 export async function iniciar(page: Page) {
   await page.getByRole('button', { name: 'Iniciar' }).click()

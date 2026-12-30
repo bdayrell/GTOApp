@@ -11,15 +11,22 @@ interface Props {
   desfazerAte: number | null
   aoApagar: () => void
   aoDesfazer: () => void
+  /** Só os passos vencidos: as mãos ficam. */
+  aoRecomecar: () => void
 }
 
-export function ApagarTudo({ progresso, desfazerAte, aoApagar, aoDesfazer }: Props) {
-  const [aberto, setAberto] = useState(false)
+export function ApagarTudo({ progresso, desfazerAte, aoApagar, aoDesfazer, aoRecomecar }: Props) {
+  const [aberto, setAberto] = useState<'tudo' | 'jornada' | null>(null)
   const vazio = progresso.sessoes.length === 0 && progresso.passos.length === 0
   return (
     <div class="apagar">
+      {progresso.passos.length > 0 && (
+        <button type="button" class="secundario" onClick={() => setAberto('jornada')}>
+          Recomeçar a jornada
+        </button>
+      )}
       {!vazio && (
-        <button type="button" class="secundario perigo" onClick={() => setAberto(true)}>
+        <button type="button" class="secundario perigo" onClick={() => setAberto('tudo')}>
           Apagar tudo
         </button>
       )}
@@ -34,8 +41,27 @@ export function ApagarTudo({ progresso, desfazerAte, aoApagar, aoDesfazer }: Pro
           </button>
         </div>
       )}
-      {aberto && (
-        <Folha titulo="Apagar tudo" aoFechar={() => setAberto(false)}>
+      {aberto === 'jornada' && (
+        <Folha titulo="Recomeçar a jornada" aoFechar={() => setAberto(null)}>
+          {(fechar) => (
+            <div class="confirmar">
+              <p>A ficha volta para a base do primeiro spot, e os outros voltam para a névoa. Suas mãos e a Evolução ficam como estão.</p>
+              <button
+                type="button"
+                class="principal perigo"
+                onClick={() => {
+                  aoRecomecar()
+                  fechar()
+                }}
+              >
+                Recomeçar
+              </button>
+            </div>
+          )}
+        </Folha>
+      )}
+      {aberto === 'tudo' && (
+        <Folha titulo="Apagar tudo" aoFechar={() => setAberto(null)}>
           {(fechar) => (
             <Confirmar
               progresso={progresso}

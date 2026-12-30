@@ -24,7 +24,7 @@ O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a
 | D9 | Os ranges de exemplo, escritos pelo Claude só para validar o app, saíram em 26/12. Os três spots agora usam um **range base**, com frequências de três casas decimais (o all-in, quase zero, soma no raise), que o usuário vai personalizar. Publicação aprovada pelo usuário em 29/12. | Revista (29/12) |
 | D10 | Formato: YAML, um range por ação em notação padrão, frequência opcional (`A5s:0.5`). Detalhes em `formato-de-ranges.md`. | Fechada |
 | D17 | **Contra 3bet, só as mãos do seu open** (29/12). O spot aponta para o open da mesma posição (`reach`), e só chegam nele as mãos que você aumentou lá. A frequência do open é simplificada como qualquer range (seção 3). Mão que você não abre não é sorteada em nenhum modo, não é vizinha de ninguém na borda e aparece apagada na grade. No Easy, a mão aberta metade das vezes sai com metade do peso; na borda, o peso continua igual entre as mãos. Mudou o open, mudam as mãos do 3bet: uma mão nova no open cai em fold contra o 3bet até ser escrita nele. | Fechada |
-| D18 | **Uma ordem só de spots** (30/12), em todas as telas, a de aprender: open do BTN, open do UTG, BB vs BTN, BTN vs UTG, open do CO, BB vs CO, BTN vs CO, open do SB e UTG vs 3bet. Começa por abrir o pote com o range mais largo e o mais estreito, e passa logo para as defesas, sem três opens seguidos. Fica em `data/jornada.yaml`; spot fora da lista aparece no fim. Os títulos por tipo na lista de spots saíram, porque quebrariam a ordem. | Fechada |
+| D18 | **Uma ordem só de spots** (30/12), em todas as telas, a de aprender: open do BTN, open do UTG, BB vs BTN, BTN vs UTG, open do CO, BB vs CO, BTN vs CO, open do SB e UTG vs 3bet. Começa por abrir o pote com o range mais largo e o mais estreito, e passa logo para as defesas, sem três opens seguidos. Fica em `data/jornada.yaml`; spot fora da lista aparece no fim. É a mesma ordem em que a jornada abre os spots (seção 12). Os títulos por tipo na lista de spots saíram, porque quebrariam a ordem. | Fechada |
 
 ## 3. Simplificação de frequências
 
@@ -61,7 +61,7 @@ As dificuldades (24/12), no Estudo e no Desafio: **Easy** (o modo fácil), **Med
 - Vários spots: cada um recebe o mesmo número de mãos (30 em 3 spots = 10 de cada).
 - Uma mão só se repete no mesmo spot depois que todas as daquele tipo já saíram.
 - A ordem é embaralhada. Se fold e jogo se alternassem à vista, daria para acertar sem olhar as cartas.
-- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, a mira de última e média e os acertos do Início, de Spots e dos cartões da Evolução usam só os treinos na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por treino", uma letra na barra diz a dificuldade quando há mais de uma.
+- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, a mira de última e média e os acertos do Treino livre e dos cartões da Evolução usam só os treinos na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por treino", uma letra na barra diz a dificuldade quando há mais de uma.
 - No Easy, a metade de fold continua: sem ela sobrariam poucas mãos de jogo para medir. Spot sem borda só pode ser jogado no Easy.
 - "Treinar de novo", no resultado, repete os spots, o número de mãos e a dificuldade do que acabou.
 
@@ -212,7 +212,7 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | T5 | **Avançar sozinho** (ligado por padrão, chave em Ajustes): acerto passa para a próxima em 1 s, erro em 1,3 s. Os tempos se ajustam de 0,5 a 3 s no acerto e de 0,5 a 5 s no erro. Com a chave desligada, uma seta à direita das cartas chama a próxima. |
 | T6 | **Pausa, no estudo e no desafio** (24/12): botão no alto, toque na trilha, puxar a mesa para a direita, P no teclado, voltar do Android ou sair do app. O tempo para, e a trilha vira uma fita com as mãos jogadas. Tocar nela, puxar a mesa de lado ou usar ← e → anda nas mãos, só para ler. Um botão só leva de volta à mão atual. Para os lados, o dedo só anda no tempo: o range não depende mais disso. |
 | T7 | **Desafio** (antes modo prova): diz certo ou errado a cada mão, e deixa voltar. Sem range, sem linha da mão e sem frequências: isso é estudo. |
-| T8 | **Última configuração**: o início volta com os spots, o modo (Estudo ou Desafio), a dificuldade e o número de mãos da última vez, separados por modo. Os Ajustes guardam avançar sozinho e os tempos, a linha da mão, arrastar as cartas, vibrar e um nome opcional, só no aparelho. |
+| T8 | **Última configuração**: o treino livre volta com os spots, o modo (Estudo ou Desafio), a dificuldade e o número de mãos da última vez, separados por modo. Os Ajustes guardam avançar sozinho e os tempos, a linha da mão, arrastar as cartas, vibrar e um nome opcional, só no aparelho. |
 | T9 | **Cores**: as do redesign (`planos/redesign/redesign.md`, seção 6). Uma cor por ação, usada só para ela: fold cinza-azulado, call verde, raise vermelho, all-in vinho. Mesa verde no estudo, azul no desafio. Nenhuma linha entre as mãos do range: só a cor separa. |
 | T10 | **No alto do treino** (24/12): só fechar, a trilha e a pausa. O modo e o número da mão ficam pequenos embaixo da trilha. O nome do spot aparece só na pausa: reconhecer o spot pela mesa faz parte do treino. |
 | T11 | **Recarregar não perde o treino** (24/12): o celular pode recarregar a página ao sair do app e voltar. A sessão fica guardada até a aba fechar, e volta na mesma mão. |
@@ -226,3 +226,37 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 ## 12. Jornada (30/12)
 
 A próxima etapa do app, em cinco pacotes: treino e ordem; dados e contas; reforço; jornada; bichos e frequência. Cada pacote traz as suas decisões para cá quando entra.
+
+### Os passos (30/12)
+
+Cada spot é uma montanha, e os spots abrem um a um, na ordem de D18. Os passos têm sempre 30 mãos:
+
+| Passo | Mãos | Range à mão | Passa com |
+|-------|------|-------------|-----------|
+| Base | do spot, Medium | sim, conta como estudo | jogar até o fim |
+| Subida | do spot, Medium | não | 24 de 30 |
+| Cume | do spot, Hard | não | 24 de 30 |
+| Travessia | 15 do spot e 15 dos anteriores, Medium | não | 24 de 30, e 11 de 15 no spot novo |
+| Insane | do spot, Insane; só depois de dominar | não | 24 de 30. É medalha: não abre nem fecha nada |
+
+- **Dominar** é vencer o último passo, e isso abre o spot seguinte. O primeiro spot não tem travessia, porque não há com o que misturar.
+- **Base em duas partes** nos ranges mais difíceis de decorar: primeiro as offsuit, depois suited e pares. São os que têm `duasPartes` em `data/jornada.yaml`.
+- **Dá para pular a base** e ir direto à subida. Quem já sabe o range não precisa provar que leu. Vencer um passo vale pelos de trás.
+- **Aceita conta como acerto**, como no resto do app.
+- **Sair no meio**: as mãos ficam no histórico, a tentativa não. Com o app aberto, ela continua de onde parou, mesmo se a página recarregar. Fechar a aba começa de novo.
+- **Anteriores na travessia**: os que mais se confundem com o spot novo, escritos em `data/jornada.yaml` (`mistura`), e do quinto spot em diante também aquele em que você mais erra.
+- **Spot novo no meio da jornada** não fecha o que já estava aberto depois dele.
+- **14 dias sem treino** esfriam um spot dominado: a faixa perde a cor e diz há quantos dias. Ele nunca volta a fechar, porque punir quem viajou não ensina nada. Range que muda depois também não tira o que foi vencido.
+- **Spot na névoa**: o range fica à vista, porque esconder conhecimento não ajuda. O que espera é o treino. Reforço e treino livre usam só os spots abertos.
+- **Quem já usava o app começa do zero**, com todo o histórico guardado. As mãos antigas não dizem se foram jogadas numa sequência que passaria.
+- **Ajustes** tem "Abrir todos os spots", que libera o treino livre e o reforço sem mexer na jornada, e "Recomeçar a jornada", que apaga só os passos.
+
+### A tela (30/12)
+
+- **O Início é a jornada**, uma cena só: a montanha do spot atual, a trilha, a ficha, a próxima parada vazia e, na base, a barraca (Reforço), o botão de iniciar e a mesa (Treino livre). O Início antigo virou o Treino livre, sem mudar de comportamento.
+- **Cada spot tem uma ficha de valor fixo**, e é ela que anda por todos os passos: 10, 25, 50, 100, 500, 1K, 5K, 25K e 100K, na ordem de D18. Tocar nela abre os passos.
+- **O céu diz a altura**: entardecer na base, noite na subida, quase manhã no cume, sol na travessia. A tela não escreve isso.
+- **Iniciar fica sempre no mesmo lugar**, para o dedo achar. Com um passo no meio, um anel mostra quanto já foi.
+- **Spots** é uma trilha de faixas de paisagem, sem títulos: dia claro com a ficha para o dominado, o céu do passo atual para o que está aberto, névoa para os outros.
+- **Saudação e nome saíram**, e a semana foi para a Evolução.
+- **Resultado de um passo**: "passou" ou quantos acertos faltaram. Quem passou segue para o próximo passo; quem não passou tem "Estudar os erros" primeiro.

@@ -5,7 +5,6 @@ import { casaDe } from '../../domain/quantidade.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
-import { spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
 import { Folha } from './Folha.tsx'
 import { Regua, ReguaDeOpcoes } from './Regua.tsx'
@@ -82,13 +81,14 @@ export function FolhaDeMaos({ curva, total, aoFechar, aoMudar }: PropsDasMaos) {
 }
 
 interface PropsDosSpots {
+  spots: SpotDeTreino[]
   sessoes: SessaoSalva[]
   marcadosAntes: string[]
   aoFechar: () => void
   aoMudar: Mudar
 }
 
-export function FolhaDeSpots({ sessoes, marcadosAntes, aoFechar, aoMudar }: PropsDosSpots) {
+export function FolhaDeSpots({ spots, sessoes, marcadosAntes, aoFechar, aoMudar }: PropsDosSpots) {
   const [marcados, setMarcados] = useState(marcadosAntes)
   const alternar = (id: string) => setMarcados(marcados.includes(id) ? marcados.filter((x) => x !== id) : [...marcados, id])
   return (

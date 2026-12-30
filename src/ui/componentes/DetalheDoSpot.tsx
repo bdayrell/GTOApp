@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks'
 import { queContam } from '../../domain/contas.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
+import type { Desafio, EstadoDoSpot } from '../../domain/jornada.ts'
 import { TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
 import { progressoDoSpot, type SessaoSalva } from '../../domain/progresso.ts'
 import { larguraDoRange, rangeEmTexto } from '../../domain/range-em-texto.ts'
@@ -12,6 +13,7 @@ import { Legenda, textoDasFrequencias } from './Frequencias.tsx'
 import { Grade, pintura } from './Grade.tsx'
 import { IconeEvolucao, IconeTreinar } from './Icones.tsx'
 import { OutraVersao } from './OutraVersao.tsx'
+import { PassosDoSpot } from './PassosDoSpot.tsx'
 
 /** As faixas da lente Borda têm os nomes da Dificuldade. Mais longe que isso não pinta. */
 const FAIXAS = [1, 2, 3].map(nomeDaDificuldade)
@@ -21,11 +23,15 @@ type Lente = keyof typeof LENTES
 interface Props {
   spot: SpotDeTreino
   sessoes: SessaoSalva[]
-  aoEstudar: () => void
+  /** Ausente em spot de fora da jornada. */
+  estado: EstadoDoSpot | undefined
+  /** Ausente enquanto o spot está na névoa. */
+  aoEstudar: (() => void) | undefined
+  aoTreinarPasso: (passo: Desafio) => void
 }
 
 /** O que é certo neste spot: a grade nas lentes Range e Borda, o range em texto e de onde ele veio. */
-export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
+export function DetalheDoSpot({ spot, sessoes, estado, aoEstudar, aoTreinarPasso }: Props) {
   const largo = useLargo()
   const [mao, setMao] = useState<Mao | null>(null)
   const [lente, setLente] = useState<Lente>('range')
@@ -101,15 +107,25 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
       </div>
       <div>
         <div class="proximos">
-          <button type="button" class="principal" onClick={aoEstudar}>
-            <IconeTreinar />
-            Estudar este spot
-          </button>
+          {aoEstudar ? (
+            <button type="button" class="principal" onClick={aoEstudar}>
+              <IconeTreinar />
+              Estudar este spot
+            </button>
+          ) : (
+            <p class="fechado">Abre quando você dominar o {estado!.espera!.name}.</p>
+          )}
           <a class="secundario" href={`#/evolucao/${spot.id}`}>
             <IconeEvolucao />
             Ver minha evolução aqui
           </a>
         </div>
+        {estado && estado.estado !== 'nevoa' && (
+          <section class="em-texto">
+            <h2>Na jornada</h2>
+            <PassosDoSpot estado={estado} aoTreinar={aoTreinarPasso} />
+          </section>
+        )}
         <section class="em-texto">
           <h2>Em texto</h2>
           {spot.actions
