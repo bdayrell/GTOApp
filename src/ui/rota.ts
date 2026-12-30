@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useLayoutEffect, useState } from 'preact/hooks'
 
 const ler = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
 
 /** Rota no endereço (#/spot/<id>), para o botão voltar do Android funcionar. */
 export function useRota(): string[] {
   const [rota, setRota] = useState(ler)
-  useEffect(() => {
+  // Junto com a primeira tela, e não um instante depois: uma troca de endereço nesse meio-tempo se perderia.
+  useLayoutEffect(() => {
     const mudou = () => {
       setRota(ler())
       scrollTo(0, 0)

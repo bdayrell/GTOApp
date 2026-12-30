@@ -154,3 +154,16 @@ test.describe('computador (1440x840)', () => {
     await semSobraNaLargura(page)
   })
 })
+
+test('trocar de endereço no instante em que o app aparece não deixa a tela para trás', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, olheiro) => {
+      if (!document.querySelector('main')) return
+      olheiro.disconnect()
+      location.hash = '#/ajustes'
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#/spots')
+  await expect(page).toHaveURL(/#\/ajustes$/)
+  await expect(titulo(page)).toHaveText('Ajustes')
+})

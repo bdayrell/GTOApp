@@ -36,6 +36,7 @@ test('a lista de spots, as fichas do treino livre e as da Evolução seguem a me
   await page.goto('/#/spots')
   await expect(page.locator('.faixa b')).toHaveText(ordem)
   await page.goto('/#/livre')
+  await expect(page.getByRole('checkbox')).toHaveCount(ordem.length)
   expect(await page.getByRole('checkbox').evaluateAll((fs) => fs.map((f) => f.getAttribute('aria-label')))).toEqual(ordem)
   await page.goto('/#/evolucao')
   await expect(page.locator('.nomes h1')).toHaveText(['Todos os spots', ...ordem])
