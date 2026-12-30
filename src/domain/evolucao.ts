@@ -1,5 +1,5 @@
-import { foiAteOFim } from './desafio.ts'
-import { daMesmaDificuldadeDoUltimo, dificuldadeDe, type Dificuldade } from './dificuldade.ts'
+import { MAOS_PARA_COMPARAR, diferencaDaMedia, nosSpots, queContam, queMedem, ultimaEMedia } from './contas.ts'
+import { dificuldadeDe, type Dificuldade } from './dificuldade.ts'
 import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
 import { mira, type Mira } from './mira.ts'
 import type { Decisao } from './pontuacao.ts'
@@ -7,75 +7,56 @@ import { progressoDoSpot, type ProgressoDoSpot, type SessaoSalva } from './progr
 import { placar, type Placar } from './relatorio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 
-/** Só o desafio conta na evolução (D5). Todo cálculo da evolução começa por aqui. */
-export const soDesafios = (sessoes: SessaoSalva[]): SessaoSalva[] => sessoes.filter((s) => s.modo === 'desafio')
-
-/** Primeira e segunda metade, em ordem de data. Com número ímpar, a do meio é "agora"; com uma só, não há antes. */
-export function antesEAgora<T extends { id: string; inicio: number }>(sessoes: T[]): { antes: T[]; agora: T[] } {
-  const emOrdem = [...sessoes].sort((a, b) => a.inicio - b.inicio || (a.id < b.id ? -1 : 1))
-  const corte = Math.floor(emOrdem.length / 2)
-  return { antes: emOrdem.slice(0, corte), agora: emOrdem.slice(corte) }
-}
-
 export interface EvolucaoDoSpot {
+  /** Todas as mãos que contam, com as de reforço: é a base do mapa. */
   progresso: ProgressoDoSpot
-  /** "Acerto por desafio": só os que foram até o fim. */
-  completos: (ProgressoDoSpot['porSessao'][number] & { n: Dificuldade })[]
-  /** Dos desafios na dificuldade do mais novo; null sem mãos. */
+  /** Dos treinos na dificuldade do mais novo; null sem mãos. */
   acerto: number | null
   mapa: MapaDeErros
-  /** Todos os desafios do período; null sem mãos. */
+  /** Todos os treinos do período; null sem mãos. */
   mira: Mira | null
-  /** Só na dificuldade do desafio mais novo: mudar de Hard para Insane não é piorar. */
-  antes: Mira | null
-  agora: Mira | null
+  /** Só na dificuldade do treino mais novo: mudar de Hard para Insane não é piorar. */
+  media: Mira | null
+  ultima: Mira | null
+  /** Pontos de acerto da última contra a média; ver `diferencaDaMedia`. */
+  diferenca: number | null
 }
 
-/** Recebe todas as sessões do período (ver `porPeriodo`) e separa os desafios sozinha. */
+/** Recebe todas as sessões do período (ver `porPeriodo`) e separa o que conta sozinha. */
 export function evolucaoDoSpot(sessoes: SessaoSalva[], spot: SpotDeTreino): EvolucaoDoSpot {
-  const desafios = soDesafios(sessoes)
-  const progresso = progressoDoSpot(desafios, spot)
-  // O tamanho é o do desafio inteiro: com vários spots, cada um fica só com uma parte das mãos.
-  const inteiros = new Map(desafios.filter(foiAteOFim).map((s) => [s.id, dificuldadeDe(s)]))
-
-  const doSpot = desafios
-    .map((s) => ({ ...s, decisoes: s.decisoes.filter((d) => d.spot === spot.id && d.versao === spot.version) }))
-    .filter((s) => s.decisoes.length > 0)
-  const comparaveis = daMesmaDificuldadeDoUltimo(doSpot)
-  const { antes, agora } = antesEAgora(comparaveis)
-  const miraDe = (l: { decisoes: Decisao[] }[]) => mira(spot, l.flatMap((s) => s.decisoes))
-
+  const progresso = progressoDoSpot(queContam(sessoes), spot)
+  const doSpot = nosSpots(queMedem(sessoes), [spot])
+  const comparacao = ultimaEMedia(doSpot)
+  const miraDe = (ds: Decisao[]) => mira(spot, ds)
   return {
     progresso,
-    completos: progresso.porSessao.flatMap((s) => (inteiros.has(s.id) ? [{ ...s, n: inteiros.get(s.id)! }] : [])),
-    acerto: comparaveis.length > 0 ? placar(comparaveis.flatMap((s) => s.decisoes)).parcelaDeAcertos : null,
+    acerto: comparacao && placar([...comparacao.media, ...comparacao.ultima]).parcelaDeAcertos,
     mapa: mapaDeErros(progresso.porMao),
-    mira: miraDe(doSpot),
-    antes: miraDe(antes),
-    agora: miraDe(agora),
+    mira: miraDe(doSpot.flatMap((s) => s.decisoes)),
+    media: comparacao && miraDe(comparacao.media),
+    ultima: comparacao && miraDe(comparacao.ultima),
+    diferenca: comparacao && diferencaDaMedia(comparacao),
   }
 }
 
-/** O que a mira desenha: onde você está agora e, se der para comparar, onde estava antes. */
-export function pontosDaMira({ mira, antes, agora }: EvolucaoDoSpot): { agora: Mira; antes: Mira | null } | null {
+/** O que a mira desenha: a última sessão e, se der para comparar, a sua média. Com poucas mãos, um ponto só, do período. */
+export function pontosDaMira({ mira, media, ultima }: EvolucaoDoSpot): { ultima: Mira; media: Mira | null } | null {
   if (!mira) return null
-  // Uma metade só serve se diz tanto quanto o período inteiro.
+  // Um dos lados só serve se diz tanto quanto o período inteiro.
   const serve = (m: Mira | null): m is Mira =>
     m !== null && m.veredito !== null && (!m.faltaVertical || mira.faltaVertical)
-  if (!serve(agora)) return { agora: mira, antes: null }
-  return { agora, antes: serve(antes) ? antes : null }
+  if (!serve(ultima) || !serve(media)) return { ultima: mira, media: null }
+  return { ultima, media }
 }
 
-/** "Acerto por desafio" na página de todos os spots: só os que foram até o fim, do mais antigo ao mais novo. */
-export function desafiosCompletos(
-  sessoes: SessaoSalva[],
-  spots: Pick<SpotDeTreino, 'id' | 'version'>[],
-): (Placar & { id: string; inicio: number; n: Dificuldade; spots: string[] })[] {
-  const versoes = new Map(spots.map((s) => [s.id, s.version]))
-  return soDesafios(sessoes)
-    .filter(foiAteOFim)
-    .map((s) => ({ ...s, decisoes: s.decisoes.filter((d) => versoes.get(d.spot) === d.versao) }))
-    .filter((s) => s.decisoes.length > 0)
+export type TreinoMedido = Placar & { id: string; inicio: number; n: Dificuldade; spots: string[] }
+
+/** "Acerto por treino": os que têm mãos bastantes para um número, do mais antigo ao mais novo. */
+export function treinosMedidos(sessoes: SessaoSalva[], spots: Pick<SpotDeTreino, 'id' | 'version'>[]): TreinoMedido[] {
+  // O tamanho é o do treino inteiro: com vários spots, cada um fica só com uma parte das mãos.
+  const grandes = new Set(queMedem(sessoes).filter((s) => s.decisoes.length >= MAOS_PARA_COMPARAR).map((s) => s.id))
+  return nosSpots(queMedem(sessoes), spots)
+    .filter((s) => grandes.has(s.id))
     .sort((a, b) => a.inicio - b.inicio)
     .map((s) => ({ id: s.id, inicio: s.inicio, n: dificuldadeDe(s), spots: [...new Set(s.decisoes.map((d) => d.spot))], ...placar(s.decisoes) }))
 }

@@ -3,9 +3,23 @@ import type { Decisao } from './pontuacao.ts'
 import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 
-/** Estudo é para aprender; desafio é para medir, e só ele conta na evolução (D5). */
+/** Estudo é para aprender, com o range à mão; desafio é para medir, sem ele. */
 export const MODOS_DA_SESSAO = ['estudo', 'desafio'] as const
 export type ModoDaSessao = (typeof MODOS_DA_SESSAO)[number]
+
+/** De onde veio o treino: escolhido no treino livre, um passo da jornada, ou um reforço de erros e leaks. */
+export const TIPOS_DA_SESSAO = ['livre', 'jornada', 'reforco'] as const
+export type TipoDaSessao = (typeof TIPOS_DA_SESSAO)[number]
+
+/** Um passo da jornada vencido. Fica guardado à parte das mãos: recomeçar a jornada não apaga o histórico. */
+export interface PassoVencido {
+  id: string
+  spot: string
+  passo: string
+  em: number
+  /** A sessão em que venceu. */
+  sessao: string
+}
 
 export interface SessaoSalva {
   id: string
@@ -13,7 +27,10 @@ export interface SessaoSalva {
   /** Milissegundos desde 1970. */
   inicio: number
   decisoes: Decisao[]
-  /** Só em desafio: quantas mãos foram pedidas e a dificuldade (0 = qualquer mão). */
+  tipo?: TipoDaSessao | undefined
+  /** O passo da jornada que esta sessão tenta vencer. */
+  passo?: { spot: string; passo: string } | undefined
+  /** Quantas mãos foram pedidas e a dificuldade (0 = qualquer mão). */
   total?: number | undefined
   n?: number | undefined
 }

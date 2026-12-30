@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
-import { MAOS_PARA_O_MAPA, type MapaDeErros as Dados } from '../../domain/mapa-de-erros.ts'
-import type { Mao } from '../../domain/maos.ts'
+import { caminhoAteATroca, ligacoes, MAOS_PARA_O_MAPA, type MapaDeErros as Dados } from '../../domain/mapa-de-erros.ts'
+import { celulaDaMao, TAMANHO, type Mao } from '../../domain/maos.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
-import { Grade } from './Grade.tsx'
+import { Grade, pintura } from './Grade.tsx'
 import { IconeCadeado } from './Icones.tsx'
 
 const LADOS = [
@@ -13,31 +13,31 @@ const LADOS = [
   { lado: 'aggressive', texto: 'aggressive (aumenta)' },
 ] as const
 
-/** Abaixo disto a cor não se distingue do fundo. */
-const FORCA_VISIVEL = 0.04
 /** Daqui para cima o fundo é claro e o nome da mão fica escuro. */
 const FORCA_CLARA = 0.34
 
 export function corDoErro(spot: SpotDeTreino, mapa: Dados, mao: Mao): string {
   const { direcao, forca } = mapa[mao]!
-  // Ao fundo, a silhueta do range.
-  const fundo = (spot.simples[mao]!.fold ?? 0) < 1 ? '#29474e' : '#162a30'
-  if (!direcao || forca <= FORCA_VISIVEL) return fundo
-  return `color-mix(in oklab, var(--${direcao}) ${Math.min(92, 14 + forca * 150)}%, ${fundo})`
+  const fundo = silhueta(spot, mao)
+  return direcao ? `color-mix(in oklab, var(--${direcao}) ${Math.min(92, 32 + forca * 130)}%, ${fundo})` : fundo
 }
+/** Ao fundo do mapa, onde o range joga e onde folda. */
+const silhueta = (spot: SpotDeTreino, mao: Mao) => ((spot.simples[mao]!.fold ?? 0) < 1 ? '#29474e' : '#162a30')
 
 interface Props {
   spot: SpotDeTreino
   mapa: Dados
   /** O que dizer da mão tocada. */
   descrever: (mao: Mao) => ComponentChildren
-  /** Mãos de desafio neste spot, no período. */
+  /** Mãos que contam neste spot, no período. */
   maos: number
 }
 
 export function MapaDeErros({ spot, mapa, descrever, maos }: Props) {
   const [mao, setMao] = useState<Mao | null>(null)
-  const temErro = Object.values(mapa).some((c) => c.errada)
+  const erradas = (Object.keys(mapa) as Mao[]).filter((m) => mapa[m]!.direcao)
+  const temErro = erradas.length > 0
+  const caminho = new Set(mao ? caminhoAteATroca(spot, mao) : [])
   const temCall = spot.actions.some((a) => a.id === 'call')
   if (maos < MAOS_PARA_O_MAPA) return <Trancado spot={spot} mapa={mapa} maos={maos} />
   return (
@@ -52,15 +52,21 @@ export function MapaDeErros({ spot, mapa, descrever, maos }: Props) {
           `${temErro ? '' : 'Nenhum erro. '}Toque numa mão.`
         )}
       </p>
-      <Grade
-        rotulo={`Mapa de erros: ${spot.name}`}
-        destaque={mao}
-        aoTocar={setMao}
-        celula={(m) => ({
-          fundo: corDoErro(spot, mapa, m),
-          classe: `${mapa[m]!.errada ? '' : 'quieta'} ${mapa[m]!.forca > FORCA_CLARA ? 'clara' : ''}`,
-        })}
-      />
+      <div class={`manchas ${mao ? 'com-caminho' : ''}`}>
+        <Ligacoes spot={spot} mapa={mapa} erradas={erradas} />
+        <Grade
+          rotulo={`Mapa de erros: ${spot.name}`}
+          destaque={mao}
+          // Tocar de novo solta a mão e devolve o mapa.
+          aoTocar={(m) => setMao(m === mao ? null : m)}
+          celula={(m) => {
+            // Da mão tocada até onde o range muda: as cores do range, para ver a troca.
+            if (caminho.has(m)) return { fundo: pintura(spot, m).fundo, classe: 'caminho' }
+            if (!mapa[m]!.direcao) return { fundo: silhueta(spot, m), classe: 'quieta' }
+            return { fundo: corDoErro(spot, mapa, m), classe: `errada ${mapa[m]!.forca > FORCA_CLARA ? 'clara' : ''}` }
+          }}
+        />
+      </div>
       {temErro && (
         <ul class="rampa">
           {LADOS.slice(0, temCall ? 4 : 2).map(({ lado, texto }) => (
@@ -77,11 +83,36 @@ export function MapaDeErros({ spot, mapa, descrever, maos }: Props) {
 
 const VOLTA = 2 * Math.PI * 45
 
-/** O seu mapa, fora de foco, até haver mãos para ele dizer algo. O anel enche a cada desafio. */
+/** Une as mãos vizinhas erradas para o mesmo lado. Fica entre o fundo da grade e as mãos erradas. */
+function Ligacoes({ spot, mapa, erradas }: { spot: SpotDeTreino; mapa: Dados; erradas: Mao[] }) {
+  const meio = (m: Mao) => {
+    const { linha, coluna } = celulaDaMao(m)
+    return { x: coluna + 0.5, y: linha + 0.5 }
+  }
+  return (
+    <svg viewBox={`0 0 ${TAMANHO} ${TAMANHO}`} aria-hidden="true">
+      {erradas.map((m) => (
+        <rect key={m} x={meio(m).x - 0.5} y={meio(m).y - 0.5} width="1.01" height="1.01" fill={silhueta(spot, m)} />
+      ))}
+      {ligacoes(mapa).map(([a, b]) => (
+        <line
+          key={a + b}
+          x1={meio(a).x}
+          y1={meio(a).y}
+          x2={meio(b).x}
+          y2={meio(b).y}
+          stroke={corDoErro(spot, mapa, mapa[a]!.forca < mapa[b]!.forca ? a : b)}
+        />
+      ))}
+    </svg>
+  )
+}
+
+/** O seu mapa, fora de foco, até haver mãos para ele dizer algo. O anel enche a cada treino. */
 const Trancado = ({ spot, mapa, maos }: Omit<Props, 'descrever'>) => (
   <section class="secao mapa trancado">
     <h2>Mapa de erros</h2>
-    <div class="cofre" role="img" aria-label={`Trancado: ${maos} de ${MAOS_PARA_O_MAPA} mãos de desafio neste spot`}>
+    <div class="cofre" role="img" aria-label={`Trancado: ${maos} de ${MAOS_PARA_O_MAPA} mãos neste spot`}>
       <div class="ofuscado" aria-hidden="true" inert>
         <Grade rotulo="" celula={(m) => ({ fundo: corDoErro(spot, mapa, m), classe: 'quieta' })} />
       </div>

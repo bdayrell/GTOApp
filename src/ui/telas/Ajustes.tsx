@@ -1,16 +1,16 @@
-import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
+import { ApagarTudo } from '../componentes/ApagarTudo.tsx'
 import { Backup } from '../componentes/Backup.tsx'
 import { Regua, ReguaDeOpcoes } from '../componentes/Regua.tsx'
 import { Topo } from '../componentes/Topo.tsx'
 import { segundos } from '../formato.ts'
+import type { useProgresso } from '../useProgresso.ts'
 
 interface Props {
   prefs: Preferencias
   aoMudar: (mudanca: Partial<Preferencias>) => void
-  sessoes: SessaoSalva[]
-  aviso?: string | undefined
-  aoImportar: (s: SessaoSalva[]) => void
+  progresso: ReturnType<typeof useProgresso>
+  aoApagarTudo: () => void
 }
 
 const LINHAS: { valor: Preferencias['linha']; nome: string }[] = [
@@ -21,11 +21,11 @@ const LINHAS: { valor: Preferencias['linha']; nome: string }[] = [
 const ESPERA_MINIMA_MS = 500
 const PASSO_MS = 100
 
-export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
+export function Ajustes({ prefs, aoMudar, progresso, aoApagarTudo }: Props) {
   return (
     <main class="estreito">
       <Topo titulo="Ajustes" />
-      {aviso && <p class="aviso" role="alert">{aviso}</p>}
+      {progresso.aviso && <p class="aviso" role="alert">{progresso.aviso}</p>}
       <Chave
         nome="Avançar sozinho"
         explica="A próxima mão vem sem você tocar"
@@ -70,7 +70,8 @@ export function Ajustes({ prefs, aoMudar, sessoes, aviso, aoImportar }: Props) {
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
       </label>
-      <Backup sessoes={sessoes} aoImportar={aoImportar} />
+      <Backup progresso={progresso} aoImportar={progresso.importar} />
+      <ApagarTudo progresso={progresso} desfazerAte={progresso.desfazerAte} aoApagar={aoApagarTudo} aoDesfazer={progresso.desfazer} />
     </main>
   )
 }

@@ -1,9 +1,9 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
-import { maosDaSemana, resumoDosDesafios, saudacao } from '../../domain/inicio.ts'
+import { maosDaSemana, resumoDosTreinos, saudacao } from '../../domain/inicio.ts'
 import { fraseDoLeak, leaks, type Leak } from '../../domain/leaks.ts'
-import { porPeriodo, type ModoDaSessao, type SessaoSalva } from '../../domain/progresso.ts'
+import type { ModoDaSessao, SessaoSalva } from '../../domain/progresso.ts'
 import { MAOS_DO_DESAFIO_A_ESCOLHER, MAOS_DO_ESTUDO } from '../../domain/quantidade.ts'
 import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
@@ -31,7 +31,6 @@ interface Props {
   aoEstudarLeak: (l: Leak) => void
 }
 
-const PERIODO_DOS_LEAKS = 30
 /** Com esta quantidade a barrinha do dia fica cheia. */
 const MAOS_DO_DIA_CHEIO = 33
 const DURACAO_DO_CEU_MS = 480
@@ -50,8 +49,8 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
   const { semana, maiorLeak, resumos } = useMemo(
     () => ({
       semana: maosDaSemana(sessoes, agora),
-      maiorLeak: leaks(porPeriodo(sessoes, PERIODO_DOS_LEAKS, agora), spots).abertos[0],
-      resumos: paginas.map((p) => resumoDosDesafios(sessoes, p.spots, agora)),
+      maiorLeak: leaks(sessoes, spots).abertos[0],
+      resumos: paginas.map((p) => resumoDosTreinos(sessoes, p.spots, agora)),
     }),
     [sessoes, paginas],
   )
@@ -202,7 +201,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
         <FolhaDeDificuldade
           valor={dificuldade}
           exemplo={selecionados[0]!}
-          nota={desafio ? 'O acerto só se compara com desafios desta dificuldade.' : undefined}
+          nota="O acerto só se compara com treinos desta dificuldade."
           aoFechar={() => setFolha(null)}
           aoMudar={(n) => aoMudar(desafio ? { nDesafio: n } : n === 0 ? { tipo: 'facil' } : { tipo: 'dificil', n })}
         />

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import type { Preferencias } from '../../src/storage/preferencias.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
+import { deListas, type Listas, type Progresso } from '../../src/storage/progresso.ts'
 
 /** Abre o app como quem já escolheu estas preferências antes. Recarregar não desfaz o que o teste mudar. */
 export async function comPreferencias(page: Page, prefs: Partial<Preferencias>) {
@@ -14,8 +15,19 @@ export async function iniciar(page: Page) {
   await expect(page.locator('.arena')).toBeVisible()
 }
 
-export const sessoesSalvas = (page: Page): Promise<SessaoSalva[]> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop') ?? '{"sessoes":[]}').sessoes)
+/** O que está no banco do navegador, lido direto dele. */
+export async function progressoSalvo(page: Page): Promise<Progresso> {
+  const listas = await page.evaluate(async () => {
+    const pronto = <T>(r: IDBRequest<T>) => new Promise<T>((certo, errado) => ((r.onsuccess = () => certo(r.result)), (r.onerror = () => errado(r.error))))
+    const db = await pronto(indexedDB.open('treino-preflop'))
+    const t = db.transaction(['sessoes', 'maos', 'passos'])
+    const [sessoes, maos, passos] = await Promise.all(['sessoes', 'maos', 'passos'].map((l) => pronto(t.objectStore(l).getAll())))
+    db.close()
+    return { sessoes, maos, passos }
+  })
+  return deListas(listas as Listas)
+}
+export const sessoesSalvas = async (page: Page): Promise<SessaoSalva[]> => (await progressoSalvo(page)).sessoes
 
 /** "8/25": a mão na mesa e o total, embaixo da trilha. */
 export const contador = (page: Page) => page.locator('.andamento small span').last()

@@ -8,11 +8,11 @@ O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a
 
 | # | Decisão | Status |
 | --- | --- | --- |
-| D1 | App estático, pessoal, sem login e sem banco. Hospedado no GitHub Pages, repositório público. | Fechada |
+| D1 | App estático, pessoal, sem login e sem servidor. O progresso fica no navegador (seção 7). Hospedado no GitHub Pages, repositório público. | Fechada |
 | D2 | Foco: cash 6-max, 100bb, pré-flop. 9-max, MTT, banco de dados e sincronização ficam para a fase 4. ICM e pós-flop fora de escopo por enquanto. | Fechada |
 | D3 | Mobile first, Android (Chrome). Responsivo no PC. | Fechada |
 | D4 | Sem PWA. No Android o Chrome não apaga o armazenamento por inatividade (a regra de 7 dias é do Safari/iPhone). O app pede armazenamento persistente com uma linha (`navigator.storage.persist()`) e oferece exportar/importar o progresso. Atalho na tela inicial funciona pelo menu do Chrome sem PWA. | Fechada |
-| D5 | Dois modos. **Estudo** é para aprender: nota a cada mão, range à mão, dificuldade e número de mãos à escolha. **Desafio** é para medir: metade fold e metade jogo, com número de mãos e dificuldade à escolha (seção 5), certo ou errado a cada mão, mas sem range e sem frequências; o resto aparece no resultado. **Só o desafio conta na evolução.** O Desafio substitui o modo prova, e o ajuste "Correção" some. | Fechada (24/12) |
+| D5 | Dois modos. **Estudo** é para aprender: nota a cada mão, range à mão, dificuldade e número de mãos à escolha. **Desafio** é para medir: metade fold e metade jogo, com número de mãos e dificuldade à escolha (seção 5), certo ou errado a cada mão, mas sem range e sem frequências; o resto aparece no resultado. **Os dois contam na evolução** (30/12), menos a mão respondida com o range aberto (T3). O Desafio substitui o modo prova, e o ajuste "Correção" some. | Revista (30/12) |
 | D6 | A referência do relatório é o próprio range do spot. Range de referência separado fica para a fase 3, se fizer falta. | Padrão adotado (sem resposta) |
 
 ## 2. Ranges e spots
@@ -61,7 +61,7 @@ As dificuldades (24/12), no Estudo e no Desafio: **Easy** (o modo fácil), **Med
 - Vários spots: cada um recebe o mesmo número de mãos (30 em 3 spots = 10 de cada).
 - Uma mão só se repete no mesmo spot depois que todas as daquele tipo já saíram.
 - A ordem é embaralhada. Se fold e jogo se alternassem à vista, daria para acertar sem olhar as cartas.
-- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, o antes e agora da mira e os acertos do Início, de Spots e dos cartões da Evolução usam só os desafios na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por desafio", uma letra na barra diz a dificuldade quando há mais de uma.
+- **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, a mira de última e média e os acertos do Início, de Spots e dos cartões da Evolução usam só os treinos na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por treino", uma letra na barra diz a dificuldade quando há mais de uma.
 - No Easy, a metade de fold continua: sem ela sobrariam poucas mãos de jogo para medir. Spot sem borda só pode ser jogado no Easy.
 - "Treinar de novo", no resultado, repete os spots, o número de mãos e a dificuldade do que acabou.
 
@@ -98,15 +98,15 @@ Princípio: para quem está decorando ranges, o relatório tem que dizer **quais
 
 Relatório de fim de sessão (MVP), nesta ordem:
 
-1. **Quem você foi na mesa** (24/12): uma ficha de pôquer com o placar, um anel que enche até a porcentagem de acerto e, no desafio completo, a seta que compara com a média dos anteriores. A ficha gira enquanto conta e para com um personagem: **Tartaruga** (tight, "Fold demais"), **Polvo** (loose, "Mãos demais"), **Preguiça** (passive, "Faltou raise"), **Touro** (aggressive, "Raise demais"), **Tubarão** (90% de acerto ou mais) e **Camaleão** (nenhum lado domina). Um lado só dá nome com 3 erros ou mais, pelo menos 60% dos erros, sem empate e sem a mira apontar para o lado oposto. Com menos de 10 mãos aparece só o placar. A animação toca só na primeira vez.
+1. **Quem você foi na mesa** (24/12): uma ficha de pôquer com o placar, um anel que enche até a porcentagem de acerto e a seta que compara com a sua média (veja Evolução). A ficha gira enquanto conta e para com um personagem: **Tartaruga** (tight, "Fold demais"), **Polvo** (loose, "Mãos demais"), **Preguiça** (passive, "Faltou raise"), **Touro** (aggressive, "Raise demais"), **Tubarão** (90% de acerto ou mais) e **Camaleão** (nenhum lado domina). Um lado só dá nome com 3 erros ou mais, pelo menos 60% dos erros, sem empate e sem a mira apontar para o lado oposto. Com menos de 10 mãos aparece só o placar. A animação toca só na primeira vez.
 2. **Direção do erro**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
    - *Tight*: foldou onde o range joga.
    - *Loose*: jogou onde o range folda.
    - *Passive*: pagou onde o range só aumenta.
    - *Aggressive*: aumentou onde o range só paga.
-   No fim do desafio aparece na mira de hoje, com a média de antes vazada. Com mais de um spot, a mira só fala de tight e loose. O mapa de erros fica só na Evolução: um desafio costuma ter poucas mãos para ele.
+   No fim do treino aparece na mira da última, com a sua média vazada. Com mais de um spot, a mira só fala de tight e loose. O mapa de erros fica só na Evolução: um desafio costuma ter poucas mãos para ele.
 3. **Mãos para rever**, em dois grupos: **Erros** (grosseiros primeiro) e **Acertos para rever** (ações aceitas e acertos lentos). Cada mão mostra só a troca: a sua ação riscada e a do range, ou o tempo. Uma barra vertical diz o tipo pela cor: coral = erro grosseiro, coral apagado = marginal, azul = aceita, cinza = lento. Tocar na mão abre a gravidade, as frequências e a linha da mão.
-4. **Estudar os erros**: um estudo só com as mãos erradas da sessão, cada uma no seu spot e uma vez, a mais errada primeiro. Errou de novo, ela volta depois de mais duas mãos. Mão que você já acertou duas vezes seguidas depois do erro fica de fora.
+4. **Estudar os erros**: um estudo só com as mãos erradas da sessão, cada uma no seu spot e uma vez, a mais errada primeiro. Errou de novo, ela volta depois de mais duas mãos. Mão que você já acertou duas vezes seguidas depois do erro fica de fora. Com menos de 8 erros (30/12), completa com as ações aceitas que o range usa pouco (até 35%) e depois com os acertos lentos. Sem erro nenhum, o botão vira "Rever acertos" e fica em segundo plano.
 
 **Tendência** (22/12), por spot:
 
@@ -122,42 +122,43 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 
 **O que entra na conta**
 
-- Só desafios. Sessão de estudo fica guardada, mas não entra.
-- Período: 7 dias, 30 dias ou tudo (padrão 30 dias).
+- Estudo e desafio (30/12), menos a mão respondida com o range aberto. O estudo jogado antes de 30/12 não dizia se o range estava aberto, então fica de fora.
+- "Estudar os erros" e os treinos de leak contam no mapa e nos leaks, mas não no acerto: são só as mãos em que você tropeça, e puxariam o número para baixo.
+- Período: 7 dias, 30 dias ou tudo (padrão 30 dias). Os leaks olham sempre todo o histórico.
 - Só mãos da `version` atual do range (C7).
-- Desafio encerrado antes do fim: as mãos jogadas contam na mira, no mapa e nos leaks. No gráfico "Acerto por desafio", só entra quem foi até o fim.
-- **Antes e agora**: primeira e segunda metade dos desafios do período. Número ímpar: o do meio conta como agora. Com um desafio só, não há antes. Em cada spot e em cada leak, só contam os desafios em que ele apareceu.
+- Treino encerrado antes do fim conta do mesmo jeito. No gráfico "Acerto por treino" só entra treino com 20 mãos ou mais.
+- **Última e sua média** (30/12, no lugar de antes e agora): uma regra só em todas as telas. A última sessão do spot contra a média de todas as anteriores do período, na mesma dificuldade. Com menos de 20 mãos de um dos lados, não compara. Diferença de até 10 pontos é "na sua média": em 30 mãos, isso é acaso.
 
 **Mira**: o centro é o range.
 
 - Posição: horizontal = taxa loose − taxa tight; vertical = taxa aggressive − taxa passive, cada uma puxada para o centro como se houvesse 8 mãos certas a mais. O desenho trava em ±36 pontos.
 - Tamanho da mancha: taxa total de erro. Quem erra muito para os dois lados fica no centro, mas com mancha grande.
 - Spot sem call só tem a horizontal.
-- Menos de 8 mãos de fold ou menos de 8 de jogo: sem veredito, só "x de y".
-- *Passive* e *aggressive* só entram com 5 mãos de raise e 5 de call. Um desafio no BB tem só 7 ou 8 de cada, e um erro sozinho já virava "passive": por isso a conta vertical é puxada para o centro (24/12). Abaixo de 5, o ponto não sai do centro na vertical.
-- Se uma metade não chega às 8 mãos e o período chega, a mira mostra um ponto só, do período inteiro.
+- Menos de 8 mãos de fold ou menos de 8 de jogo na última sessão: sem veredito, só "x de y".
+- *Passive* e *aggressive* só entram com 5 mãos de raise e 5 de call. Um treino no BB tem só 7 ou 8 de cada, e um erro sozinho já virava "passive": por isso a conta vertical é puxada para o centro (24/12). Abaixo de 5, o ponto não sai do centro na vertical.
 - Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos e com 3 erros ou mais. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
 **Todos os spots** (24/12): cada mapa é de um range, então esta página não tem mapa próprio. Tem um cartão por spot com o mapa em miniatura, na ordem de aprender (D18). Tocar abre o spot, e "Todos os spots", no alto, traz de volta.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.
 
-- **Trancado até 60 mãos** de desafio no spot, no período: o mapa aparece fora de foco, com um cadeado e um anel que enche (30/60). Com menos mãos seriam só pontos soltos.
-- Cada mão soma os próprios erros e metade dos erros das vizinhas de família (seção 5). A cor é o lado com a maior soma; no empate, o lado em que a própria mão errou mais.
-- Força = soma desse lado ÷ (mãos jogadas, com o mesmo peso, + 1,5). O 1,5 evita que um erro em uma mão só pinte com força total.
+- **Trancado até 60 mãos** no spot, no período: o mapa aparece fora de foco, com um cadeado e um anel que enche (30/60). Com menos mãos seriam só pontos soltos.
+- **Só a mão errada tem cor** (30/12). Antes ela também pintava as vizinhas, e parecia erro onde não houve. A cor é o lado em que a mão mais errou. Vizinhas de família erradas para o mesmo lado são unidas por uma faixa: três mãos soltas viram um problema só.
+- Força = erros desse lado ÷ (vezes que a mão caiu + 1,5). O 1,5 evita que um erro em uma mão só pinte com força total. Acertar a mão clareia a cor.
+- **Tocar numa mão** apaga o resto e acende, com as cores do range, o caminho dela até onde a ação muda: pares nos pares, Ax e Kx no kicker, as outras na diagonal. Tocar de novo devolve o mapa.
 
 **Leaks**: um leak é família de mãos + lado + spot. Só contas, sem IA: as mesmas mãos dão sempre o mesmo resultado.
 
 - **Famílias**, cada mão em uma só, sempre separando suited de offsuit: pares altos (AA a JJ), médios (TT a 77) e baixos (66 a 22); Ax; broadways (duas cartas de T a K); Kx; conectores suited (vizinhas ou com um buraco: 98s, 97s); Qx e Jx; suited baixas e offsuit baixas (o resto).
 - Taxa = erros daquele lado ÷ mãos da família em que aquele erro era possível, como na tendência.
-- **Entra na lista** com 3 erros ou mais e taxa de 20% ou mais.
+- **Abre** com 3 erros nas últimas 15 mãos em que aquele erro era possível (30/12, antes 3 erros e 20% no período).
 - **Ordem**: erros esperados a cada 100 mãos do baralho naquele spot = taxa × combos das mãos da família até o nível 2 de borda em que aquele erro é possível. Uma família que aparece muito passa na frente de uma rara. Fala de frequência, não de dinheiro (D12).
-- **Melhorando ou piorando**: compara antes e agora, com 4 mãos ou mais em cada um e diferença acima de 4 pontos.
-- Com menos de 8 mãos, avisa que ainda são poucas.
-- **Corrigido**: já foi leak (nos desafios de antes ou no total) e agora tem 5 mãos ou mais com taxa abaixo de 10%. Sai da lista e vai para "Corrigidos".
+- **Fecha** com 9 acertos nas últimas 10 mãos, em pelo menos dois dias diferentes. Acertar tudo logo depois de ver a resposta é memória curta; no outro dia, não.
+- **A barra** de cada leak tem 9 casas e enche com os acertos que já valem para fechar. Cheia num dia só, pede mais uma mão em outro dia. Um erro novo pode esvaziar parte dela.
+- **Corrigido**: o que fechou nos últimos 30 dias, com a data. Se voltar a errar, abre de novo.
 - **Estudar** abre um estudo de 15 mãos só dessa família, até o nível 2 de borda.
 
-Os limites (3 erros, 20%, 8 mãos, 5 mãos e 10%) são palpites para calibrar com o uso.
+Os limites (3 em 15, 9 em 10, dois dias, 20 mãos e 10 pontos) são palpites para calibrar com o uso.
 
 Depois:
 
@@ -170,6 +171,9 @@ Por que mudou em relação ao plano anterior: a comparação de frequência agre
 
 - "Embutir no build": no `npm run build`, o Vite lê os YAML de `data/spots/`, converte para objetos e coloca dentro do JavaScript gerado em `dist/`. O site publicado não lê arquivos soltos; os ranges já estão dentro dele.
 - Fluxo de edição: editar YAML → commit e push → o GitHub Actions roda os testes e o build → se passar, publica em 1 a 2 minutos; se falhar, o site continua na versão anterior e o Actions mostra o erro (ex.: `bb-vs-utg: A5s soma 1.20, máximo 1`).
+- **Onde o progresso mora** (30/12): no IndexedDB, o banco do próprio navegador, no lugar de um texto só no localStorage, que tem limite de 5 MB e era regravado inteiro a cada mão. São três listas, `sessoes`, `maos` e `passos`, cada linha com o seu id: é o formato de três tabelas, e o backup exportado é igual. Nada calculado é guardado (acerto, leaks, mapa): tudo sai das mãos. Um banco de verdade, no futuro, recebe essas listas como estão.
+- Na primeira abertura, o app copia o progresso antigo para o banco e **não apaga** a cópia do localStorage. Se o navegador não abrir o banco, o app avisa e continua salvando no localStorage.
+- **Apagar tudo** (30/12), em Ajustes: diz quantas mãos saem, oferece o backup e só libera o botão depois de digitar "delete". Durante 7 dias dá para desfazer.
 - Local: `npm run dev` mostra o mesmo erro na tela do navegador.
 
 ## 8. Camada de domínio
@@ -193,6 +197,7 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | C9 | **Gravidade em decisões antigas**: decisões salvas antes de 22/12 guardam a gravidade da regra antiga (nível 1 ou 2 = borda). Não recalculamos: eram 3 dias de uso com ranges de exemplo. |
 | C10 | **Sessões antigas entram como desafio** (24/12): o formato salvo ganhou o modo da sessão, e tudo o que foi jogado antes disso vira desafio, para a evolução não nascer vazia. Foram jogadas em outras condições, mas saem da conta sozinhas quando os ranges de exemplo forem trocados (C7). |
 | C11 | **Formato 4 do progresso** (24/12): o desafio guarda quantas mãos foram pedidas e a dificuldade. Os anteriores viram 30 mãos e Hard. |
+| C12 | **Formato 5 do progresso** (30/12): três listas (seção 7). A sessão ganhou o tipo (treino livre, jornada ou reforço) e a mão, se o range estava aberto e as frequências do range na hora. Tudo o que veio antes é treino livre. |
 
 ## 10. Tela de treino (22/12, revista em 24/12)
 
@@ -200,7 +205,7 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | --- | --- |
 | T1 | **Layout fixo**: a tela não troca mais da mesa para o range. Mesa, cartas e botões ficam no mesmo lugar antes e depois de responder. |
 | T2 | **Range num puxador, só no estudo** (30/12, antes um botão): uma aba com seta à esquerda, ao lado das cartas. Um toque abre, e arrastar traz a grade junto com o dedo, sobre a mesa desfocada, com as cartas à vista. A área de toque avança para dentro da tela, porque a borda é do gesto de voltar do Android. Fecha no puxador, na mesa, com Esc ou com o voltar do Android. Toda mão começa com ele guardado. Aberto, segura o avanço automático. A mão atual só ganha destaque na grade depois de responder. |
-| T3 | **Mãos jogadas com o range aberto não contam na evolução**, porque o range só existe no estudo e o estudo não conta (D5). Inverte a decisão de 22/12, quando contavam. |
+| T3 | **Mão respondida com o range aberto não conta na evolução** (30/12): abrir antes de responder é estudar, não medir. Abrir depois da resposta não muda nada. |
 | T4 | **Nota nos botões, só no estudo**: depois de responder, cada botão mostra a própria nota (✓✓, ✓ ou ✗) com a frequência, e o tocado ganha um contorno. No meio da mesa, só a nota ("✗ Erro grosseiro"). A **linha da mão** (a mesma carta alta e tipo, até 7 mãos de kicker vizinho; em pares, os pares vizinhos) aparece no pé das cartas, só no erro; em Ajustes dá para mudar para nunca ou sempre. Na pausa ela sempre aparece. |
 | T5 | **Avançar sozinho** (ligado por padrão, chave em Ajustes): acerto passa para a próxima em 1 s, erro em 1,3 s. Os tempos se ajustam de 0,5 a 3 s no acerto e de 0,5 a 5 s no erro. Com a chave desligada, uma seta à direita das cartas chama a próxima. |
 | T6 | **Pausa, no estudo e no desafio** (24/12): botão no alto, toque na trilha, puxar a mesa para a direita, P no teclado, voltar do Android ou sair do app. O tempo para, e a trilha vira uma fita com as mãos jogadas. Tocar nela, puxar a mesa de lado ou usar ← e → anda nas mãos, só para ler. Um botão só leva de volta à mão atual. Para os lados, o dedo só anda no tempo: o range não depende mais disso. |

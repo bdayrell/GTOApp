@@ -289,8 +289,8 @@ main.evolucao { --vale: 148px; display: flex; flex-direction: column; max-width:
 .mira .caminho { stroke: var(--texto); stroke-width: 1.5; stroke-dasharray: 3 4; }
 .mira .mancha { fill: var(--sol); opacity: 0.3; }
 .mira .voce { fill: var(--texto); stroke: var(--texto); stroke-width: 2; }
-.mira .antes .mancha { opacity: 0.1; }
-.mira .antes .voce { fill: none; }
+.mira .media .mancha { opacity: 0.1; }
+.mira .media .voce { fill: none; }
 
 .balanca { display: grid; gap: 14px; margin-top: 14px; }
 .eixo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -303,6 +303,14 @@ main.evolucao { --vale: 148px; display: flex; flex-direction: column; max-width:
 
 .mapa .grade { max-width: 559px; }
 .mapa .celula { font-size: clamp(10.5px, 3vw, 16px); }
+.manchas { position: relative; isolation: isolate; width: round(down, 100%, 13px); max-width: 559px; margin-inline: auto; }
+.manchas svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.manchas line { stroke-width: 0.62; }
+.manchas .errada { position: relative; z-index: 2; border-radius: 28%; font-weight: 750; }
+.manchas .celula { transition: opacity 0.2s; }
+.com-caminho :is(svg, .celula:not(.caminho)) { opacity: 0.3; }
+.manchas .caminho { position: relative; z-index: 2; }
+.manchas .caminho.destaque { z-index: 3; }
 .rampa { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--suave); font-size: 0.88rem; }
 .rampa li { display: grid; gap: 4px; }
 .rampa i { height: 9px; border-radius: 5px; background: linear-gradient(90deg, #234047, var(--c)); }
@@ -315,6 +323,11 @@ main.evolucao { --vale: 148px; display: flex; flex-direction: column; max-width:
 .leak .taxa { display: grid; text-align: right; line-height: 1.1; }
 .leak .taxa b { color: var(--texto); font-size: 1.5rem; font-weight: 750; }
 .leak .secundario { min-height: 48px; }
+.barra-do-leak { display: grid; gap: 5px; }
+.barra-do-leak span { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+.barra-do-leak i { height: 6px; border-radius: 3px; background: var(--selecao); }
+.barra-do-leak .cheia { background: var(--certo); }
+.barra-do-leak small { color: var(--suave); }
 .corrigidos p { margin: 0; }
 
 .acertos { display: flex; align-items: flex-end; gap: 6px; height: 92px; margin: 0; padding: 0; list-style: none; }
@@ -448,6 +461,18 @@ small.aggressive { --c: var(--aggressive); }
 .secundario:disabled { opacity: 0.5; cursor: not-allowed; }
 .secundario:focus-within { outline: 3px solid var(--sol); outline-offset: 2px; }
 .so-leitor { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Apagar tudo */
+.apagar { display: grid; gap: 12px; margin-top: 28px; }
+.secundario.perigo { color: var(--erro); }
+.principal.perigo:not(:disabled) { background: var(--erro); color: #2b0d09; }
+.desfazer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--raio); background: var(--painel); }
+.desfazer small { display: block; color: var(--suave); }
+.confirmar { display: grid; gap: 16px; }
+.confirmar p { margin: 0; color: var(--suave); }
+.confirmar b { color: var(--texto); }
+.confirmar label { display: grid; gap: 8px; color: var(--suave); }
+.confirmar input { width: 100%; min-height: 52px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--noite); color: var(--texto); font: inherit; font-size: 1.1rem; }
 
 /* Menu: embaixo no celular, no topo a partir de 860px */
 .menu { position: fixed; z-index: 5; inset: auto 0 0; display: flex; height: var(--menu); padding: 4px 12px max(6px, env(safe-area-inset-bottom)); background: var(--noite); }

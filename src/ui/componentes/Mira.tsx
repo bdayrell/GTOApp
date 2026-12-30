@@ -3,9 +3,15 @@ import { travarNaMira, type Mira as Dados } from '../../domain/mira.ts'
 export interface PontoDaMira {
   mira: Dados
   nome: string
-  /** O ponto de antes, vazado. O outro é o de agora. */
-  antes?: boolean
+  /** O ponto da sua média, vazado. O outro é o da última sessão. */
+  media?: boolean
 }
+
+/** Os dois pontos que o app compara, com os mesmos nomes em todas as telas. */
+export const daUltimaEDaMedia = (ultima: Dados, media: Dados | null): PontoDaMira[] => [
+  ...(media ? [{ mira: media, nome: 'sua média', media: true }] : []),
+  { mira: ultima, nome: media ? 'última' : 'você' },
+]
 
 const CENTRO = 170
 /** Pontos do desenho para 100% de diferença entre os lados. */
@@ -37,8 +43,8 @@ export function Mira({ dados }: { dados: PontoDaMira[] }) {
     y: CENTRO - travarNaMira(d.mira.y) * ESCALA,
     raio: Math.min(MANCHA.maxima, MANCHA.minima + d.mira.erro * MANCHA.porErro),
   }))
-  const antes = marcas.find((m) => m.antes)
-  const agora = marcas.find((m) => !m.antes)
+  const media = marcas.find((m) => m.media)
+  const ultima = marcas.find((m) => !m.media)
 
   const ocupadas: ReturnType<typeof caixaDo>[] = []
   const rotulos = marcas.map((m): Rotulo => {
@@ -50,8 +56,8 @@ export function Mira({ dados }: { dados: PontoDaMira[] }) {
       if (!cabe) return embaixo
       return { x: direita ? x + raio + 6 : x - raio - 6, y: y + 5, ancora: direita ? 'start' : 'end' }
     }
-    // Antes e agora vão para lados opostos e nunca se cruzam.
-    if (antes && agora) return aoLado(agora.x >= antes.x !== (m === antes))
+    // Média e última vão para lados opostos e nunca se cruzam.
+    if (media && ultima) return aoLado(ultima.x >= media.x !== (m === media))
     const opcoes: Rotulo[] = [
       { x, y: y - raio - 5, ancora: 'middle' },
       embaixo,
@@ -66,11 +72,11 @@ export function Mira({ dados }: { dados: PontoDaMira[] }) {
   return (
     <svg class="mira" viewBox="0 24 340 294" role="img" aria-label={dados.map(lerPonto).join('; ')}>
       <Alvo />
-      {antes && agora && (
-        <path class="caminho" d={`M${antes.x} ${antes.y}L${agora.x} ${agora.y}`} />
+      {media && ultima && (
+        <path class="caminho" d={`M${media.x} ${media.y}L${ultima.x} ${ultima.y}`} />
       )}
       {marcas.map((m, i) => (
-        <g key={m.nome} class={m.antes ? 'antes' : 'agora'}>
+        <g key={m.nome} class={m.media ? 'media' : 'ultima'}>
           <circle class="mancha" cx={m.x} cy={m.y} r={m.raio} />
           <circle class="voce" cx={m.x} cy={m.y} r="5" />
           <text class="forte" x={rotulos[i]!.x} y={rotulos[i]!.y} text-anchor={rotulos[i]!.ancora}>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { apelidosDosSpots } from '../../domain/apelidos.ts'
-import { desafiosCompletos, evolucaoDoSpot, pontosDaMira, soDesafios } from '../../domain/evolucao.ts'
-import { leaks, type Leak } from '../../domain/leaks.ts'
-import { nomeDaDificuldade, type Dificuldade } from '../../domain/dificuldade.ts'
+import { queContam } from '../../domain/contas.ts'
+import { evolucaoDoSpot, pontosDaMira, treinosMedidos, type TreinoMedido } from '../../domain/evolucao.ts'
+import { leaks, type Leak, type LeakFechado } from '../../domain/leaks.ts'
+import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import { MAOS_PARA_O_MAPA } from '../../domain/mapa-de-erros.ts'
 import type { Mao } from '../../domain/maos.ts'
 import { ladoDaMira, leituraDaMira } from '../../domain/mira.ts'
@@ -16,9 +17,10 @@ import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { IconeAbrir, IconeAnterior, IconeCadeado, IconeProximo } from '../componentes/Icones.tsx'
 import { corDoErro, MapaDeErros } from '../componentes/MapaDeErros.tsx'
 import { MiniGrade } from '../componentes/MiniGrade.tsx'
-import { Mira } from '../componentes/Mira.tsx'
+import { daUltimaEDaMedia, Mira } from '../componentes/Mira.tsx'
 import { OutraVersao } from '../componentes/OutraVersao.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
+import { Tendencia } from '../componentes/Tendencia.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
 import { trocarPor } from '../rota.ts'
@@ -39,7 +41,8 @@ const PERFIS = PAGINAS.map((s) => perfilDaSerra(s ? [s] : spots))
 const APELIDOS = apelidosDosSpots(spots)
 
 const LEAKS_NA_TELA = 3
-const DESAFIOS_NO_GRAFICO = 8
+const TREINOS_NO_GRAFICO = 8
+const DIAS_DOS_CORRIGIDOS = 30
 const ALTURA_DA_BARRA_PX = 62
 /** Só escreve o endereço quando a página parou, para não atrapalhar o dedo. */
 const PAROU_MS = 150
@@ -178,15 +181,14 @@ interface PropsDaPagina {
 
 function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina) {
   const jogados = spots.flatMap((spot) => {
-    const mira = pontosDaMira(evolucaoDoSpot(sessoes, spot))?.agora
+    const { mira } = evolucaoDoSpot(sessoes, spot)
     return mira ? [{ mira, nome: APELIDOS.get(spot.id)! }] : []
   })
   if (jogados.length === 0) {
-    const nunca = soDesafios(todas).every((s) => s.decisoes.length === 0)
-    return <Vazia>{nunca ? 'Nenhum desafio ainda. É ele que mostra para que lado você erra.' : `Nenhum desafio ${periodo.vazio}.`}</Vazia>
+    return <Vazia>{queContam(todas).length === 0 ? 'Nenhum treino ainda. São eles que mostram para que lado você erra.' : `Nenhum treino ${periodo.vazio}.`}</Vazia>
   }
   const naMira = jogados.filter((j) => j.mira.veredito !== null)
-  const { abertos, corrigidos } = leaks(sessoes, spots)
+  const { abertos, fechados } = leaks(todas, spots)
   return (
     <div class="colunas">
       <section class="secao">
@@ -197,9 +199,9 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina
       <MapasPorSpot sessoes={sessoes} />
       <div>
         <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} />
-        <Corrigidos lista={corrigidos} />
+        <Corrigidos lista={fechados} />
         <Acertos
-          desafios={desafiosCompletos(sessoes, spots).map((d) => ({
+          treinos={treinosMedidos(sessoes, spots).map((d) => ({
             ...d,
             embaixo: d.spots.length === 1 ? APELIDOS.get(d.spots[0]!)! : d.spots.length === spots.length ? 'todos' : 'vários',
           }))}
@@ -216,12 +218,12 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
   const pontos = pontosDaMira(e)
   if (!e.mira || !pontos) {
     const quando = sempre.placar.maos === 0 ? 'ainda' : periodo.vazio
-    return <Vazia nota={outraVersao}>{`Nenhum desafio neste spot ${quando}.`}</Vazia>
+    return <Vazia nota={outraVersao}>{`Nenhum treino neste spot ${quando}.`}</Vazia>
   }
 
-  const { agora, antes } = pontos
-  const bastam = agora.veredito !== null
-  const { abertos, corrigidos } = leaks(sessoes, [spot])
+  const { ultima, media } = pontos
+  const bastam = ultima.veredito !== null
+  const { abertos, fechados } = leaks(todas, [spot])
   const descrever = (m: Mao) => {
     const h = e.progresso.porMao[m]
     return `${textoDasFrequencias(spot, spot.simples[m]!)}. ${h ? `Errou ${h.erros} de ${h.vezes}` : 'Ainda não caiu'}`
@@ -229,18 +231,16 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
   return (
     <div class="colunas">
       <section class="secao">
-        {bastam && (
-          <Mira dados={[...(antes ? [{ mira: antes, nome: 'antes', antes: true }] : []), { mira: agora, nome: 'agora' }]} />
-        )}
+        {bastam && <Mira dados={daUltimaEDaMedia(ultima, media)} />}
         <h2>Sua mira</h2>
-        <p class="sub">{leituraDaMira(agora)}</p>
+        <p class="sub">{leituraDaMira(ultima)}</p>
         <Balanca dados={e.mira.tendencia} />
       </section>
       <MapaDeErros spot={spot} mapa={e.mapa} descrever={descrever} maos={e.progresso.placar.maos} />
       <div>
         <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} umSpot />
-        <Corrigidos lista={corrigidos} />
-        <Acertos desafios={e.completos} />
+        <Corrigidos lista={fechados} />
+        <Acertos treinos={treinosMedidos(sessoes, [spot])} diferenca={e.diferenca} />
         {outraVersao}
       </div>
     </div>
@@ -258,8 +258,7 @@ function MapasPorSpot({ sessoes }: { sessoes: SessaoSalva[] }) {
         {linhas.map(({ spot, e }) => {
           const { maos } = e.progresso.placar
           const trancado = maos < MAOS_PARA_O_MAPA
-          const agora = pontosDaMira(e)?.agora
-          const lado = agora && ladoDaMira(agora)
+          const lado = e.mira && ladoDaMira(e.mira)
           return (
             <li key={spot.id}>
               <a href={`#/evolucao/${spot.id}`}>
@@ -269,7 +268,7 @@ function MapasPorSpot({ sessoes }: { sessoes: SessaoSalva[] }) {
                 </span>
                 <span>
                   <b>{spot.name}</b>
-                  <small class={lado ?? ''}>{lado ?? 'sem desafio'}</small>
+                  <small class={lado ?? ''}>{lado ?? 'sem treino'}</small>
                   {trancado && (
                     <i class="falta" role="img" aria-label={`${maos} de ${MAOS_PARA_O_MAPA} mãos para abrir o mapa`}>
                       <i style={{ width: `${(maos / MAOS_PARA_O_MAPA) * 100}%` }} />
@@ -290,7 +289,7 @@ function MapasPorSpot({ sessoes }: { sessoes: SessaoSalva[] }) {
 const Vazia = ({ children, nota }: { children: string; nota?: preact.ComponentChildren }) => (
   <div class="vazia">
     <p>{children}</p>
-    <p class="sub">Estudo não conta aqui.</p>
+    <p class="sub">Mão respondida com o range aberto não conta aqui.</p>
     {nota}
   </div>
 )
@@ -310,32 +309,31 @@ const Leaks = ({ abertos, aoEstudarLeak, umSpot = false }: { abertos: Leak[]; ao
   </section>
 )
 
-const Corrigidos = ({ lista }: { lista: Leak[] }) =>
-  lista.length === 0 ? null : (
+const Corrigidos = ({ lista }: { lista: LeakFechado[] }) => {
+  const recentes = lista.filter((l) => l.em > Date.now() - DIAS_DOS_CORRIGIDOS * 86_400_000)
+  if (recentes.length === 0) return null
+  return (
     <section class="secao corrigidos">
       <h2>Corrigidos</h2>
-      {lista.map((l) => (
+      {recentes.map((l) => (
         <p key={`${l.spot}/${l.familia}/${l.direcao}`}>
-          {spotPorId.get(l.spot)!.name}: {l.familia}.{' '}
-          <small>
-            Era {porcento(l.antes.maos > 0 ? l.antes.parcela : l.total.parcela)}, agora {porcento(l.agora.parcela)}.
-          </small>
+          {spotPorId.get(l.spot)!.name}: {l.familia} <small>{dia(l.em)}</small>
         </p>
       ))}
     </section>
   )
+}
 
-interface Desafio { id: string; inicio: number; n: Dificuldade; parcelaDeAcertos: number; maos: number; embaixo?: string }
 const dia = (ms: number) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
-function Acertos({ desafios }: { desafios: Desafio[] }) {
-  const naTela = desafios.slice(-DESAFIOS_NO_GRAFICO)
+function Acertos({ treinos, diferenca = null }: { treinos: (TreinoMedido & { embaixo?: string })[]; diferenca?: number | null }) {
+  const naTela = treinos.slice(-TREINOS_NO_GRAFICO)
   const variam = new Set(naTela.map((d) => d.n)).size > 1
   return (
     <section class="secao">
-      <h2>Acerto por desafio</h2>
+      <h2>Acerto por treino {diferenca !== null && <Tendencia diferenca={diferenca} />}</h2>
       {naTela.length === 0 ? (
-        <p class="sub">Só entra desafio jogado até o fim.</p>
+        <p class="sub">Só entra treino com 20 mãos ou mais.</p>
       ) : (
         <>
           {variam && <p class="sub">A letra na barra é a dificuldade.</p>}

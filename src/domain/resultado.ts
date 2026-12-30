@@ -1,10 +1,8 @@
-import { foiAteOFim } from './desafio.ts'
+import { diferencaDaMedia, nosSpots, queMedem } from './contas.ts'
 import { dificuldadeDe } from './dificuldade.ts'
-import { soDesafios } from './evolucao.ts'
-import { mapaDeErros, type MapaDeErros } from './mapa-de-erros.ts'
 import { mira, semVertical, type Mira } from './mira.ts'
 import type { Decisao } from './pontuacao.ts'
-import { progressoDoSpot, type SessaoSalva } from './progresso.ts'
+import type { SessaoSalva } from './progresso.ts'
 import { direcaoDoErro, placar, type Direcao, type Placar } from './relatorio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 
@@ -41,42 +39,35 @@ export interface ResultadoDaSessao {
   lentos: number
   /** Spots que apareceram, na ordem de `spots`. */
   spots: SpotDeTreino[]
-  /** Foi até o fim. Sempre false em estudo. */
-  completo: boolean
-  hoje: Mira | null
-  /** Desafios anteriores nos mesmos spots e na mesma dificuldade; null se ainda são poucas mãos para uma média. */
-  antes: Mira | null
-  /** Pontos de acerto acima (ou abaixo, negativo) da média de antes. */
+  /** Só das mãos respondidas sem o range; null no reforço, que não mede. */
+  ultima: Mira | null
+  /** Treinos anteriores nos mesmos spots e na mesma dificuldade; null se ainda são poucas mãos para uma média. */
+  media: Mira | null
+  /** Pontos de acerto acima (ou abaixo, negativo) da média; 0 = na média. */
   diferenca: number | null
-  /** Só com um spot: cada mapa é de um range. */
-  mapa: MapaDeErros | null
 }
 
 export function resultadoDaSessao(sessao: SessaoSalva, todas: SessaoSalva[], spots: SpotDeTreino[]): ResultadoDaSessao {
   const jogados = spots.filter((s) => sessao.decisoes.some((d) => d.spot === s.id))
-  const versoes = new Map(jogados.map((s) => [s.id, s.version]))
-  const anteriores = soDesafios(todas)
-    .filter((s) => sessao.modo === 'desafio' && s.id !== sessao.id && s.inicio < sessao.inicio && dificuldadeDe(s) === dificuldadeDe(sessao))
-    .flatMap((s) => s.decisoes.filter((d) => versoes.get(d.spot) === d.versao))
+  const desta = nosSpots(queMedem([sessao]), jogados).flatMap((s) => s.decisoes)
+  const anteriores =
+    desta.length === 0
+      ? []
+      : nosSpots(queMedem(todas), jogados)
+          .filter((s) => s.id !== sessao.id && s.inicio < sessao.inicio && dificuldadeDe(s) === dificuldadeDe(sessao))
+          .flatMap((s) => s.decisoes)
 
   // Com mais de um spot sobram poucas mãos de raise e de call em cada: só tight e loose dizem algo.
   const miraDe = (ds: Decisao[]) => mira({ actions: jogados.length === 1 ? jogados[0]!.actions : [] }, ds)
-  const antes = miraDe(anteriores)
-  const temMedia = antes !== null && antes.veredito !== null
-  const completo = sessao.modo === 'desafio' && foiAteOFim(sessao)
-  const placarDeHoje = placar(sessao.decisoes)
-  const hoje = miraDe(sessao.decisoes)
-
+  const media = miraDe(anteriores)
+  const ultima = miraDe(desta)
   return {
-    placar: placarDeHoje,
+    placar: placar(sessao.decisoes),
     lentos: sessao.decisoes.filter((d) => d.lento).length,
     spots: jogados,
-    completo,
-    hoje,
+    ultima,
     // Os dois pontos só se comparam nos mesmos eixos.
-    antes: !temMedia ? null : hoje?.faltaVertical ? semVertical(antes) : antes,
-    diferenca:
-      temMedia && completo ? Math.round((placarDeHoje.parcelaDeAcertos - placar(anteriores).parcelaDeAcertos) * 100) : null,
-    mapa: jogados.length === 1 ? mapaDeErros(progressoDoSpot([sessao], jogados[0]!).porMao) : null,
+    media: media === null || media.veredito === null ? null : ultima?.faltaVertical ? semVertical(media) : media,
+    diferenca: diferencaDaMedia({ ultima: desta, media: anteriores }),
   }
 }

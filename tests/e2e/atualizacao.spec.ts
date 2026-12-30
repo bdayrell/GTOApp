@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import type { Decisao } from '../../src/domain/pontuacao.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
-import { VERSAO_DO_ESQUEMA } from '../../src/storage/progresso.ts'
 import { SPOTS } from './historico.ts'
 import { comPreferencias, iniciar, sessoesSalvas } from './apoio.ts'
 
@@ -24,7 +23,7 @@ const maos = (sessoes: SessaoSalva[]) => sessoes.flatMap((s) => s.decisoes.map(m
 const abrirNoDiaSeguinte = async (page: Page) =>
   page.clock.setFixedTime(sessoesDe(2).at(-1)!.inicio + 86_400_000)
 
-/** A lista de Spots mostra os desafios e o acerto que saem destas sessões. */
+/** A lista de Spots mostra os treinos e o acerto que saem destas sessões. */
 async function conferirNaTela(page: Page, sessoes: SessaoSalva[]) {
   await page.goto('/#/spots')
   for (const spot of SPOTS) {
@@ -33,10 +32,10 @@ async function conferirNaTela(page: Page, sessoes: SessaoSalva[]) {
     const certas = todas.filter((d) => d.nota !== 'erro').length
     const item = page.locator('.item-spot', { hasText: spot.name })
     if (jogos.length === 0) {
-      await expect(item).toContainText('Sem desafio em 30 dias')
+      await expect(item).toContainText('Sem treino em 30 dias')
       continue
     }
-    await expect(item).toContainText(`${jogos.length} desafio${jogos.length === 1 ? '' : 's'} em 30 dias`)
+    await expect(item).toContainText(`${jogos.length} treino${jogos.length === 1 ? '' : 's'} em 30 dias`)
     await expect(item).toContainText(`${Math.round((certas / todas.length) * 100)}%`)
   }
 }
@@ -66,7 +65,8 @@ for (const formato of [1, 2] as const) {
     const agora = await sessoesSalvas(page)
     expect(maos(agora)).toHaveLength(37)
     expect(maos(agora)).toEqual(expect.arrayContaining(maos(antigas)))
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop')!).schemaVersion)).toBe(VERSAO_DO_ESQUEMA)
+    // A cópia do app antigo não é tocada.
+    expect(await page.evaluate(() => localStorage.getItem('treino-preflop'))).toBe(guardado(formato))
     expect(await page.evaluate(() => localStorage.getItem('treino-preflop:ilegivel'))).toBeNull()
   })
 
