@@ -21,9 +21,6 @@ const CHANCES_PARA_FECHAR = 10
 export const ACERTOS_PARA_FECHAR = 9
 const DIAS_PARA_FECHAR = 2
 
-/** Quantas mãos tem o estudo que o botão "Estudar" abre. */
-export const MAOS_DO_ESTUDO_DE_LEAK = 15
-
 /** Família de mãos + lado + spot. */
 export interface Leak {
   spot: string
@@ -162,10 +159,4 @@ export function leaks(sessoes: SessaoSalva[], spots: SpotDeTreino[]): { abertos:
       ),
     fechados: porSpot.flatMap((x) => x.fechados).sort((a, b) => b.em - a.em),
   }
-}
-
-export function fraseDoLeak({ familia, direcao }: Pick<Leak, 'familia' | 'direcao'>): string {
-  if (direcao === 'tight') return `Você folda ${familia} demais`
-  if (direcao === 'loose') return `Você joga ${familia} demais`
-  return direcao === 'passive' ? `Você só paga com ${familia}` : `Você aumenta ${familia} demais`
 }

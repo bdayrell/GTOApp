@@ -138,7 +138,7 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - *Passive* e *aggressive* só entram com 5 mãos de raise e 5 de call. Um treino no BB tem só 7 ou 8 de cada, e um erro sozinho já virava "passive": por isso a conta vertical é puxada para o centro (24/12). Abaixo de 5, o ponto não sai do centro na vertical.
 - Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos e com 3 erros ou mais. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
-**Todos os spots** (24/12): cada mapa é de um range, então esta página não tem mapa próprio. Tem um cartão por spot com o mapa em miniatura, na ordem de aprender (D18). Tocar abre o spot, e "Todos os spots", no alto, traz de volta.
+**Todos os spots** (24/12): cada mapa é de um range, então esta página não tem mapa próprio. Tem um cartão por spot com o mapa em miniatura, na ordem de aprender (D18). Tocar abre o spot, e "Todos os spots", no alto, traz de volta. A mira desta página mostra só os 3 últimos spots treinados (30/12): com nove, os pontos viravam um borrão. O acerto de todos está nos cartões.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.
 
@@ -156,7 +156,9 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - **Fecha** com 9 acertos nas últimas 10 mãos, em pelo menos dois dias diferentes. Acertar tudo logo depois de ver a resposta é memória curta; no outro dia, não.
 - **A barra** de cada leak tem 9 casas e enche com os acertos que já valem para fechar. Cheia num dia só, pede mais uma mão em outro dia. Um erro novo pode esvaziar parte dela.
 - **Corrigido**: o que fechou nos últimos 30 dias, com a data. Se voltar a errar, abre de novo.
-- **Estudar** abre um estudo de 15 mãos só dessa família, até o nível 2 de borda.
+- **Um cartão por spot e lado** (30/12): "Open do BTN: fold demais", com as famílias dentro. A ordem soma os erros esperados das famílias.
+- **Reforçar** treina a família até o nível 2 de borda: 15 mãos para uma família, 20 para várias. Tocar numa família treina só ela.
+- **Reforço** (30/12), no Início: o maior leak aberto, os outros em linha e **Um pouco de tudo**, 20 mãos, metade dos leaks e metade da borda de cada spot. Mão errada volta depois de mais duas.
 
 Os limites (3 em 15, 9 em 10, dois dias, 20 mãos e 10 pontos) são palpites para calibrar com o uso.
 

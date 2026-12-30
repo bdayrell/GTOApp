@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { apelidosDosSpots } from '../../domain/apelidos.ts'
-import { queContam } from '../../domain/contas.ts'
+import { queContam, ultimosSpots } from '../../domain/contas.ts'
 import { evolucaoDoSpot, pontosDaMira, treinosMedidos, type TreinoMedido } from '../../domain/evolucao.ts'
 import { leaks, type Leak, type LeakFechado } from '../../domain/leaks.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
@@ -8,6 +8,7 @@ import { MAOS_PARA_O_MAPA } from '../../domain/mapa-de-erros.ts'
 import type { Mao } from '../../domain/maos.ts'
 import { ladoDaMira, leituraDaMira } from '../../domain/mira.ts'
 import { porPeriodo, type SessaoSalva } from '../../domain/progresso.ts'
+import { gruposDeLeaks } from '../../domain/reforco.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { Balanca } from '../componentes/Balanca.tsx'
@@ -41,6 +42,8 @@ const PERFIS = PAGINAS.map((s) => perfilDaSerra(s ? [s] : spots))
 const APELIDOS = apelidosDosSpots(spots)
 
 const LEAKS_NA_TELA = 3
+/** Nove pontos na mira viram um borrão: só os spots que você treinou por último. */
+const SPOTS_NA_MIRA = 3
 const TREINOS_NO_GRAFICO = 8
 const DIAS_DOS_CORRIGIDOS = 30
 const ALTURA_DA_BARRA_PX = 62
@@ -51,10 +54,10 @@ interface Props {
   sessoes: SessaoSalva[]
   /** O spot do endereço; ausente = todos. */
   spotAberto?: string | undefined
-  aoEstudarLeak: (l: Leak) => void
+  aoReforcar: (l: Leak[]) => void
 }
 
-export function Evolucao({ sessoes, spotAberto, aoEstudarLeak }: Props) {
+export function Evolucao({ sessoes, spotAberto, aoReforcar }: Props) {
   const doEndereco = Math.max(0, PAGINAS.findIndex((s) => s?.id === spotAberto))
   const [pagina, setPagina] = useState(doEndereco)
   const [periodo, setPeriodo] = useState(PERIODOS[1]!)
@@ -110,9 +113,9 @@ export function Evolucao({ sessoes, spotAberto, aoEstudarLeak }: Props) {
     return PAGINAS.map((spot, i) => (
       <section key={NOMES[i]} class="rolar" aria-label={NOMES[i]}>
         {spot ? (
-          <PaginaDoSpot spot={spot} sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoEstudarLeak={aoEstudarLeak} />
+          <PaginaDoSpot spot={spot} sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoReforcar={aoReforcar} />
         ) : (
-          <PaginaDeTodos sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoEstudarLeak={aoEstudarLeak} />
+          <PaginaDeTodos sessoes={doPeriodo} todas={sessoes} periodo={periodo} aoReforcar={aoReforcar} />
         )}
       </section>
     ))
@@ -176,11 +179,11 @@ interface PropsDaPagina {
   sessoes: SessaoSalva[]
   todas: SessaoSalva[]
   periodo: Periodo
-  aoEstudarLeak: (l: Leak) => void
+  aoReforcar: (l: Leak[]) => void
 }
 
-function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina) {
-  const jogados = spots.flatMap((spot) => {
+function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
+  const jogados = ultimosSpots(sessoes, spots, SPOTS_NA_MIRA).flatMap((spot) => {
     const { mira } = evolucaoDoSpot(sessoes, spot)
     return mira ? [{ mira, nome: APELIDOS.get(spot.id)! }] : []
   })
@@ -198,7 +201,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina
       </section>
       <MapasPorSpot sessoes={sessoes} />
       <div>
-        <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} />
+        <Leaks abertos={abertos} aoReforcar={aoReforcar} />
         <Corrigidos lista={fechados} />
         <Acertos
           treinos={treinosMedidos(sessoes, spots).map((d) => ({
@@ -211,7 +214,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina
   )
 }
 
-function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaPagina & { spot: SpotDeTreino }) {
+function PaginaDoSpot({ spot, sessoes, todas, periodo, aoReforcar }: PropsDaPagina & { spot: SpotDeTreino }) {
   const e = evolucaoDoSpot(sessoes, spot)
   const sempre = evolucaoDoSpot(todas, spot).progresso
   const outraVersao = <OutraVersao maos={sempre.maosDeOutraVersao} />
@@ -238,7 +241,7 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
       </section>
       <MapaDeErros spot={spot} mapa={e.mapa} descrever={descrever} maos={e.progresso.placar.maos} />
       <div>
-        <Leaks abertos={abertos} aoEstudarLeak={aoEstudarLeak} umSpot />
+        <Leaks abertos={abertos} aoReforcar={aoReforcar} umSpot />
         <Corrigidos lista={fechados} />
         <Acertos treinos={treinosMedidos(sessoes, [spot])} diferenca={e.diferenca} />
         {outraVersao}
@@ -294,16 +297,18 @@ const Vazia = ({ children, nota }: { children: string; nota?: preact.ComponentCh
   </div>
 )
 
-const Leaks = ({ abertos, aoEstudarLeak, umSpot = false }: { abertos: Leak[]; aoEstudarLeak: (l: Leak) => void; umSpot?: boolean }) => (
+const Leaks = ({ abertos, aoReforcar, umSpot = false }: { abertos: Leak[]; aoReforcar: (l: Leak[]) => void; umSpot?: boolean }) => (
   <section class="secao">
     <h2>O que corrigir primeiro</h2>
     {abertos.length === 0 ? (
       <p class="sub">Nenhum leak.</p>
     ) : (
       <ul class="leaks">
-        {abertos.slice(0, LEAKS_NA_TELA).map((l) => (
-          <CartaoDoLeak key={`${l.spot}/${l.familia}/${l.direcao}`} leak={l} comSpot={!umSpot} aoEstudar={() => aoEstudarLeak(l)} />
-        ))}
+        {gruposDeLeaks(abertos)
+          .slice(0, LEAKS_NA_TELA)
+          .map((g) => (
+            <CartaoDoLeak key={g.spot + g.direcao} grupo={g} comSpot={!umSpot} aoReforcar={aoReforcar} />
+          ))}
       </ul>
     )}
   </section>

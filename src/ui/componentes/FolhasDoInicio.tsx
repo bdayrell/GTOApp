@@ -103,7 +103,7 @@ export function FolhaDeSpots({ sessoes, marcadosAntes, aoFechar, aoMudar }: Prop
                   <IconeDoSpot spot={s} />
                   <span>
                     <b>{s.name}</b>
-                    <small>{acerto === undefined ? 'Sem desafio em 30 dias' : `${porcento(acerto)} em 30 dias`}</small>
+                    <small>{acerto === undefined ? 'Sem treino em 30 dias' : `${porcento(acerto)} em 30 dias`}</small>
                   </span>
                 </button>
               )

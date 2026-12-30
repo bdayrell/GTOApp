@@ -2,15 +2,17 @@ import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
 import { maosDaSemana, resumoDosTreinos, saudacao } from '../../domain/inicio.ts'
-import { fraseDoLeak, leaks, type Leak } from '../../domain/leaks.ts'
+import { leaks, type Leak } from '../../domain/leaks.ts'
 import type { ModoDaSessao, SessaoSalva } from '../../domain/progresso.ts'
 import { MAOS_DO_DESAFIO_A_ESCOLHER, MAOS_DO_ESTUDO } from '../../domain/quantidade.ts'
+import { gruposDeLeaks, nomeDoLado } from '../../domain/reforco.ts'
 import { paginaDaSelecao, paginasDeSpots } from '../../domain/selecao.ts'
 import { perfilDaSerra } from '../../domain/serra.ts'
 import { spotsSemBorda } from '../../domain/sorteio.ts'
 import type { Preferencias } from '../../storage/preferencias.ts'
 import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
 import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots } from '../componentes/FolhasDoInicio.tsx'
+import { FolhaDoReforco } from '../componentes/FolhaDoReforco.tsx'
 import { IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
 import { spotPorId, spots } from '../dados.ts'
@@ -28,7 +30,8 @@ interface Props {
   /** Volta para a mão em que o treino parou. */
   aoContinuar: () => void
   aoComecar: (c: Configuracao) => void
-  aoEstudarLeak: (l: Leak) => void
+  aoReforcar: (ls: Leak[]) => void
+  aoReforcarTudo: () => void
 }
 
 /** Com esta quantidade a barrinha do dia fica cheia. */
@@ -37,8 +40,8 @@ const DURACAO_DO_CEU_MS = 480
 
 const ceuDo = (modo: ModoDaSessao) => (modo === 'desafio' ? 1 : 0)
 
-export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar, aoEstudarLeak }: Props) {
-  const [folha, setFolha] = useState<'spots' | 'dificuldade' | 'maos' | null>(null)
+export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar, aoContinuar, aoReforcar, aoReforcarTudo }: Props) {
+  const [folha, setFolha] = useState<'reforco' | 'spots' | 'dificuldade' | 'maos' | null>(null)
   const paginas = useMemo(() => paginasDeSpots(spots, prefs.escolhidos), [prefs.escolhidos])
   const pagina = paginaDaSelecao(paginas, prefs.spots)
   const selecionados = paginas[pagina]!.spots
@@ -46,10 +49,10 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
   const desafio = modo === 'desafio'
 
   const agora = Date.now()
-  const { semana, maiorLeak, resumos } = useMemo(
+  const { semana, grupos, resumos } = useMemo(
     () => ({
       semana: maosDaSemana(sessoes, agora),
-      maiorLeak: leaks(sessoes, spots).abertos[0],
+      grupos: gruposDeLeaks(leaks(sessoes, spots).abertos),
       resumos: paginas.map((p) => resumoDosTreinos(sessoes, p.spots, agora)),
     }),
     [sessoes, paginas],
@@ -160,11 +163,11 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
             Iniciar
           </button>
         )}
-        {maiorLeak && !emAndamento && (
-          <button type="button" class="secundario maior-leak" onClick={() => aoEstudarLeak(maiorLeak)}>
+        {grupos[0] && !emAndamento && (
+          <button type="button" class="secundario maior-leak" onClick={() => setFolha('reforco')}>
             <span>
-              <small>Seu maior leak, {spotPorId.get(maiorLeak.spot)!.name}</small>
-              {fraseDoLeak(maiorLeak)}
+              <small>Reforço</small>
+              {spotPorId.get(grupos[0].spot)!.name}: {nomeDoLado(grupos[0].direcao)}
             </span>
             <IconeProximo />
           </button>
@@ -194,6 +197,9 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
         </div>
       </div>
 
+      {folha === 'reforco' && (
+        <FolhaDoReforco grupos={grupos} aoFechar={() => setFolha(null)} aoReforcar={aoReforcar} aoReforcarTudo={aoReforcarTudo} />
+      )}
       {folha === 'spots' && (
         <FolhaDeSpots sessoes={sessoes} marcadosAntes={selecionados.map((s) => s.id)} aoFechar={() => setFolha(null)} aoMudar={aoMudar} />
       )}
