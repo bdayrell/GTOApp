@@ -12,7 +12,7 @@ const TELAS = [
 const acoes = (page: Page) => page.locator('.botoes .acao')
 const nota = (page: Page) => page.locator('.meio.nota')
 const onde = (page: Page) => page.locator('.onde')
-const range = (page: Page) => page.locator('.botao-range')
+const range = (page: Page) => page.locator('.puxador')
 const seguir = (page: Page) => page.locator('.seguir')
 const principal = (page: Page) => page.locator('.comandos .principal')
 const fita = (page: Page) => page.locator('.filme button')
@@ -131,6 +131,78 @@ for (const tela of TELAS) {
     })
   })
 }
+
+test('fold: as cartas seguem para a esquerda e não voltam, com o gesto e com o botão; call e raise ficam com você', async ({ page }) => {
+  await comPreferencias(page, { spots: [VS_UTG], avancar: false })
+  await page.goto('/?seed=42')
+  await iniciar(page)
+  /** Onde a mão está, em relação ao centro da mesa, a cada quadro por meio segundo. */
+  const caminho = () =>
+    page.evaluate(async () => {
+      const passos: number[] = []
+      for (const fim = performance.now() + 500; performance.now() < fim; ) {
+        const c = document.querySelector('.leva')!.getBoundingClientRect()
+        passos.push(c.x + c.width / 2 - innerWidth / 2)
+        await new Promise(requestAnimationFrame)
+      }
+      return passos
+    })
+  const some = () => page.locator('.leva').evaluate((e) => getComputedStyle(e).opacity)
+  const semVoltar = (xs: number[]) => xs.every((x, i) => i === 0 || x <= xs[i - 1]! + 1)
+
+  const soltar = await arrastarCartas(page, -130, 0, { soltar: false })
+  const andando = caminho()
+  await soltar()
+  const xs = await andando
+  expect(semVoltar(xs)).toBe(true)
+  expect(xs.at(-1)!).toBeLessThan(-150)
+  expect(await some()).toBe('0')
+  await expect(page.locator('.foldadas b')).toHaveCount(2)
+  await seguir(page).click()
+
+  await page.waitForTimeout(500)
+  const peloBotao = caminho()
+  await acoes(page).first().click()
+  const ys = await peloBotao
+  expect(semVoltar(ys)).toBe(true)
+  expect(ys.at(-1)!).toBeLessThan(-150)
+  await seguir(page).click()
+
+  for (const [i, ficha] of [[1, '2.5bb'], [2, '8.5bb']] as const) {
+    await page.waitForTimeout(300)
+    await acoes(page).nth(i).click()
+    await page.waitForTimeout(400)
+    expect(await some()).toBe('1')
+    await expect(page.locator('.ficha.posta')).toHaveText(ficha)
+    await seguir(page).click()
+  }
+})
+
+test('puxador do range: arrastar traz a grade junto com o dedo; soltar no começo guarda, e puxar de volta fecha', async ({ page }) => {
+  await comPreferencias(page, { spots: [VS_UTG], avancar: false })
+  await page.goto('/?seed=42')
+  await iniciar(page)
+  const de = async () => {
+    const c = (await range(page).boundingBox())!
+    return { x: c.x + 40, y: c.y + c.height / 2 }
+  }
+  await arrastar(page, await de(), 40, 0)
+  await expect.poll(() => abertura(page)).toBe(0)
+  await expect(range(page)).toHaveAttribute('aria-expanded', 'false')
+
+  const soltar = await arrastar(page, await de(), 100, 0, { soltar: false })
+  const meio = await abertura(page)
+  expect(meio).toBeGreaterThan(0.3)
+  expect(meio).toBeLessThan(0.7)
+  await soltar()
+  await expect.poll(() => abertura(page)).toBe(1)
+  await expect(range(page)).toHaveAttribute('aria-expanded', 'true')
+  const { y } = await de()
+  await arrastar(page, { x: 78, y }, -76, 0)
+  await expect.poll(() => abertura(page)).toBe(0)
+  expect(hash(page)).toBe('#/treino/jogo')
+  expect(await quantas(page)).toBe(0)
+})
 
 test('open do BTN: arrastar para a direita não responde, porque não existe call', async ({ page }) => {
   await comPreferencias(page, { spots: [BTN], avancar: false })

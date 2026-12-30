@@ -1,7 +1,7 @@
 # Decisões do projeto
 
 Fonte única das decisões. Cada decisão aparece uma vez, aqui. Os outros documentos apontam para cá.
-Atualizado em 29/12/2026: seis spots novos e o primeiro contra 3bet (D8, D17). Antes, no mesmo dia: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
+Atualizado em 30/12/2026: jornada de aprendizado (seção 12), em pacotes; o primeiro muda o treino (T2, T12), a ordem dos spots (D18) e o fim do treino. Antes: em 29/12/2026, seis spots novos e o primeiro contra 3bet (D8, D17). Antes, no mesmo dia: ranges base publicados (D9). Antes: em 28/12/2026, BTN vs UTG no lugar de BB vs UTG (D8). Antes: em 26/12/2026, ranges base no lugar dos de exemplo (D9). Antes: em 24/12/2026, redesign aprovado pelo usuário, com os modos Estudo e Desafio. Antes: feedback da primeira semana de uso (fase 3) em 22/12/2026, plano v2 em 19/12/2026.
 O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a aparência das telas; aqui, as regras. Ele chega em sessões (R1 a R5, em `fases.md`), então o app publicado pode ainda mostrar a tela antiga de uma regra que já mudou aqui.
 
 ## 1. Produto e escopo
@@ -24,6 +24,7 @@ O redesign está em `planos/redesign/redesign.md`: lá ficam o comportamento e a
 | D9 | Os ranges de exemplo, escritos pelo Claude só para validar o app, saíram em 26/12. Os três spots agora usam um **range base**, com frequências de três casas decimais (o all-in, quase zero, soma no raise), que o usuário vai personalizar. Publicação aprovada pelo usuário em 29/12. | Revista (29/12) |
 | D10 | Formato: YAML, um range por ação em notação padrão, frequência opcional (`A5s:0.5`). Detalhes em `formato-de-ranges.md`. | Fechada |
 | D17 | **Contra 3bet, só as mãos do seu open** (29/12). O spot aponta para o open da mesma posição (`reach`), e só chegam nele as mãos que você aumentou lá. A frequência do open é simplificada como qualquer range (seção 3). Mão que você não abre não é sorteada em nenhum modo, não é vizinha de ninguém na borda e aparece apagada na grade. No Easy, a mão aberta metade das vezes sai com metade do peso; na borda, o peso continua igual entre as mãos. Mudou o open, mudam as mãos do 3bet: uma mão nova no open cai em fold contra o 3bet até ser escrita nele. | Fechada |
+| D18 | **Uma ordem só de spots** (30/12), em todas as telas, a de aprender: open do BTN, open do UTG, BB vs BTN, BTN vs UTG, open do CO, BB vs CO, BTN vs CO, open do SB e UTG vs 3bet. Começa por abrir o pote com o range mais largo e o mais estreito, e passa logo para as defesas, sem três opens seguidos. Fica em `data/jornada.yaml`; spot fora da lista aparece no fim. Os títulos por tipo na lista de spots saíram, porque quebrariam a ordem. | Fechada |
 
 ## 3. Simplificação de frequências
 
@@ -62,7 +63,7 @@ As dificuldades (24/12), no Estudo e no Desafio: **Easy** (o modo fácil), **Med
 - A ordem é embaralhada. Se fold e jogo se alternassem à vista, daria para acertar sem olhar as cartas.
 - **Só se compara com a mesma dificuldade**: 90% no Easy e 90% no Insane não são o mesmo número. A seta do resultado, o antes e agora da mira e os acertos do Início, de Spots e dos cartões da Evolução usam só os desafios na dificuldade do mais novo. O mapa de erros e os leaks somam todos, porque olham mão a mão. No gráfico "Acerto por desafio", uma letra na barra diz a dificuldade quando há mais de uma.
 - No Easy, a metade de fold continua: sem ela sobrariam poucas mãos de jogo para medir. Spot sem borda só pode ser jogado no Easy.
-- "Novo desafio", no resultado, repete o número de mãos e a dificuldade do que acabou.
+- "Treinar de novo", no resultado, repete os spots, o número de mãos e a dificuldade do que acabou.
 
 Algoritmo da borda, sobre o range simplificado:
 
@@ -137,7 +138,7 @@ Substitui a tela de progresso, o mapa de erros por mão e "Treinar estas mãos".
 - Se uma metade não chega às 8 mãos e o período chega, a mira mostra um ponto só, do período inteiro.
 - Em uma frase (início e evolução): o lado mais longe do centro, a partir de 6 pontos e com 3 erros ou mais. Mais perto que isso: "Você está perto do range", ou "Você erra para os dois lados" se a taxa total de erro passa de 15%.
 
-**Todos os spots** (24/12): cada mapa é de um range, então esta página não tem mapa próprio. Tem um cartão por spot com o mapa em miniatura, do que mais erra ao que menos erra. Tocar abre o spot, e "Todos os spots", no alto, traz de volta.
+**Todos os spots** (24/12): cada mapa é de um range, então esta página não tem mapa próprio. Tem um cartão por spot com o mapa em miniatura, na ordem de aprender (D18). Tocar abre o spot, e "Todos os spots", no alto, traz de volta.
 
 **Mapa de erros**: a grade colorida pelo lado do erro.
 
@@ -198,7 +199,7 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | # | Decisão |
 | --- | --- |
 | T1 | **Layout fixo**: a tela não troca mais da mesa para o range. Mesa, cartas e botões ficam no mesmo lugar antes e depois de responder. |
-| T2 | **Range num botão, só no estudo** (24/12): à esquerda das cartas, longe da borda da tela, onde o Android tem o gesto de voltar. A grade cresce dele sobre a mesa desfocada, e as cartas continuam à vista. Fecha no botão, na mesa, com Esc ou com o voltar do Android. Toda mão começa com ele guardado. Aberto, segura o avanço automático. A mão atual só ganha destaque na grade depois de responder. |
+| T2 | **Range num puxador, só no estudo** (30/12, antes um botão): uma aba com seta à esquerda, ao lado das cartas. Um toque abre, e arrastar traz a grade junto com o dedo, sobre a mesa desfocada, com as cartas à vista. A área de toque avança para dentro da tela, porque a borda é do gesto de voltar do Android. Fecha no puxador, na mesa, com Esc ou com o voltar do Android. Toda mão começa com ele guardado. Aberto, segura o avanço automático. A mão atual só ganha destaque na grade depois de responder. |
 | T3 | **Mãos jogadas com o range aberto não contam na evolução**, porque o range só existe no estudo e o estudo não conta (D5). Inverte a decisão de 22/12, quando contavam. |
 | T4 | **Nota nos botões, só no estudo**: depois de responder, cada botão mostra a própria nota (✓✓, ✓ ou ✗) com a frequência, e o tocado ganha um contorno. No meio da mesa, só a nota ("✗ Erro grosseiro"). A **linha da mão** (a mesma carta alta e tipo, até 7 mãos de kicker vizinho; em pares, os pares vizinhos) aparece no pé das cartas, só no erro; em Ajustes dá para mudar para nunca ou sempre. Na pausa ela sempre aparece. |
 | T5 | **Avançar sozinho** (ligado por padrão, chave em Ajustes): acerto passa para a próxima em 1 s, erro em 1,3 s. Os tempos se ajustam de 0,5 a 3 s no acerto e de 0,5 a 5 s no erro. Com a chave desligada, uma seta à direita das cartas chama a próxima. |
@@ -208,7 +209,13 @@ Pontos que as seções acima deixavam em aberto. Padrão adotado pelo Claude Cod
 | T9 | **Cores**: as do redesign (`planos/redesign/redesign.md`, seção 6). Uma cor por ação, usada só para ela: fold cinza-azulado, call verde, raise vermelho, all-in vinho. Mesa verde no estudo, azul no desafio. Nenhuma linha entre as mãos do range: só a cor separa. |
 | T10 | **No alto do treino** (24/12): só fechar, a trilha e a pausa. O modo e o número da mão ficam pequenos embaixo da trilha. O nome do spot aparece só na pausa: reconhecer o spot pela mesa faz parte do treino. |
 | T11 | **Recarregar não perde o treino** (24/12): o celular pode recarregar a página ao sair do app e voltar. A sessão fica guardada até a aba fechar, e volta na mesma mão. |
+| T12 | **As cartas seguem a ação** (30/12), igual no gesto e no botão. Fold: vão para a esquerda, viram de costas e somem, e a mão fica pequena ao lado da nota. Call: um passo à direita, e a ficha verde vai para a mesa. Raise: um passo para cima, com uma pilha vermelha. Elas nunca voltam ao meio depois de responder; na pausa a mão reaparece inteira. |
+| T13 | **Botões do fim** (30/12): "Estudar os erros" primeiro e "Treinar de novo" ao lado, que repete o mesmo treino. |
 
 ## 11. Para depois
 
 - **Primeira mão guiada**: sem textos fixos na tela, arrastar as cartas, abrir o range e pausar para rever precisam ser ensinados uma vez.
+
+## 12. Jornada (30/12)
+
+A próxima etapa do app, em cinco pacotes: treino e ordem; dados e contas; reforço; jornada; bichos e frequência. Cada pacote traz as suas decisões para cá quando entra.

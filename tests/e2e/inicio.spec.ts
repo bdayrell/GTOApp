@@ -115,7 +115,7 @@ test('desafio Hard de 30 mãos: com certo ou errado e volta, sem range, e fica s
     await arrastarCartas(page, -130, 0)
     if (i < 30) await expect(page.locator('.meio.nota')).toContainText(/Melhor ação|Ação aceita|Erro/)
     // Certo ou errado, e só: nem range, nem linha da mão, nem frequência.
-    await expect(page.locator('.vizinhas, .botao-range, .painel-range')).toHaveCount(0)
+    await expect(page.locator('.vizinhas, .puxador, .painel-range')).toHaveCount(0)
     expect(await page.locator('.botoes').textContent()).not.toContain('%')
   }
   await expect(page.getByRole('heading', { name: 'Desafio Hard: Open do BTN' })).toBeVisible()

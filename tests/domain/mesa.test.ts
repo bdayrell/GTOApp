@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { acaoAnterior, lugaresDaMesa, poteBB } from '../../src/domain/mesa.ts'
+import { acaoAnterior, apostaDoHeroi, lugaresDaMesa, poteBB } from '../../src/domain/mesa.ts'
 import type { Spot } from '../../src/domain/spot.ts'
 
 type Contexto = Pick<Spot, 'hero' | 'history'>
@@ -45,4 +45,13 @@ describe('ação anterior em frase', () => {
   test('UTG é o primeiro a agir', () => expect(acaoAnterior({ hero: 'UTG', history: [] })).toBe('Você é o primeiro a agir'))
   test('open do próprio herói e 3bet', () =>
     expect(acaoAnterior(btnVs3bet)).toBe('Você deu open de 2.5bb, BB deu 3bet para 11bb'))
+})
+
+describe('as fichas do herói depois de agir', () => {
+  const actions = [{ id: 'fold' as const }, { id: 'call' as const }, { id: 'raise' as const, sizeBB: 11 }]
+  const bb = { ...bbVsUtg, actions, stackBB: 100 }
+  test('BB paga o open de 2.5bb: 2.5bb na frente dele', () => expect(apostaDoHeroi(bb, 'call')).toBe(2.5))
+  test('BB dá 3bet: 11bb', () => expect(apostaDoHeroi(bb, 'raise')).toBe(11))
+  test('BB folda: a blind de 1bb fica lá', () => expect(apostaDoHeroi(bb, 'fold')).toBe(1))
+  test('BTN folda para o 3bet: os 2.5bb do open ficam lá', () => expect(apostaDoHeroi({ ...btnVs3bet, actions, stackBB: 100 }, 'fold')).toBe(2.5))
 })

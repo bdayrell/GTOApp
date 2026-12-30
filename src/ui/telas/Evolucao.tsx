@@ -247,11 +247,9 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoEstudarLeak }: PropsDaP
   )
 }
 
-/** Cada spot tem o seu range, então o mapa é por spot: aqui estão todos, do que mais erra ao que menos erra. */
+/** Cada spot tem o seu range, então o mapa é por spot: aqui estão todos, na ordem de aprender, como nas outras telas. */
 function MapasPorSpot({ sessoes }: { sessoes: SessaoSalva[] }) {
-  const linhas = spots
-    .map((spot) => ({ spot, e: evolucaoDoSpot(sessoes, spot) }))
-    .sort((a, b) => (b.e.mira?.erro ?? -1) - (a.e.mira?.erro ?? -1))
+  const linhas = spots.map((spot) => ({ spot, e: evolucaoDoSpot(sessoes, spot) }))
   return (
     <section class="secao">
       <h2>Mapa de erros</h2>

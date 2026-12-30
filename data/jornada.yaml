@@ -1,0 +1,12 @@
+# A ordem dos spots em todas as telas, do primeiro que se aprende ao último.
+# O porquê está em docs/decisoes.md. Spot que não está aqui aparece no fim da lista.
+ordem:
+  - btn-rfi-2.5x-100bb
+  - utg-rfi-2.5x-100bb
+  - bb-vs-btn-2.5x-100bb
+  - btn-vs-utg-2.5x-100bb
+  - co-rfi-2.5x-100bb
+  - bb-vs-co-2.5x-100bb
+  - btn-vs-co-2.5x-100bb
+  - sb-rfi-3x-100bb
+  - utg-vs-btn-3bet-100bb

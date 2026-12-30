@@ -1,10 +1,10 @@
-import { useRef } from 'preact/hooks'
+import { useLayoutEffect, useRef } from 'preact/hooks'
 import { lerArrasto, type Arrasto } from '../../domain/gesto.ts'
 import type { Carta, Naipe } from '../../domain/maos.ts'
 import { rotuloDaAcao, type IdAcao, type Spot } from '../../domain/spot.ts'
 
 // O \uFE0E pede o símbolo como texto; sem ele o Android desenha um emoji.
-const SIMBOLO: Record<Naipe, string> = { s: '♠\uFE0E', h: '♥\uFE0E', d: '♦\uFE0E', c: '♣\uFE0E' }
+export const SIMBOLO: Record<Naipe, string> = { s: '♠\uFE0E', h: '♥\uFE0E', d: '♦\uFE0E', c: '♣\uFE0E' }
 const NOME: Record<Naipe, string> = { s: 'espadas', h: 'copas', d: 'ouros', c: 'paus' }
 
 /** Para baixo as cartas quase não andam: dali para baixo ficam os botões. */
@@ -17,16 +17,22 @@ interface Props {
   spot: Spot
   /** Milissegundos até a próxima mão entrar sozinha; 0 = espera você. */
   saiEm: number
+  /** A ação respondida, enquanto a mão está na mesa: fold leva as cartas embora; com call e raise elas ficam com você. */
+  foi: IdAcao | null
   /** null = cartas paradas: já respondida, ou arrastar desligado em Ajustes. */
   aoResponder: ((acao: IdAcao) => void) | null
 }
 
-/** As suas duas cartas. Arrastar responde; soltar antes do limite cancela. */
-export function Cartas({ cartas, spot, saiEm, aoResponder }: Props) {
+/** As suas duas cartas. Arrastar responde, e elas seguem para o lado da ação; soltar antes do limite cancela. */
+export function Cartas({ cartas, spot, saiEm, foi, aoResponder }: Props) {
   const leva = useRef<HTMLDivElement>(null)
   const destino = useRef<HTMLDivElement>(null)
   const gesto = useRef<{ dedo: number; x: number; y: number; arrasto: Arrasto | null } | null>(null)
   const acoes = spot.actions.map((a) => a.id)
+  // Quem respondeu arrastando parte de onde o dedo soltou, sem voltar ao meio: só aqui o CSS da ação assume.
+  useLayoutEffect(() => {
+    if (foi) leva.current!.style.transform = ''
+  }, [foi])
 
   const comecou = (e: PointerEvent & { currentTarget: HTMLDivElement }) => {
     if (!aoResponder || gesto.current || e.button !== 0) return
@@ -57,15 +63,15 @@ export function Cartas({ cartas, spot, saiEm, aoResponder }: Props) {
     if (g?.dedo !== e.pointerId) return
     gesto.current = null
     e.currentTarget.classList.remove('solta')
-    leva.current!.style.transform = ''
     destino.current!.style.opacity = '0'
-    if (e.type === 'pointerup' && g.arrasto?.responde) aoResponder?.(g.arrasto.acao!)
+    if (e.type === 'pointerup' && g.arrasto?.responde && aoResponder) aoResponder(g.arrasto.acao!)
+    else leva.current!.style.transform = ''
   }
 
   return (
     <>
       <div
-        class={`cartas ${aoResponder ? 'arrastavel' : ''} ${saiEm ? 'saindo' : ''}`}
+        class={`cartas ${aoResponder ? 'arrastavel' : ''} ${foi ? `foi-${foi}` : ''} ${saiEm ? 'saindo' : ''}`}
         style={{ '--sai': `${saiEm}ms` }}
         onPointerDown={comecou}
         onPointerMove={moveu}

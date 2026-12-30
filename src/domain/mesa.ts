@@ -1,4 +1,4 @@
-import { POSICOES, type Posicao, type Spot } from './spot.ts'
+import { POSICOES, type IdAcao, type Posicao, type Spot } from './spot.ts'
 
 export interface Lugar {
   pos: Posicao
@@ -53,3 +53,11 @@ export function acaoAnterior({ hero, history }: Contexto): string {
 /** O que já está na mesa quando chega a sua vez: blinds e apostas. */
 export const poteBB = (contexto: Contexto): number =>
   lugaresDaMesa(contexto).reduce((soma, l) => soma + l.apostaBB, 0)
+
+/** As fichas na frente do herói depois de agir: pagar iguala a maior aposta, e o fold deixa o que já estava lá. */
+export function apostaDoHeroi(spot: Pick<Spot, 'hero' | 'history' | 'actions' | 'stackBB'>, acao: IdAcao): number {
+  const lugares = lugaresDaMesa(spot)
+  if (acao === 'fold') return lugares[0]!.apostaBB
+  if (acao === 'call') return Math.max(...lugares.map((l) => l.apostaBB))
+  return spot.actions.find((a) => a.id === acao)?.sizeBB ?? spot.stackBB
+}
