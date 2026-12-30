@@ -63,7 +63,7 @@ const NOITE_DO_DOMINADO = -0.4
 const SITUACAO = { nevoa: 'na névoa', aberto: 'em andamento', dominado: 'dominado' }
 
 /** Uma faixa de paisagem por spot, sem legenda: o céu diz a que altura você está, e a névoa, o que falta abrir. */
-function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreinar }, aberto }: { estado: EstadoDoSpot; aberto: boolean }) {
+function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreinar, insane }, aberto }: { estado: EstadoDoSpot; aberto: boolean }) {
   const tela = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const desenhar = () => desenharSerra(tela.current!, [perfilDaSerra([spot])], 0, estado === 'dominado' ? NOITE_DO_DOMINADO : noiteDo(momentoDo(atual)))
@@ -79,11 +79,11 @@ function Faixa({ estado: { spot, ficha, estado, passos, feitos, atual, semTreina
         <span>
           <b>{spot.name}</b>
           {semTreinar && <small>{semTreinar} dias sem treino</small>}
-          <span class="so-voz">, {SITUACAO[estado]}</span>
+          <span class="so-voz">, {insane ? 'dominado no Insane' : SITUACAO[estado]}</span>
         </span>
         <i>
           {estado === 'dominado' ? (
-            <FichaDoSpot valor={ficha} tamanho={42} />
+            <FichaDoSpot valor={ficha} tamanho={42} insane={insane} />
           ) : estado === 'aberto' ? (
             <FichaEmAndamento valor={ficha} tamanho={42} parte={feitos / passos.length} />
           ) : (

@@ -334,8 +334,10 @@ main.evolucao { --vale: 148px; display: flex; flex-direction: column; max-width:
 .barra-do-leak small { color: var(--suave); }
 .corrigidos p { margin: 0; }
 
-.acertos { display: flex; align-items: flex-end; gap: 6px; height: 92px; margin: 0; padding: 0; list-style: none; }
-.acertos li { flex: 1; min-width: 0; max-width: 46px; display: grid; align-content: end; justify-items: center; height: 100%; color: var(--suave); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+.acertos { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.acertos li { flex: 1; min-width: 0; max-width: 46px; color: var(--suave); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+/* A barra tem altura própria: um nome de três linhas embaixo não a empurra para cima. */
+.acertos span { display: grid; align-content: end; height: 78px; }
 .acertos i { width: 100%; border-radius: 5px; background: var(--suave); color: var(--noite); font-style: normal; font-weight: 700; }
 .acertos li:last-child { color: var(--texto); }
 .acertos li:last-child i { background: var(--sol); }
@@ -356,12 +358,32 @@ main.resultado { display: flex; flex-direction: column; max-width: none; height:
 .rumo { display: inline-grid; color: var(--suave); }
 .rumo.bom { color: var(--certo); }
 .rumo.ruim { color: var(--erro); }
-.ficha-do-jogador { --c: var(--sol); position: relative; display: grid; justify-items: center; padding-top: 6px; text-align: center; }
-.ficha-do-jogador.tartaruga { --c: var(--tight); }
-.ficha-do-jogador.polvo { --c: var(--loose); }
-.ficha-do-jogador.preguica { --c: var(--passive); }
-.ficha-do-jogador.touro { --c: var(--aggressive); }
-.ficha-do-jogador.tubarao { --c: var(--certo); }
+/* A cor de cada bicho é a do lado do erro. */
+.ficha-do-jogador, .bichos li { --c: var(--sol); }
+:is(.tartaruga, .avestruz):is(.ficha-do-jogador, .bichos li) { --c: var(--tight); }
+:is(.guaxinim, .polvo):is(.ficha-do-jogador, .bichos li) { --c: var(--loose); }
+.preguica:is(.ficha-do-jogador, .bichos li) { --c: var(--passive); }
+.touro:is(.ficha-do-jogador, .bichos li) { --c: var(--aggressive); }
+.tubarao:is(.ficha-do-jogador, .bichos li) { --c: var(--certo); }
+.ficha-do-jogador { position: relative; display: grid; justify-items: center; padding-top: 6px; text-align: center; }
+/* Quem já apareceu. Os que faltam são só a silhueta. */
+.bichos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; margin: 0; padding: 0; list-style: none; }
+.bichos li { display: grid; justify-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; }
+.bichos .roda { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border: 4px solid color-mix(in oklab, var(--c) 72%, #0b1a20); border-radius: 50%; background: color-mix(in oklab, var(--c) 24%, var(--noite)); }
+.bichos .bicho { width: 76%; height: 76%; }
+.bichos b { position: absolute; right: -9px; bottom: -5px; min-width: 24px; padding: 2px 6px; border-radius: 99px; background: var(--texto); color: var(--noite); font-size: 0.8rem; font-weight: 750; line-height: 1.25; text-align: center; }
+.bichos .falta-ver { color: var(--suave); }
+.bichos .falta-ver .roda { border-color: var(--painel-2); background: var(--painel); }
+.bichos .falta-ver .bicho { filter: brightness(0) invert(1); opacity: 0.13; }
+
+/* Raise contra call: você e o range. */
+.duas-barras { display: grid; gap: 12px; }
+.duas-barras small { color: var(--suave); font-size: 0.9rem; }
+.duas-barras p { display: flex; height: 40px; margin: 5px 0 0; overflow: hidden; border-radius: 12px; }
+.duas-barras p > span { display: flex; align-items: center; min-width: 0; padding-left: 12px; font-weight: 700; }
+.duas-barras .raise { flex: none; background: var(--raise); }
+.duas-barras .call { flex: 1; background: var(--call); }
+
 /* A luz da mesa, na cor do lado. */
 .ficha-do-jogador::before { content: ''; position: absolute; inset: -20px -16px auto; height: 250px; background: radial-gradient(closest-side, color-mix(in oklab, var(--c) 26%, transparent), transparent); pointer-events: none; }
 .moeda { position: relative; width: 196px; height: 196px; perspective: 700px; }
@@ -504,7 +526,8 @@ main.jornada { position: relative; max-width: none; height: 100dvh; min-height: 
 .jornada .recado { padding: 10px 14px; text-shadow: none; }
 .jornada + .menu { background: none; }
 @media (max-height: 479px) { .jornada + .menu { background: var(--noite); } }
-.ficha-do-spot { display: block; }
+.ficha-do-spot { display: block; overflow: visible; }
+.ficha-do-spot .aro { filter: drop-shadow(0 0 5px #ffd27acc); }
 .ficha-do-spot text { font-family: inherit; }
 .peca { position: absolute; padding: 0; border: 0; background: none; transform: translate(-50%, -100%); filter: drop-shadow(0 7px 7px #0009); }
 .peca::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; }

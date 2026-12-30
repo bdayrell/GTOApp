@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { apelidosDosSpots } from '../../domain/apelidos.ts'
-import { queContam, ultimosSpots } from '../../domain/contas.ts'
+import { nosSpots, queContam, ultimosSpots } from '../../domain/contas.ts'
+import { album } from '../../domain/personagem.ts'
 import { evolucaoDoSpot, pontosDaMira, treinosMedidos, type TreinoMedido } from '../../domain/evolucao.ts'
 import { leaks, type Leak, type LeakFechado } from '../../domain/leaks.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
@@ -21,6 +22,8 @@ import { MiniGrade } from '../componentes/MiniGrade.tsx'
 import { daUltimaEDaMedia, Mira } from '../componentes/Mira.tsx'
 import { OutraVersao } from '../componentes/OutraVersao.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
+import { Album } from '../componentes/Album.tsx'
+import { FrequenciaDeRaise } from '../componentes/FrequenciaDeRaise.tsx'
 import { Semana } from '../componentes/Semana.tsx'
 import { Tendencia } from '../componentes/Tendencia.tsx'
 import { spotPorId, spots } from '../dados.ts'
@@ -211,6 +214,7 @@ function PaginaDeTodos({ sessoes, todas, periodo, aoReforcar }: PropsDaPagina) {
           }))}
         />
         <Semana sessoes={todas} />
+        <Album vezes={album(todas, spots)} />
       </div>
     </div>
   )
@@ -246,6 +250,7 @@ function PaginaDoSpot({ spot, sessoes, todas, periodo, aoReforcar }: PropsDaPagi
         <Leaks abertos={abertos} aoReforcar={aoReforcar} umSpot />
         <Corrigidos lista={fechados} />
         <Acertos treinos={treinosMedidos(sessoes, [spot])} diferenca={e.diferenca} />
+        <FrequenciaDeRaise spot={spot} decisoes={nosSpots(queContam(sessoes), [spot]).flatMap((s) => s.decisoes)} />
         {outraVersao}
       </div>
     </div>
@@ -347,8 +352,10 @@ function Acertos({ treinos, diferenca = null }: { treinos: (TreinoMedido & { emb
           <ol class="acertos">
             {naTela.map((d) => (
               <li key={d.id} title={`${dia(d.inicio)}, ${plural(d.maos, 'mão', 'mãos')}, ${nomeDaDificuldade(d.n)}`}>
-                {porcento(d.parcelaDeAcertos)}
-                <i style={{ height: `${d.parcelaDeAcertos * ALTURA_DA_BARRA_PX}px` }}>{variam && nomeDaDificuldade(d.n)[0]}</i>
+                <span>
+                  {porcento(d.parcelaDeAcertos)}
+                  <i style={{ height: `${d.parcelaDeAcertos * ALTURA_DA_BARRA_PX}px` }}>{variam && nomeDaDificuldade(d.n)[0]}</i>
+                </span>
                 {d.embaixo}
               </li>
             ))}

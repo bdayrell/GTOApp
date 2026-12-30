@@ -120,7 +120,7 @@ test('desafio Hard de 30 mãos: com certo ou errado e volta, sem range, e fica s
   }
   await expect(page.getByRole('heading', { name: 'Desafio Hard: Open do BTN' })).toBeVisible()
   await expect(page.getByRole('group', { name: /^1\d de 30 acertos$/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Fold demais' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fold em quase tudo' })).toBeVisible()
   const salvas = await sessoesSalvas(page)
   expect(salvas.map((s) => [s.modo, s.decisoes.length, s.total, s.n])).toEqual([['desafio', 30, 30, 2]])
   // Metade das mãos é de fold.

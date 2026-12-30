@@ -98,7 +98,13 @@ Princípio: para quem está decorando ranges, o relatório tem que dizer **quais
 
 Relatório de fim de sessão (MVP), nesta ordem:
 
-1. **Quem você foi na mesa** (24/12): uma ficha de pôquer com o placar, um anel que enche até a porcentagem de acerto e a seta que compara com a sua média (veja Evolução). A ficha gira enquanto conta e para com um personagem: **Tartaruga** (tight, "Fold demais"), **Polvo** (loose, "Mãos demais"), **Preguiça** (passive, "Faltou raise"), **Touro** (aggressive, "Raise demais"), **Tubarão** (90% de acerto ou mais) e **Camaleão** (nenhum lado domina). Um lado só dá nome com 3 erros ou mais, pelo menos 60% dos erros, sem empate e sem a mira apontar para o lado oposto. Com menos de 10 mãos aparece só o placar. A animação toca só na primeira vez.
+1. **Quem você foi na mesa** (24/12): uma ficha de pôquer com o placar, um anel que enche até a porcentagem de acerto e a seta que compara com a sua média (veja Evolução). A ficha gira enquanto conta e para com um personagem, um de oito (30/12), nesta ordem:
+   - **Erros para um lado só**: **Tartaruga** e **Avestruz** (tight), **Guaxinim** e **Polvo** (loose), **Preguiça** (passive), **Touro** (aggressive). O segundo dos dois primeiros pares é o exagero: 40% ou mais das mãos que cabiam. Um lado só dá nome com 3 erros ou mais, 5% das mãos do treino, 60% dos erros, sem empate e sem a mira apontar para o lado oposto. Vem antes do acerto: 27 de 30 com três folds a mais é Tartaruga.
+   - **Raise de menos ou de mais, mesmo sem erro**: quando raise e call são os dois aceitos, dá para acertar tudo e nunca atacar. Nas mãos em que você entrou no pote, soma quantos raises o range daria. No máximo 60% disso é Preguiça, no mínimo 150% é Touro, sempre com 3 raises de diferença. Simulado com 200 treinos de 30 mãos por spot, quem mistura certo leva um destes em até 3% das vezes.
+   - **90% de acerto ou mais**: **Tubarão**. Passa a querer dizer acertar e atacar na medida.
+   - **Nenhum padrão**: **Camaleão**.
+
+   Com menos de 10 mãos aparece só o placar. A animação toca só na primeira vez.
 2. **Direção do erro**, contando só os erros. Termos em inglês (22/12), como o usuário fala:
    - *Tight*: foldou onde o range joga.
    - *Loose*: jogou onde o range folda.
@@ -168,6 +174,19 @@ Depois:
 - Repetição espaçada de verdade (peso por data do erro).
 
 Por que mudou em relação ao plano anterior: a comparação de frequência agregada (seu fold % vs o do range) precisa de muitas mãos para não ser ruído, e é sensível ao modo de sorteio. Contar a direção dos erros, e dividir cada lado pelas mãos daquele lado (tendência), dá a mesma resposta prática e não depende do modo de sorteio. A matriz de confusão saiu porque a direção do erro diz a mesma coisa em linguagem de poker.
+
+### Frequência (30/12)
+
+Quem sempre escolhe a melhor ação acerta 100% e, mesmo assim, dá bem menos 3bet que o range: contra o open do UTG, 14% das mãos que joga, contra 35%. O acerto mão a mão não enxerga isso, e não deve: escolher a melhor ação continua certo para quem está aprendendo. Por isso é uma medida separada, no spot, na Evolução.
+
+- **O que mostra**: das mãos em que você entra no pote, quanto é raise e quanto é call, ao lado do range. Só em spot com as duas ações.
+- **Como na mesa**: o treino mostra tantas mãos de raise quanto de call, de propósito, e a conta direta daria sempre meio a meio. Cada mão pesa os seus combos no baralho, não as vezes que caiu.
+- **Quando fala**: as barras aparecem com 60 mãos jogadas no pote, e a frase, com 120 e 10 pontos de diferença. Simulado, quem mistura certo leva uma frase errada em até 3% das vezes.
+- Não tem nota e não barra nenhum passo da jornada.
+
+### Quem já sentou na mesa (30/12)
+
+Em "Todos os spots", os oito bichos com quantas vezes cada um apareceu. Os que faltam são silhueta. Cada treino é julgado de novo com a regra de hoje, então nada disto fica salvo.
 
 ## 7. Dados e publicação
 
@@ -258,5 +277,6 @@ Cada spot é uma montanha, e os spots abrem um a um, na ordem de D18. Os passos 
 - **O céu diz a altura**: entardecer na base, noite na subida, quase manhã no cume, sol na travessia. A tela não escreve isso.
 - **Iniciar fica sempre no mesmo lugar**, para o dedo achar. Com um passo no meio, um anel mostra quanto já foi.
 - **Spots** é uma trilha de faixas de paisagem, sem títulos: dia claro com a ficha para o dominado, o céu do passo atual para o que está aberto, névoa para os outros.
+- **Aro de ouro na ficha** (30/12): é a medalha do Insane. Medalha só por domínio; bicho de erro não é prêmio.
 - **Saudação e nome saíram**, e a semana foi para a Evolução.
 - **Resultado de um passo**: "passou" ou quantos acertos faltaram. Quem passou segue para o próximo passo; quem não passou tem "Estudar os erros" primeiro.

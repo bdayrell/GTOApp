@@ -514,3 +514,27 @@ test('reforço: tocar numa família treina só ela, os outros leaks abrem no lug
   await folha.getByRole('button', { name: /Um pouco de tudo/ }).click()
   await expect(contador(page)).toHaveText('1/20')
 })
+
+test('sempre a melhor ação contra o open do UTG: 100% de acerto, e a Frequência mostra menos 3bet que o range', async ({ page }) => {
+  await comHistorico(page, Array.from({ length: 9 }, (_, i) => sessaoJogada({ id: `f${i}`, spot: VS_UTG, haDias: 9 - i })))
+  await page.goto(`/#/evolucao/${VS_UTG}`)
+  const frequencia = page.getByRole('region', { name: 'BTN vs open do UTG' }).locator('.secao', { hasText: 'Frequência de 3bet' })
+  await expect(frequencia).toContainText('Você dá menos 3bet que o range')
+  const [voce, range] = await frequencia.locator('.raise').evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().width))
+  expect(voce!).toBeLessThan(range! * 0.7)
+  // No open não há call: não há o que comparar.
+  await page.goto(`/#/evolucao/${BTN}`)
+  await expect(page.getByRole('region', { name: 'Open do BTN' })).not.toContainText('Frequência')
+})
+
+test('quem já sentou na mesa: os bichos que apareceram têm quantas vezes, os outros são silhueta', async ({ page }) => {
+  await comHistorico(page, [
+    sessaoJogada({ id: 'a', spot: BTN }),
+    sessaoJogada({ id: 'b', spot: BTN }),
+    sessaoJogada({ id: 'c', spot: BTN, joga: foldaTudo }),
+  ])
+  await page.goto('/#/evolucao')
+  await expect(page.locator('.bichos li')).toHaveCount(8)
+  await expect(page.locator('.bichos li:not(.falta-ver)')).toHaveText(['1Avestruz', '2Tubarão'])
+  await semSobraNaLargura(page)
+})

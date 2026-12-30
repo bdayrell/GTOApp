@@ -19,8 +19,8 @@ const LASCAS = Array.from({ length: 8 }, (_, i) => i * 45)
 const LATERAIS = [[7, 6], [29.5, 11], [59.5, 11], [87, 6]] as const
 const VOLTA = 2 * Math.PI * 46
 
-/** A ficha de um spot, em pé na trilha ou na lista. */
-export function FichaDoSpot({ valor, tamanho }: { valor: number; tamanho: number }) {
+/** A ficha de um spot, em pé na trilha ou na lista. Com o Insane vencido, ela ganha um aro de ouro. */
+export function FichaDoSpot({ valor, tamanho, insane = false }: { valor: number; tamanho: number; insane?: boolean }) {
   const [corpo, lado, detalhe] = coresDaFicha(valor)
   const texto = valorDaFicha(valor)
   const clara = valor >= 100_000
@@ -40,6 +40,7 @@ export function FichaDoSpot({ valor, tamanho }: { valor: number; tamanho: number
       <circle cx="50" cy="50" r="33" fill="none" stroke={detalhe} stroke-width="1.6" stroke-dasharray="3 3.5" opacity=".8" />
       <circle cx="50" cy="50" r="28.5" fill={clara ? '#fbf7ee' : detalhe} />
       <Valor texto={texto} cor={clara ? detalhe : lado} />
+      {insane && <circle class="aro" cx="50" cy="50" r="52" fill="none" stroke="#ffd27a" stroke-width="7" />}
     </svg>
   )
 }
