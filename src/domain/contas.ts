@@ -56,3 +56,13 @@ export function diferencaDaMedia({ ultima, media }: Pick<Comparacao, 'ultima' | 
   const pontos = Math.round((placar(ultima).parcelaDeAcertos - placar(media).parcelaDeAcertos) * 100)
   return Math.abs(pontos) <= MARGEM ? 0 : pontos
 }
+
+/** Os spots treinados por último, do mais recente para trás. */
+export function ultimosSpots<T extends { id: string; version: number }>(sessoes: SessaoSalva[], spots: T[], quantos: number): T[] {
+  const ultimaVez = new Map<string, number>()
+  for (const s of nosSpots(queMedem(sessoes), spots)) for (const d of s.decisoes) ultimaVez.set(d.spot, Math.max(d.em, ultimaVez.get(d.spot) ?? 0))
+  return spots
+    .filter((s) => ultimaVez.has(s.id))
+    .sort((a, b) => ultimaVez.get(b.id)! - ultimaVez.get(a.id)!)
+    .slice(0, quantos)
+}

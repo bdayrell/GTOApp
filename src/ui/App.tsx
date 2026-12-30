@@ -1,17 +1,18 @@
 import type { VNode } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { dificuldadeDe } from '../domain/dificuldade.ts'
-import { MAOS_DO_ESTUDO_DE_LEAK, type Leak } from '../domain/leaks.ts'
+import { leaks as leaksDe, type Leak } from '../domain/leaks.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
 import type { SessaoSalva } from '../domain/progresso.ts'
+import { gruposDeLeaks, maosDoReforcoDe, reforcoGeral } from '../domain/reforco.ts'
 import { maosDoReforco, maosParaRever } from '../domain/rever.ts'
-import { spotsSemBorda } from '../domain/sorteio.ts'
+import { criarSorteador, spotsSemBorda } from '../domain/sorteio.ts'
 import type { Banco } from '../storage/banco.ts'
 import type { Preferencias } from '../storage/preferencias.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
 import { spotPorId, spots } from './dados.ts'
 import { irPara, trocarPor, useRota } from './rota.ts'
-import { acabou, comecar, estudoDe, guardarSessao, paraSalvar, proxima, recuperarSessao, responder, type Configuracao, type Sessao } from './sessao.ts'
+import { acabou, comecar, estudoDe, guardarSessao, novaSemente, paraSalvar, proxima, recuperarSessao, responder, type Configuracao, type Sessao } from './sessao.ts'
 import { Ajustes } from './telas/Ajustes.tsx'
 import { Evolucao } from './telas/Evolucao.tsx'
 import { Inicio } from './telas/Inicio.tsx'
@@ -58,14 +59,18 @@ export function App({ banco }: { banco: Banco }) {
     irPara('treino')
     irPara('treino/jogo')
   }
-  const estudarLeak = (l: Leak) =>
+  const reforcar = (ls: Leak[]) =>
     treinar({
       modo: 'estudo',
       tipo: 'reforco',
-      spots: [spotPorId.get(l.spot)!],
-      sorteio: { tipo: 'maos', maos: l.estudar },
-      total: MAOS_DO_ESTUDO_DE_LEAK,
+      spots: [spotPorId.get(ls[0]!.spot)!],
+      sorteio: { tipo: 'maos', maos: ls.flatMap((l) => l.estudar) },
+      total: maosDoReforcoDe(ls),
     })
+  const reforcarTudo = () => {
+    const maos = reforcoGeral(gruposDeLeaks(leaksDe(progresso.sessoes, spots).abertos), spots, criarSorteador(novaSemente()))
+    treinar({ modo: 'estudo', tipo: 'reforco', spots, sorteio: { tipo: 'rever', maos }, total: null })
+  }
   const encerrar = (s: Sessao) => {
     setSessao(null)
     trocarPor(s.decisoes.length > 0 ? `relatorio/${s.id}` : '')
@@ -151,7 +156,7 @@ export function App({ banco }: { banco: Banco }) {
     )
   }
   if (tela === 'evolucao') {
-    return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spotAberto={id} aoEstudarLeak={estudarLeak} />)
+    return comMenu('evolucao', <Evolucao sessoes={progresso.sessoes} spotAberto={id} aoReforcar={reforcar} />)
   }
   if (tela === 'ajustes') {
     return comMenu(
@@ -180,7 +185,8 @@ export function App({ banco }: { banco: Banco }) {
         irPara('treino')
         irPara('treino/jogo')
       }}
-      aoEstudarLeak={estudarLeak}
+      aoReforcar={reforcar}
+      aoReforcarTudo={reforcarTudo}
     />,
   )
 }

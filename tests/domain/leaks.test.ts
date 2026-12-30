@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fraseDoLeak, leaks } from '../../src/domain/leaks.ts'
+import { leaks } from '../../src/domain/leaks.ts'
 import type { Mao } from '../../src/domain/maos.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
 import type { SpotDeTreino } from '../../src/domain/spot-de-treino.ts'
@@ -21,7 +21,7 @@ describe('quando um erro vira leak', () => {
     const [l, ...resto] = abertos(treino(1, bb, ...vezes(7, 'KQo', 'call'), ...vezes(3, 'KJo', 'fold')))
     expect(resto).toEqual([])
     expect(l).toMatchObject({ spot: 'bb-vs-utg', familia: 'broadways offsuit', direcao: 'tight', recente: { erros: 3, maos: 10, parcela: 0.3 } })
-    expect(fraseDoLeak(l!)).toBe('Você folda broadways offsuit demais')
+    expect([l!.familia, l!.direcao]).toEqual(['broadways offsuit', 'tight'])
   })
   test('3 erros espalhados em 16 mãos não viram; em 15 viram', () => {
     const com = (acertos: number) => abertos(treino(1, bb, ['KJo', 'fold'], ...vezes(acertos, 'KQo', 'call'), ...vezes(2, 'KJo', 'fold')))
@@ -47,13 +47,13 @@ describe('a taxa só conta mãos em que aquele erro era possível', () => {
   test('jogar QTo e JTo que são fold: as broadways que o range joga não entram na conta do loose', () => {
     const [l] = abertos(treino(1, bb, ...vezes(3, 'QTo', 'call'), ['JTo', 'fold'], ...vezes(6, 'KQo', 'call')))
     expect(l).toMatchObject({ direcao: 'loose', recente: { erros: 3, maos: 4 } })
-    expect(fraseDoLeak(l!)).toBe('Você joga broadways offsuit demais')
+    expect([l!.familia, l!.direcao]).toEqual(['broadways offsuit', 'loose'])
   })
   test('pagar com AKs é passive e aumentar com AQs é aggressive', () => {
     const [passive] = abertos(treino(1, bb, ...vezes(3, 'AKs', 'call')))
-    expect(fraseDoLeak(passive!)).toBe('Você só paga com Ax suited')
+    expect([passive!.familia, passive!.direcao]).toEqual(['Ax suited', 'passive'])
     const [aggressive] = abertos(treino(1, bb, ...vezes(3, 'AQs', 'raise')))
-    expect(fraseDoLeak(aggressive!)).toBe('Você aumenta Ax suited demais')
+    expect([aggressive!.familia, aggressive!.direcao]).toEqual(['Ax suited', 'aggressive'])
   })
 })
 

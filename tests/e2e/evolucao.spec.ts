@@ -175,7 +175,7 @@ test('a mira e os leaks de quem folda demais no BTN', async ({ page }) => {
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
   await expect(pagina(page, 'Todos os spots')).toContainText('BTN open: tight.')
-  await expect(pagina(page, 'Todos os spots').locator('.leak')).toHaveCount(3)
+  await expect(pagina(page, 'Todos os spots').locator('.leak h3')).toHaveText(['Open do BTN: fold demais', 'BTN vs open do UTG: fold demais'])
   await expect(pagina(page, 'Todos os spots').locator('.acertos li')).toHaveCount(5)
   const btn = pagina(page, nomeDe(BTN))
   await expect(btn).toContainText('Você folda mais do que o range pede.')
@@ -186,12 +186,12 @@ test('a mira e os leaks de quem folda demais no BTN', async ({ page }) => {
   await expect(btn.locator('.acertos li')).toHaveText(erros.map((e) => `${Math.round(((30 - e) / 30) * 100)}%`))
 })
 
-test('"Estudar" num leak abre 15 mãos daquela família naquele spot', async ({ page }) => {
+test('"Reforçar" num leak de uma família só abre 15 mãos dela naquele spot', async ({ page }) => {
   await comPreferencias(page, { avancar: false })
   await comHistorico(page, HISTORICO)
   await page.goto(`/#/evolucao/${VS_UTG}`)
-  const cartao = pagina(page, nomeDe(VS_UTG)).locator('.leak', { hasText: 'Você folda Ax suited demais' })
-  await cartao.getByRole('button', { name: 'Estudar' }).click()
+  const cartao = pagina(page, nomeDe(VS_UTG)).locator('.leak', { hasText: 'Ax suited' })
+  await cartao.getByRole('button', { name: 'Reforçar' }).click()
   await expect(contador(page)).toHaveText('1/15')
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(300)
@@ -204,11 +204,14 @@ test('"Estudar" num leak abre 15 mãos daquela família naquele spot', async ({ 
   expect(new Set(estudo.decisoes.map((d) => familiaDaMao(d.mao)))).toEqual(new Set(['Ax suited']))
 })
 
-test('"Seu maior leak" no Início abre o estudo daquela família', async ({ page }) => {
+test('"Reforço" no Início abre com o maior leak, e reforçar treina aquela família', async ({ page }) => {
   await comPreferencias(page, { avancar: false })
   await comHistorico(page, HISTORICO.slice(0, 2))
   await page.goto('/')
-  await page.getByRole('button', { name: /Seu maior leak/ }).click()
+  await page.getByRole('button', { name: /^Reforço/ }).click()
+  const folha = page.getByRole('dialog', { name: 'Reforço' })
+  await expect(folha.locator('.leak h3')).toHaveText('BTN vs open do UTG: fold demais')
+  await folha.getByRole('button', { name: 'Reforçar' }).click()
   await expect(contador(page)).toHaveText('1/15')
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
@@ -481,4 +484,33 @@ test('sem o banco do navegador, o app avisa e continua salvando', async ({ page 
   await page.waitForTimeout(300)
   await page.locator('.botoes .acao').first().click()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('treino-preflop')!).maos.length)).toBe(151)
+})
+
+test('reforço: tocar numa família treina só ela, os outros leaks abrem no lugar, e "Um pouco de tudo" são 20 mãos fora do acerto', async ({ page }) => {
+  await comPreferencias(page, { avancar: false })
+  await comHistorico(page, HISTORICO)
+  const folha = page.getByRole('dialog', { name: 'Reforço' })
+  const abrir = async () => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Reforço/ }).click()
+  }
+  await abrir()
+  await expect(folha.locator('.leak h3')).toHaveText('Open do BTN: fold demais')
+  await semSobraNaLargura(page)
+  await folha.locator('.linha-do-reforco').first().click()
+  await expect(folha.locator('.leak h3')).toHaveText('BTN vs open do UTG: fold demais')
+  await folha.locator('.linha-do-reforco').first().click()
+  const familia = folha.locator('.familias button').nth(1)
+  const nome = (await familia.locator('b').textContent())!
+  await familia.click()
+  await expect(contador(page)).toHaveText('1/15')
+  await page.waitForTimeout(300)
+  await page.locator('.botoes .acao').first().click()
+  const salva = (await sessoesSalvas(page)).at(-1)!
+  expect([salva.tipo, familiaDaMao(salva.decisoes[0]!.mao)]).toEqual(['reforco', nome])
+
+  await page.getByRole('button', { name: /^Encerrar|^Fechar/ }).first().click()
+  await abrir()
+  await folha.getByRole('button', { name: /Um pouco de tudo/ }).click()
+  await expect(contador(page)).toHaveText('1/20')
 })

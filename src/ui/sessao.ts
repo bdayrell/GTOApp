@@ -69,7 +69,7 @@ export function paraSalvar({ id, inicio, configuracao: c, decisoes }: Sessao): S
 }
 
 /** `?seed=42` no endereço fixa o sorteio, para testes e para reproduzir um problema. */
-function novaSemente(): number {
+export function novaSemente(): number {
   const daUrl = new URLSearchParams(location.search).get('seed')
   return daUrl ? Number(daUrl) : crypto.getRandomValues(new Uint32Array(1))[0]!
 }

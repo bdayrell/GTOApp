@@ -9,7 +9,7 @@ import type { IdAcao } from './spot.ts'
 /** Tamanho de quem ainda não escolheu. */
 export const MAOS_DO_DESAFIO = 30
 
-function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
+export function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
   const r = [...itens]
   for (let i = r.length - 1; i > 0; i--) {
     const j = Math.floor(aleatorio() * (i + 1))

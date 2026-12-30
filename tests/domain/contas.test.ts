@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { diferencaDaMedia, queContam, queMedem, ultimaEMedia } from '../../src/domain/contas.ts'
-import { btnOpen, comRange, jogar, sessaoDe, vezes } from './ajuda.ts'
+import { diferencaDaMedia, queContam, queMedem, ultimaEMedia, ultimosSpots } from '../../src/domain/contas.ts'
+import { btnOpen, comRange, jogar, noDia, sessaoDe, vezes } from './ajuda.ts'
 
 const btn = btnOpen('22+')
 const maos = (n: number) => jogar(btn, ...vezes(n, 'AA', 'raise'))
@@ -49,4 +49,11 @@ describe('a última contra a sua média', () => {
     expect(diferenca(d('a', 1, 2, 10), d('b', 2, 2, 30))).toBeNull()
     expect(ultimaEMedia([])).toBeNull()
   })
+})
+
+test('os últimos spots treinados, do mais recente para trás; reforço não conta como treino', () => {
+  const spots = ['a', 'b', 'c', 'd'].map((id) => btnOpen('22+', id))
+  const sessoes = spots.map((s, i) => sessaoDe('desafio', s.id, i, noDia(i + 1, jogar(s, ['AA', 'raise']))))
+  sessoes.push({ ...sessaoDe('estudo', 'r', 9, noDia(9, jogar(spots[0]!, ['AA', 'raise']))), tipo: 'reforco' })
+  expect(ultimosSpots(sessoes, spots, 3).map((s) => s.id)).toEqual(['d', 'c', 'b'])
 })
