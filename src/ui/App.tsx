@@ -4,13 +4,14 @@ import { dificuldadeDe } from '../domain/dificuldade.ts'
 import { MAOS_DO_ESTUDO_DE_LEAK, type Leak } from '../domain/leaks.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
 import type { SessaoSalva } from '../domain/progresso.ts'
-import { maosParaRever } from '../domain/rever.ts'
+import { maosDoReforco, maosParaRever } from '../domain/rever.ts'
 import { spotsSemBorda } from '../domain/sorteio.ts'
+import type { Banco } from '../storage/banco.ts'
 import type { Preferencias } from '../storage/preferencias.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
 import { spotPorId, spots } from './dados.ts'
 import { irPara, trocarPor, useRota } from './rota.ts'
-import { acabou, comecar, estudoDe, guardarSessao, proxima, recuperarSessao, responder, type Configuracao, type Sessao } from './sessao.ts'
+import { acabou, comecar, estudoDe, guardarSessao, paraSalvar, proxima, recuperarSessao, responder, type Configuracao, type Sessao } from './sessao.ts'
 import { Ajustes } from './telas/Ajustes.tsx'
 import { Evolucao } from './telas/Evolucao.tsx'
 import { Inicio } from './telas/Inicio.tsx'
@@ -33,13 +34,17 @@ function treinoDe(salva: SessaoSalva, prefs: Preferencias): Configuracao | undef
   return comBorda || n === 0 ? { modo: 'desafio', spots: jogados, total: salva.total ?? prefs.totalDesafio, n } : undefined
 }
 
-export function App() {
+export function App({ banco }: { banco: Banco }) {
   const [tela, id] = useRota()
-  const progresso = useProgresso()
+  const progresso = useProgresso(banco)
   const [prefs, mudarPrefs] = usePreferencias()
   const [sessao, setSessao] = useState<Sessao | null>(recuperarSessao)
   // Junto com a tela, e não um instante depois: recarregar logo após encerrar não pode trazer a sessão de volta.
   useLayoutEffect(() => guardarSessao(sessao), [sessao])
+  // Se o app fechou antes de a última mão chegar ao banco, ela ainda está na sessão recuperada.
+  useEffect(() => {
+    if (sessao && sessao.decisoes.length > 0) progresso.acrescentar(paraSalvar(sessao))
+  }, [])
   /** O treino de cada sessão jogada, para "Treinar de novo". Estudar os erros guarda o treino em que eles saíram. */
   const treinos = useRef(new Map<string, Configuracao>())
 
@@ -56,6 +61,7 @@ export function App() {
   const estudarLeak = (l: Leak) =>
     treinar({
       modo: 'estudo',
+      tipo: 'reforco',
       spots: [spotPorId.get(l.spot)!],
       sorteio: { tipo: 'maos', maos: l.estudar },
       total: MAOS_DO_ESTUDO_DE_LEAK,
@@ -85,7 +91,8 @@ export function App() {
 
   // Sem menu: treino e resultado.
   if (salva) {
-    const erros = maosParaRever(salva.decisoes).filter((m) => spotPorId.has(m.spot))
+    const rever = maosDoReforco(salva.decisoes).filter((m) => spotPorId.has(m.spot))
+    const reforco = spots.filter((s) => rever.some((m) => m.spot === s.id))
     const treino = treinos.current.get(salva.id) ?? treinoDe(salva, prefs)
     const seguirCom = (c: Configuracao) => () => {
       iniciar(c, treino ?? c)
@@ -98,17 +105,13 @@ export function App() {
         sessao={salva}
         sessoes={progresso.sessoes}
         aviso={progresso.aviso}
-        aoEstudarErros={
-          erros.length > 0
-            ? seguirCom({ modo: 'estudo', spots: spots.filter((s) => erros.some((m) => m.spot === s.id)), sorteio: { tipo: 'rever', maos: erros }, total: null })
-            : undefined
-        }
+        comErros={maosParaRever(salva.decisoes).some((m) => spotPorId.has(m.spot))}
+        aoRever={rever.length > 0 ? seguirCom({ modo: 'estudo', tipo: 'reforco', spots: reforco, sorteio: { tipo: 'rever', maos: rever }, total: null }) : undefined}
         aoTreinarDeNovo={treino && seguirCom(treino)}
       />
     )
   }
   if (tela === 'treino' && sessao) {
-    const c = sessao.configuracao
     const seguir = (s: Sessao) => (acabou(s) ? encerrar(s) : setSessao(proxima(s)))
     return (
       <Treino
@@ -119,11 +122,11 @@ export function App() {
         aoContinuar={() => irPara('treino/jogo')}
         aoResponder={(acao, ms) => {
           const nova = responder(sessao, acao, ms)
-          const condicoes = c.modo === 'desafio' ? { total: c.total, n: c.n } : {}
-          progresso.acrescentar([{ id: nova.id, inicio: nova.inicio, modo: c.modo, ...condicoes, decisoes: nova.decisoes }])
+          progresso.acrescentar(paraSalvar(nova))
           if (prefs.vibrar) vibrar(nova.decisoes.at(-1)!)
           setSessao(nova)
         }}
+        aoOlhar={() => setSessao({ ...sessao, olhou: true })}
         aoAvancar={() => seguir(sessao)}
         aoEncerrar={() => encerrar(sessao)}
       />
@@ -156,9 +159,11 @@ export function App() {
       <Ajustes
         prefs={prefs}
         aoMudar={mudarPrefs}
-        sessoes={progresso.sessoes}
-        aviso={progresso.aviso}
-        aoImportar={progresso.acrescentar}
+        progresso={progresso}
+        aoApagarTudo={() => {
+          setSessao(null)
+          progresso.apagarTudo()
+        }}
       />,
     )
   }

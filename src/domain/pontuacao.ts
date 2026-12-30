@@ -1,7 +1,7 @@
 import type { Mao } from './maos.ts'
 import { acaoDominante } from './simplificacao.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
-import { FOLGA, type IdAcao } from './spot.ts'
+import { FOLGA, type Frequencias, type IdAcao } from './spot.ts'
 
 export type Nota = 'melhor' | 'aceita' | 'erro'
 /** Seção 4, D12: marginal = nível 1; grosseiro = nível 2 ou mais, ou mão sem borda. */
@@ -27,6 +27,10 @@ export interface Decisao extends Avaliacao {
   ms: number
   /** Quando foi jogada (milissegundos desde 1970). */
   em: number
+  /** O range foi aberto nesta mão antes da resposta. Ausente nas mãos antigas de estudo, em que o app não guardava. */
+  rangeAberto?: boolean | undefined
+  /** O que o range pedia nesta mão, já simplificado. Ausente nas mãos antigas. */
+  frequencias?: Frequencias | undefined
 }
 
 export const pontos = (nota: Nota): 0 | 1 => (nota === 'erro' ? 0 : 1)
@@ -52,9 +56,10 @@ export function decidir(
   spot: SpotDeTreino,
   mao: Mao,
   acao: IdAcao,
-  { ms, em, limiteLento }: { ms: number; em: number; limiteLento: number },
+  { ms, em, limiteLento, rangeAberto = false }: { ms: number; em: number; limiteLento: number; rangeAberto?: boolean },
 ): Decisao {
-  return { spot: spot.id, versao: spot.version, mao, acao, ms, em, ...avaliar(spot, mao, acao, ms, limiteLento) }
+  const frequencias = spot.simples[mao]!
+  return { spot: spot.id, versao: spot.version, mao, acao, ms, em, rangeAberto, frequencias, ...avaliar(spot, mao, acao, ms, limiteLento) }
 }
 
 /** Nota que cada ação do spot teria nessa mão: é o que cada botão mostra depois de responder. */

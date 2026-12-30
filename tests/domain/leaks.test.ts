@@ -4,119 +4,116 @@ import type { Mao } from '../../src/domain/maos.ts'
 import type { SessaoSalva } from '../../src/domain/progresso.ts'
 import type { SpotDeTreino } from '../../src/domain/spot-de-treino.ts'
 import type { IdAcao } from '../../src/domain/spot.ts'
-import { bbVsUtg, btnOpen, jogar, sessaoDe, vezes } from './ajuda.ts'
+import { bbVsUtg, btnOpen, comRange, jogar, noDia, sessaoDe, vezes } from './ajuda.ts'
 
 const bb = bbVsUtg({ raise: 'QQ+, AKs, AKo', call: 'JJ-22, AQs-A6s, KJs-K9s, KQs, AQo-ATo, KQo-KJo, QJo' })
 const btn = btnOpen('22+, A2s+, K9o+, QTo+')
 
-const desafio = (inicio: number, spot: SpotDeTreino, ...maos: [Mao, IdAcao][]): SessaoSalva =>
-  sessaoDe('desafio', `d${inicio}`, inicio, jogar(spot, ...maos))
+const treino = (dia: number, spot: SpotDeTreino, ...maos: [Mao, IdAcao][]): SessaoSalva =>
+  sessaoDe('desafio', `d${dia}`, dia, noDia(dia, jogar(spot, ...maos)))
 const abertos = (...sessoes: SessaoSalva[]) => leaks(sessoes, [bb, btn]).abertos
-const corrigidos = (...sessoes: SessaoSalva[]) => leaks(sessoes, [bb, btn]).corrigidos
+const fechados = (...sessoes: SessaoSalva[]) => leaks(sessoes, [bb, btn]).fechados
 
 describe('quando um erro vira leak', () => {
   test('2 erros não viram leak, nem em 2 mãos', () =>
-    expect(abertos(desafio(1, bb, ['KQo', 'fold'], ['KJo', 'fold']))).toEqual([]))
+    expect(abertos(treino(1, bb, ['KQo', 'fold'], ['KJo', 'fold']))).toEqual([]))
   test('3 erros em 10 viram: "Você folda broadways offsuit demais"', () => {
-    const [l, ...resto] = abertos(desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(7, 'KQo', 'call')))
+    const [l, ...resto] = abertos(treino(1, bb, ...vezes(7, 'KQo', 'call'), ...vezes(3, 'KJo', 'fold')))
     expect(resto).toEqual([])
-    expect(l).toMatchObject({ spot: 'bb-vs-utg', familia: 'broadways offsuit', direcao: 'tight', total: { erros: 3, maos: 10, parcela: 0.3 } })
+    expect(l).toMatchObject({ spot: 'bb-vs-utg', familia: 'broadways offsuit', direcao: 'tight', recente: { erros: 3, maos: 10, parcela: 0.3 } })
     expect(fraseDoLeak(l!)).toBe('Você folda broadways offsuit demais')
   })
-  test('3 erros em 16 (19%) não viram; 3 em 15 (20%) viram', () => {
-    const com = (acertos: number) => abertos(desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(acertos, 'KQo', 'call')))
+  test('3 erros espalhados em 16 mãos não viram; em 15 viram', () => {
+    const com = (acertos: number) => abertos(treino(1, bb, ['KJo', 'fold'], ...vezes(acertos, 'KQo', 'call'), ...vezes(2, 'KJo', 'fold')))
     expect(com(13)).toHaveLength(0)
     expect(com(12)).toHaveLength(1)
   })
   test('erros espalhados em famílias diferentes não viram leak', () =>
-    expect(abertos(desafio(1, bb, ['KQo', 'fold'], ['ATs', 'fold'], ['99', 'fold']))).toEqual([]))
-  test('os mesmos erros num estudo não viram leak', () =>
-    expect(abertos(sessaoDe('estudo', 'e', 1, jogar(bb, ...vezes(5, 'KJo', 'fold'))))).toEqual([]))
+    expect(abertos(treino(1, bb, ['KQo', 'fold'], ['ATs', 'fold'], ['99', 'fold']))).toEqual([]))
+  test('no estudo os mesmos erros também viram leak, a não ser com o range aberto', () => {
+    const erros = noDia(1, jogar(bb, ...vezes(5, 'KJo', 'fold')))
+    expect(abertos(sessaoDe('estudo', 'e', 1, erros))).toHaveLength(1)
+    expect(abertos(sessaoDe('estudo', 'e', 1, comRange(erros)))).toEqual([])
+  })
   test('range editado: erros da versão antiga não viram leak', () => {
     const novo = bbVsUtg({ call: 'KJo' }, 'bb-vs-utg', 2)
-    expect(leaks([desafio(1, bb, ...vezes(5, 'KJo', 'fold'))], [novo]).abertos).toEqual([])
+    expect(leaks([treino(1, bb, ...vezes(5, 'KJo', 'fold'))], [novo]).abertos).toEqual([])
   })
   test('spot que não existe mais é ignorado', () =>
-    expect(leaks([desafio(1, bb, ...vezes(5, 'KJo', 'fold'))], [btn]).abertos).toEqual([]))
+    expect(leaks([treino(1, bb, ...vezes(5, 'KJo', 'fold'))], [btn]).abertos).toEqual([]))
 })
 
 describe('a taxa só conta mãos em que aquele erro era possível', () => {
   test('jogar QTo e JTo que são fold: as broadways que o range joga não entram na conta do loose', () => {
-    const [l] = abertos(desafio(1, bb, ...vezes(3, 'QTo', 'call'), ['JTo', 'fold'], ...vezes(6, 'KQo', 'call')))
-    expect(l).toMatchObject({ direcao: 'loose', total: { erros: 3, maos: 4 } })
+    const [l] = abertos(treino(1, bb, ...vezes(3, 'QTo', 'call'), ['JTo', 'fold'], ...vezes(6, 'KQo', 'call')))
+    expect(l).toMatchObject({ direcao: 'loose', recente: { erros: 3, maos: 4 } })
     expect(fraseDoLeak(l!)).toBe('Você joga broadways offsuit demais')
   })
   test('pagar com AKs é passive e aumentar com AQs é aggressive', () => {
-    const [passive] = abertos(desafio(1, bb, ...vezes(3, 'AKs', 'call')))
+    const [passive] = abertos(treino(1, bb, ...vezes(3, 'AKs', 'call')))
     expect(fraseDoLeak(passive!)).toBe('Você só paga com Ax suited')
-    const [aggressive] = abertos(desafio(1, bb, ...vezes(3, 'AQs', 'raise')))
+    const [aggressive] = abertos(treino(1, bb, ...vezes(3, 'AQs', 'raise')))
     expect(fraseDoLeak(aggressive!)).toBe('Você aumenta Ax suited demais')
   })
 })
 
 describe('ordem: erros esperados a cada 100 mãos', () => {
   test('taxa vezes combos: errar metade das 3 broadways offsuit do BB (36 combos) dá 1,4 a cada 100 mãos', () => {
-    const [l] = abertos(desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'KQo', 'call')))
+    const [l] = abertos(treino(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'KQo', 'call')))
     expect(l!.errosPor100).toBeCloseTo((0.5 * 36 * 100) / 1326)
   })
   test('offsuit com taxa menor passa na frente de suited com taxa maior, porque aparece mais', () => {
-    const l = abertos(
-      desafio(1, bb, ...vezes(3, 'KQs', 'fold'), ...vezes(1, 'KJs', 'call'), ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'KQo', 'call')),
-    )
-    expect(l.map((x) => [x.familia, x.total.parcela])).toEqual([['broadways offsuit', 0.5], ['broadways suited', 0.75]])
+    const l = abertos(treino(1, bb, ...vezes(3, 'KQs', 'fold'), ...vezes(1, 'KJs', 'call'), ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'KQo', 'call')))
+    expect(l.map((x) => [x.familia, x.recente.parcela])).toEqual([['broadways offsuit', 0.5], ['broadways suited', 0.75]])
   })
   test('as mesmas mãos dão sempre a mesma lista, com as sessões em qualquer ordem', () => {
-    const a = desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'ATs', 'fold'))
-    const b = desafio(2, btn, ...vezes(4, 'K9o', 'fold'))
-    expect(leaks([b, a], [btn, bb])).toEqual(leaks([a, b], [bb, btn]))
+    const a = treino(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(3, 'ATs', 'fold'))
+    const b = treino(2, btn, ...vezes(4, 'K9o', 'fold'))
+    expect(leaks([b, a], [btn, bb]).abertos).toEqual(leaks([a, b], [bb, btn]).abertos)
   })
 })
 
 describe('o que o leak mostra', () => {
   test('a mão mais errada, e as mãos para estudar são a família na borda, dos dois lados', () => {
-    const [l] = abertos(desafio(1, bb, ['KQo', 'fold'], ...vezes(2, 'KJo', 'fold')))
+    const [l] = abertos(treino(1, bb, ['KQo', 'fold'], ...vezes(2, 'KJo', 'fold')))
     expect(l!.pior).toBe('KJo')
     expect(l!.estudar).toEqual(['KQo', 'KJo', 'QJo', 'KTo', 'QTo', 'JTo'])
   })
   test('erros longe da borda: foldar AA e KK no BTN, sem borda nos pares, ainda dá mãos para estudar', () => {
-    const [l] = abertos(desafio(1, btn, ...vezes(2, 'AA', 'fold'), ['KK', 'fold']))
+    const [l] = abertos(treino(1, btn, ...vezes(2, 'AA', 'fold'), ['KK', 'fold']))
     expect(l).toMatchObject({ familia: 'pares altos', errosPor100: 0, estudar: ['AA', 'KK', 'QQ', 'JJ'] })
-  })
-  test('com 7 mãos avisa que são poucas; com 8 não', () => {
-    const com = (n: number) => abertos(desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(n - 3, 'KQo', 'call')))[0]!
-    expect(com(7).poucasMaos).toBe(true)
-    expect(com(8).poucasMaos).toBe(false)
-  })
-  test('melhorando: 4 de 5 antes, 2 de 5 agora; ao contrário, piorando', () => {
-    const muito = [...vezes(4, 'KJo', 'fold'), ['KQo', 'call']] as [Mao, IdAcao][]
-    const pouco = [...vezes(2, 'KJo', 'fold'), ...vezes(3, 'KQo', 'call')]
-    expect(abertos(desafio(1, bb, ...muito), desafio(2, bb, ...pouco))[0]).toMatchObject({
-      rumo: 'melhorando', antes: { parcela: 0.8 }, agora: { parcela: 0.4 },
-    })
-    expect(abertos(desafio(1, bb, ...pouco), desafio(2, bb, ...muito))[0]!.rumo).toBe('piorando')
-  })
-  test('com um desafio só, ou menos de 4 mãos em um dos lados, não diz se melhorou', () => {
-    expect(abertos(desafio(1, bb, ...vezes(5, 'KJo', 'fold')))[0]!.rumo).toBeNull()
-    expect(abertos(desafio(1, bb, ...vezes(3, 'KJo', 'fold')), desafio(2, bb, ...vezes(5, 'KQo', 'call'), ['KJo', 'fold']))[0]!.rumo).toBeNull()
   })
 })
 
-describe('corrigido', () => {
-  const vicio = desafio(1, bb, ...vezes(4, 'KJo', 'fold'), ...vezes(4, 'KQo', 'call'))
-  test('foldava metade e agora acertou 5 de 5: sai da lista e vai para os corrigidos', () => {
-    const depois = desafio(2, bb, ...vezes(5, 'KJo', 'call'))
-    expect(abertos(vicio, depois)).toEqual([])
-    expect(corrigidos(vicio, depois)).toMatchObject([{ familia: 'broadways offsuit', direcao: 'tight', antes: { parcela: 0.5 }, agora: { parcela: 0 } }])
+describe('a barra do leak: 9 acertos nas últimas 10 chances, em 2 dias', () => {
+  const vicio = treino(1, bb, ...vezes(3, 'KJo', 'fold'))
+  const certas = (dia: number, n: number) => treino(dia, bb, ...vezes(n, 'KJo', 'call'))
+
+  test('acabou de abrir: a barra começa vazia', () => expect(abertos(vicio)[0]!.acertos).toBe(0))
+  test('4 acertos seguidos: 4 de 9', () => expect(abertos(vicio, certas(2, 4))[0]!.acertos).toBe(4))
+  test('5 num dia e 4 no outro: fecha, com a data do último acerto', () => {
+    expect(abertos(vicio, certas(2, 5), certas(3, 4))).toEqual([])
+    expect(fechados(vicio, certas(2, 5), certas(3, 4))).toMatchObject([
+      { spot: 'bb-vs-utg', familia: 'broadways offsuit', direcao: 'tight', em: 3 * 86_400_000 + 43_200_003 },
+    ])
   })
-  test('acertou só 4 de 4: ainda é cedo, continua na lista', () => {
-    const depois = desafio(2, bb, ...vezes(4, 'KJo', 'call'))
-    expect(abertos(vicio, depois)).toHaveLength(1)
-    expect(corrigidos(vicio, depois)).toEqual([])
+  test('9 no mesmo dia: a barra enche, mas falta mostrar em outro dia; um acerto amanhã fecha', () => {
+    expect(abertos(vicio, certas(2, 12))[0]).toMatchObject({ acertos: 9, faltaOutroDia: true })
+    expect(abertos(vicio, certas(2, 12), certas(3, 1))).toEqual([])
   })
-  test('errou 1 de 10 agora (10%): ainda não está corrigido', () =>
-    expect(corrigidos(vicio, desafio(2, bb, ['KJo', 'fold'], ...vezes(9, 'KJo', 'call')))).toEqual([]))
-  test('nunca foi leak (3 erros em 40): não aparece como corrigido', () => {
-    const raro = desafio(1, bb, ...vezes(3, 'KJo', 'fold'), ...vezes(37, 'KQo', 'call'))
-    expect(corrigidos(raro, desafio(2, bb, ...vezes(5, 'KJo', 'call')))).toEqual([])
+  test('um erro no meio não zera; o segundo faz a barra voltar', () => {
+    const ate = (...maos: [Mao, IdAcao][]) => abertos(vicio, treino(2, bb, ...maos))[0]!.acertos
+    expect(ate(...vezes(5, 'KJo', 'call'), ['KJo', 'fold'])).toBe(5)
+    expect(ate(...vezes(5, 'KJo', 'call'), ['KJo', 'fold'], ...vezes(2, 'KJo', 'call'), ['KJo', 'fold'])).toBe(2)
   })
+  test('as mãos do reforço enchem a barra', () => {
+    const reforco = { ...certas(2, 5), modo: 'estudo' as const, tipo: 'reforco' as const }
+    expect(abertos(vicio, reforco)[0]!.acertos).toBe(5)
+  })
+  test('fechou e errou de novo: os erros antigos não contam, precisa de 3 novos', () => {
+    const volta = (n: number) => abertos(vicio, certas(2, 5), certas(3, 4), treino(4, bb, ...vezes(n, 'KJo', 'fold')))
+    expect(volta(2)).toEqual([])
+    expect(volta(3)).toHaveLength(1)
+  })
+  test('nunca foi leak: não aparece entre os fechados', () => expect(fechados(certas(1, 9), certas(2, 9))).toEqual([]))
 })

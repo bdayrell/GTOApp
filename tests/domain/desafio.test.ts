@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { foiAteOFim, MAOS_DO_DESAFIO, sortearDesafio } from '../../src/domain/desafio.ts'
+import { MAOS_DO_DESAFIO, sortearDesafio } from '../../src/domain/desafio.ts'
 import { combosDaMao } from '../../src/domain/maos.ts'
 import { acaoDominante } from '../../src/domain/simplificacao.ts'
 import { criarSorteador } from '../../src/domain/sorteio.ts'
@@ -88,12 +88,9 @@ describe('mãos do desafio', () => {
   test('Insane: só cai mão colada na mudança', () => {
     for (const { mao } of sortearDesafio([bb], criarSorteador(1), 60, 1)) expect(bb.niveis[mao]).toBe(1)
   })
-  test('100 mãos: 50 de fold e 50 de jogo; menos que o pedido não é desafio inteiro', () => {
+  test('100 mãos: 50 de fold e 50 de jogo', () => {
     const maos = sortearDesafio([btn], criarSorteador(1), 100)
     expect(maos).toHaveLength(100)
     expect(maos.filter((m) => acaoDominante(btn.simples[m.mao]!) === 'fold')).toHaveLength(50)
-    expect(foiAteOFim({ decisoes: maos.slice(0, 40), total: 100 })).toBe(false)
-    expect(foiAteOFim({ decisoes: maos.slice(0, 20), total: 20 })).toBe(true)
-    expect(foiAteOFim({ decisoes: maos.slice(0, 29) })).toBe(false)
   })
 })

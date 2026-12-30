@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks'
+import { queContam } from '../../domain/contas.ts'
 import { nomeDaDificuldade } from '../../domain/dificuldade.ts'
-import { soDesafios } from '../../domain/evolucao.ts'
 import { TODAS_AS_MAOS, type Mao } from '../../domain/maos.ts'
 import { progressoDoSpot, type SessaoSalva } from '../../domain/progresso.ts'
 import { larguraDoRange, rangeEmTexto } from '../../domain/range-em-texto.ts'
@@ -29,7 +29,7 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
   const largo = useLargo()
   const [mao, setMao] = useState<Mao | null>(null)
   const [lente, setLente] = useState<Lente>('range')
-  const progresso = useMemo(() => progressoDoSpot(soDesafios(sessoes), spot), [sessoes, spot])
+  const progresso = useMemo(() => progressoDoSpot(queContam(sessoes), spot), [sessoes, spot])
 
   const fora = (m: Mao) => chegadaDe(spot, m) === 0
   const texto = (m: Mao) => (fora(m) ? 'Você não abre esta mão' : textoDasFrequencias(spot, spot.simples[m]!))
@@ -41,9 +41,9 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
     if (nivel == null) return 'Sem troca nesta família'
     return nivel === 1 ? 'Bem na troca de ação' : `A ${plural(nivel - 1, 'passo', 'passos')} da troca`
   }
-  const desafio = (m: Mao) => {
+  const historico = (m: Mao) => {
     const h = progresso.porMao[m]
-    return h ? `Você errou ${h.erros} de ${h.vezes} nos desafios` : 'Ainda não caiu num desafio'
+    return h ? `Você errou ${h.erros} de ${h.vezes}` : 'Ainda não caiu sem o range aberto'
   }
   const pintar = {
     range: (m: Mao) => ({ ...pintura(spot, m), descricao: texto(m) }),
@@ -74,7 +74,7 @@ export function DetalheDoSpot({ spot, sessoes, aoEstudar }: Props) {
               <b>{mao}</b>
               <p>
                 {texto(mao)}
-                <small>{lente === 'borda' ? borda(mao) : desafio(mao)}</small>
+                <small>{lente === 'borda' ? borda(mao) : historico(mao)}</small>
                 {noArquivo(mao) !== texto(mao) && <small>Antes de simplificar: {noArquivo(mao)}</small>}
               </p>
             </>

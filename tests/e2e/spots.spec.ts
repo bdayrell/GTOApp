@@ -34,15 +34,15 @@ for (const tela of [{ width: 360, height: 560 }, { width: 390, height: 800 }]) {
   test.describe(`${tela.width}x${tela.height}`, () => {
     test.use({ viewport: tela })
 
-    test('a lista diz quanto cada spot joga, os desafios e o acerto, e abre o spot', async ({ page }) => {
+    test('a lista diz quanto cada spot joga, os treinos e o acerto, e abre o spot', async ({ page }) => {
       await comHistorico(page, [desafioVsUtg])
       await page.goto('/#/spots')
       await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
       const item = page.locator('.item-spot', { hasText: 'BTN vs open do UTG' })
       await expect(item).toContainText(/Joga \d+% das mãos/)
-      await expect(item).toContainText('1 desafio em 30 dias')
+      await expect(item).toContainText('1 treino em 30 dias')
       await expect(item.locator('strong')).toContainText(/^\d+%/)
-      await expect(page.locator('.item-spot', { hasText: 'Open do BTN' })).toContainText('Sem desafio em 30 dias')
+      await expect(page.locator('.item-spot', { hasText: 'Open do BTN' })).toContainText('Sem treino em 30 dias')
       await semSobraNaLargura(page)
 
       await item.click()
@@ -85,10 +85,10 @@ test('lente Range: AQs é 61% call e 39% 3bet, e quantas vezes você errou', asy
   const errada = desafioVsUtg.decisoes.find((d) => d.nota === 'erro')!.mao
   await page.locator(`[data-mao="${errada}"]`).click()
   const vezes = desafioVsUtg.decisoes.filter((d) => d.mao === errada).length
-  await expect(leitura(page)).toContainText(`Você errou ${vezes} de ${vezes} nos desafios`)
+  await expect(leitura(page)).toContainText(`Você errou ${vezes} de ${vezes}`)
   const naoCaiu = ['72o', '82o', '92o'].find((m) => !desafioVsUtg.decisoes.some((d) => d.mao === m))!
   await page.locator(`[data-mao="${naoCaiu}"]`).click()
-  await expect(leitura(page)).toContainText('Ainda não caiu num desafio')
+  await expect(leitura(page)).toContainText('Ainda não caiu sem o range aberto')
 })
 
 test('lente Borda: na troca de ação, a alguns passos dela, e a mão lida continua a mesma ao trocar de lente', async ({ page }) => {

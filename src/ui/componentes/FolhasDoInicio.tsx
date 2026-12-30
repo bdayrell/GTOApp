@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { DIFICULDADES, maosDaDificuldade, type Dificuldade } from '../../domain/dificuldade.ts'
-import { desafiosRecentes } from '../../domain/inicio.ts'
+import { treinosRecentes } from '../../domain/inicio.ts'
 import { casaDe } from '../../domain/quantidade.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
@@ -97,7 +97,7 @@ export function FolhaDeSpots({ sessoes, marcadosAntes, aoFechar, aoMudar }: Prop
         <>
           <div role="group" aria-label="Spots" class="opcoes-de-spot">
             {spots.map((s) => {
-              const acerto = desafiosRecentes(sessoes, s, Date.now())?.acerto
+              const acerto = treinosRecentes(sessoes, s, Date.now())?.acerto
               return (
                 <button key={s.id} type="button" class="opcao" role="checkbox" aria-checked={marcados.includes(s.id)} onClick={() => alternar(s.id)}>
                   <IconeDoSpot spot={s} />

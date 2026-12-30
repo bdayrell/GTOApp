@@ -10,7 +10,7 @@ import { Ficha } from '../componentes/Ficha.tsx'
 import { textoDasFrequencias } from '../componentes/Frequencias.tsx'
 import { IconeFechar, IconeProximo, IconeTempo } from '../componentes/Icones.tsx'
 import { LinhaDaMao } from '../componentes/LinhaDaMao.tsx'
-import { Mira } from '../componentes/Mira.tsx'
+import { daUltimaEDaMedia, Mira } from '../componentes/Mira.tsx'
 import { spotPorId, spots } from '../dados.ts'
 import { plural, segundos } from '../formato.ts'
 
@@ -21,14 +21,15 @@ interface Props {
   sessao: SessaoSalva
   sessoes: SessaoSalva[]
   aviso?: string | undefined
-  /** Ausente quando não houve erro. */
-  aoEstudarErros?: (() => void) | undefined
+  comErros: boolean
+  /** Os erros e, se são poucos, os acertos sem firmeza. Ausente quando não há o que rever. */
+  aoRever?: (() => void) | undefined
   /** O mesmo treino outra vez. Ausente quando o range não tem mais como repetir. */
   aoTreinarDeNovo?: (() => void) | undefined
 }
 
 /** Fim do desafio e fim do estudo: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
-export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoTreinarDeNovo }: Props) {
+export function Resultado({ sessao, sessoes, aviso, comErros, aoRever, aoTreinarDeNovo }: Props) {
   const r = resultadoDaSessao(sessao, sessoes, spots)
   const desafio = sessao.modo === 'desafio'
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
@@ -36,18 +37,18 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoTreinarDeN
 
   // Um desafio antigo pode ter mãos de um spot que saiu do app: sem o range, não há o que rever.
   const rever = maosParaEstudar(sessao.decisoes).filter((m) => spotPorId.has(m.spot))
-  const ficha = fichaDoJogador(sessao.decisoes, desafio ? r.hoje : null)
+  const ficha = fichaDoJogador(sessao.decisoes, r.ultima)
 
   const botoes = (classe: string) =>
-    (aoEstudarErros || aoTreinarDeNovo) && (
+    (aoRever || aoTreinarDeNovo) && (
       <div class={`pe ${classe}`}>
-        {aoEstudarErros && (
-          <button type="button" class="principal" onClick={aoEstudarErros}>
-            Estudar os erros
+        {aoRever && (
+          <button type="button" class={comErros ? 'principal' : 'secundario'} onClick={aoRever}>
+            {comErros ? 'Estudar os erros' : 'Rever acertos'}
           </button>
         )}
         {aoTreinarDeNovo && (
-          <button type="button" class={aoEstudarErros ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
+          <button type="button" class={comErros ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
             Treinar de novo
           </button>
         )}
@@ -78,15 +79,12 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoTreinarDeN
                 </b>
               </p>
             )}
-            {desafio && !r.completo && <p class="complemento">Incompleto: não conta no acerto por desafio.</p>}
             {botoes('so-largo')}
           </div>
-          {desafio && r.hoje && (
+          {r.ultima && (
             <section class="secao">
-              {r.hoje.veredito !== null && (
-                <Mira dados={[...(r.antes ? [{ mira: r.antes, nome: 'antes', antes: true }] : []), { mira: r.hoje, nome: 'hoje' }]} />
-              )}
-              {r.hoje.veredito === null && <p class="sub">{leituraDaMira(r.hoje)}</p>}
+              {r.ultima.veredito !== null && <Mira dados={daUltimaEDaMedia(r.ultima, r.media)} />}
+              {r.ultima.veredito === null && <p class="sub">{leituraDaMira(r.ultima)}</p>}
             </section>
           )}
           {rever.length > 0 && <MaosParaRever maos={rever} comSpot={!umSpot} />}

@@ -4,12 +4,19 @@ import type { Decisao } from '../domain/pontuacao.ts'
 import { decidir } from '../domain/pontuacao.ts'
 import { repetirMaisTarde, type MaoParaRever } from '../domain/rever.ts'
 import { criarSorteador, sortearMao, umDe, type MaoSorteada, type ModoDeSorteio, type Sorteador } from '../domain/sorteio.ts'
+import type { SessaoSalva, TipoDaSessao } from '../domain/progresso.ts'
 import type { SpotDeTreino } from '../domain/spot-de-treino.ts'
 import type { IdAcao } from '../domain/spot.ts'
 import type { Preferencias } from '../storage/preferencias.ts'
 import { config, spotPorId } from './dados.ts'
 
-export type Configuracao =
+interface Origem {
+  /** Ausente = treino livre. */
+  tipo?: TipoDaSessao
+}
+
+export type Configuracao = Origem &
+  (
   /** Metade fold e metade jogo, com nota a cada mão e sem range (decisões, T7). `n` é a dificuldade. */
   | { modo: 'desafio'; spots: SpotDeTreino[]; total: number; n: number }
   | {
@@ -20,6 +27,7 @@ export type Configuracao =
       /** null = livre, até encerrar (ou até acabar a fila). */
       total: number | null
     }
+  )
 
 /** Estudo com as suas preferências. */
 export const estudoDe = (spots: SpotDeTreino[], prefs: Preferencias): Configuracao => ({
@@ -50,6 +58,14 @@ export interface Sessao {
   jogadas: MaoSorteada[]
   /** true depois de responder a mão atual, enquanto mostra o feedback. */
   respondida: boolean
+  /** O range foi aberto nesta mão: ela não conta na evolução. */
+  olhou: boolean
+}
+
+/** Como a sessão fica guardada. */
+export function paraSalvar({ id, inicio, configuracao: c, decisoes }: Sessao): SessaoSalva {
+  const n = c.modo === 'desafio' ? c.n : c.sorteio.tipo === 'facil' ? 0 : c.sorteio.tipo === 'dificil' ? c.sorteio.n : undefined
+  return { id, inicio, modo: c.modo, tipo: c.tipo ?? 'livre', total: c.total ?? undefined, n, decisoes }
 }
 
 /** `?seed=42` no endereço fixa o sorteio, para testes e para reproduzir um problema. */
@@ -90,6 +106,7 @@ export function comecar(configuracao: Configuracao): Sessao {
     decisoes: [],
     jogadas: [],
     respondida: false,
+    olhou: false,
   }
 }
 
@@ -98,6 +115,7 @@ export function responder(s: Sessao, acao: IdAcao, ms: number): Sessao {
     ms: Math.round(ms),
     em: Date.now(),
     limiteLento: config.slowDecisionSeconds,
+    rangeAberto: s.olhou ?? false,
   })
   const decisoes = [...s.decisoes, decisao]
   const c = s.configuracao
@@ -117,7 +135,7 @@ export function acabou(s: Sessao): boolean {
 }
 
 export function proxima(s: Sessao): Sessao {
-  return { ...s, atual: s.fila[s.decisoes.length] ?? sortear(s.configuracao, s.aleatorio), respondida: false }
+  return { ...s, atual: s.fila[s.decisoes.length] ?? sortear(s.configuracao, s.aleatorio), respondida: false, olhou: false }
 }
 
 const CHAVE_DA_SESSAO = 'treino-preflop:em-andamento'

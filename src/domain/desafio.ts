@@ -6,11 +6,8 @@ import { umDe, type MaoSorteada, type Sorteador } from './sorteio.ts'
 import type { SpotDeTreino } from './spot-de-treino.ts'
 import type { IdAcao } from './spot.ts'
 
-/** Tamanho de quem ainda não escolheu, e dos desafios antigos, que não guardavam o total. */
+/** Tamanho de quem ainda não escolheu. */
 export const MAOS_DO_DESAFIO = 30
-
-/** Foi até o fim. Só desafio inteiro entra em "Acerto por desafio". */
-export const foiAteOFim = (s: { decisoes: unknown[]; total?: number | undefined }) => s.decisoes.length >= (s.total ?? MAOS_DO_DESAFIO)
 
 function embaralhar<T>(itens: readonly T[], aleatorio: Sorteador): T[] {
   const r = [...itens]

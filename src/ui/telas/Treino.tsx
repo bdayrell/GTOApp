@@ -24,6 +24,8 @@ interface Props {
   aoPausar: () => void
   aoContinuar: () => void
   aoResponder: (acao: IdAcao, ms: number) => void
+  /** O range foi aberto antes da resposta. */
+  aoOlhar: () => void
   aoAvancar: () => void
   aoEncerrar: () => void
 }
@@ -35,7 +37,7 @@ const SINAL: Record<Nota, string> = { melhor: '✓✓', aceita: '✓', erro: '�
 const SETA: Record<IdAcao, string> = { fold: '←', call: '→', raise: '↑' }
 const TECLA: Record<string, IdAcao> = { ArrowLeft: 'fold', ArrowRight: 'call', ArrowUp: 'raise' }
 
-export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoAvancar, aoEncerrar }: Props) {
+export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoResponder, aoOlhar, aoAvancar, aoEncerrar }: Props) {
   const { atual, decisoes, jogadas, respondida, configuracao } = sessao
   const desafio = configuracao.modo === 'desafio'
   const total = totalDeMaos(sessao)
@@ -72,6 +74,7 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
     if (!sim) return history.back()
     history.pushState(null, '')
     setAbertoNa(mostrada)
+    if (naAtual && !respondida) aoOlhar()
   }
   useEffect(() => {
     const voltou = () => setAbertoNa(null)

@@ -48,6 +48,12 @@ export function btnOpen(raise: string, id = 'btn-open'): SpotDeTreino {
 export const jogar = (spot: SpotDeTreino, ...maos: [Mao, IdAcao][]): Decisao[] =>
   maos.map(([mao, acao], i) => decidir(spot, mao, acao, { ms: 1000, em: i, limiteLento: 5 }))
 
+const DIA_MS = 86_400_000
+/** As mesmas decisões, jogadas no dia `dia`. */
+export const noDia = (dia: number, decisoes: Decisao[]): Decisao[] => decisoes.map((d, i) => ({ ...d, em: dia * DIA_MS + 43_200_000 + i }))
+/** Estudo com o range à vista em todas as mãos. */
+export const comRange = (decisoes: Decisao[]): Decisao[] => decisoes.map((d) => ({ ...d, rangeAberto: true }))
+
 /** A mesma mão jogada n vezes, para montar amostras. */
 export const vezes = (n: number, mao: Mao, acao: IdAcao): [Mao, IdAcao][] =>
   Array.from({ length: n }, () => [mao, acao])

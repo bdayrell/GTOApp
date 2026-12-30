@@ -1,4 +1,4 @@
-import { desafiosRecentes } from '../../domain/inicio.ts'
+import { treinosRecentes } from '../../domain/inicio.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import { larguraDoRange } from '../../domain/range-em-texto.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
@@ -45,7 +45,7 @@ export function Spots({ sessoes, aberto, aoEstudar }: Props) {
 }
 
 function Item({ spot, sessoes, aberto }: { spot: SpotDeTreino; sessoes: SessaoSalva[]; aberto: boolean }) {
-  const recentes = desafiosRecentes(sessoes, spot, Date.now())
+  const recentes = treinosRecentes(sessoes, spot, Date.now())
   return (
     <li>
       <a class="item-spot" href={`#/spot/${spot.id}`} aria-current={aberto ? 'true' : undefined}>
@@ -53,7 +53,7 @@ function Item({ spot, sessoes, aberto }: { spot: SpotDeTreino; sessoes: SessaoSa
         <span>
           <b>{spot.name}</b>
           <small>Joga {porcento(larguraDoRange(spot))} das mãos{spot.chegada && ' que abriu'}</small>
-          <small>{recentes ? `${plural(recentes.desafios, 'desafio', 'desafios')} em 30 dias` : 'Sem desafio em 30 dias'}</small>
+          <small>{recentes ? `${plural(recentes.treinos, 'treino', 'treinos')} em 30 dias` : 'Sem treino em 30 dias'}</small>
         </span>
         {recentes && (
           <strong>
