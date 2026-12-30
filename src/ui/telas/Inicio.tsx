@@ -13,7 +13,7 @@ import { ChaveDeModo } from '../componentes/ChaveDeModo.tsx'
 import { FolhaDeDificuldade, FolhaDeMaos, FolhaDeSpots } from '../componentes/FolhasDoInicio.tsx'
 import { IconeProximo, IconeTreinar } from '../componentes/Icones.tsx'
 import { Pontos } from '../componentes/Pontos.tsx'
-import { spots } from '../dados.ts'
+import { spotPorId, spots } from '../dados.ts'
 import { plural } from '../formato.ts'
 import { desenharSerra } from '../serra.ts'
 import { desafioDe, estudoDe, type Configuracao, type Sessao } from '../sessao.ts'
@@ -164,7 +164,7 @@ export function Inicio({ emAndamento, sessoes, aviso, prefs, aoMudar, aoComecar,
         {maiorLeak && !emAndamento && (
           <button type="button" class="secundario maior-leak" onClick={() => aoEstudarLeak(maiorLeak)}>
             <span>
-              <small>Seu maior leak</small>
+              <small>Seu maior leak, {spotPorId.get(maiorLeak.spot)!.name}</small>
               {fraseDoLeak(maiorLeak)}
             </span>
             <IconeProximo />

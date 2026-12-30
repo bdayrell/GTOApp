@@ -156,6 +156,8 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
     return () => removeEventListener('keydown', ouvir)
   }, [])
 
+  // Na pausa as cartas voltam à mesa, para reler a mão.
+  const foi = decisao && !pausado ? decisao.acao : null
   const notas = decisao ? notasDasAcoes(spot, mostrada.mao) : null
   const comLinha = !desafio && decisao && (pausado || prefs.linha === 'sempre' || (prefs.linha === 'erro' && decisao.nota === 'erro'))
   const numero = `${vendo + 1}${total === null ? '' : `/${total}`}`
@@ -205,12 +207,14 @@ export function Treino({ sessao, pausado, prefs, aoPausar, aoContinuar, aoRespon
           )
         }
       >
-        <Mesa spot={spot} decisao={decisao} />
+        <Mesa spot={spot} decisao={decisao} foldadas={foi === 'fold' ? mostrada.cartas : null} />
         <Cartas
           cartas={mostrada.cartas}
           spot={spot}
           saiEm={espera}
-          aoResponder={prefs.gestos && podeResponder ? responder : null} />
+          foi={foi}
+          aoResponder={prefs.gestos && podeResponder ? responder : null}
+        />
         {comLinha && <LinhaDaMao spot={spot} mao={mostrada.mao} />}
         {respondida && !prefs.avancar && !pausado && (
           <button type="button" class="seguir" aria-label={acabou(sessao) ? 'Ver resultado' : 'Próxima'} onClick={() => semToqueDuplo(avancar)}>

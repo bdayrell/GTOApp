@@ -3,8 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { dificuldadeDe } from '../domain/dificuldade.ts'
 import { MAOS_DO_ESTUDO_DE_LEAK, type Leak } from '../domain/leaks.ts'
 import type { Decisao } from '../domain/pontuacao.ts'
+import type { SessaoSalva } from '../domain/progresso.ts'
 import { maosParaRever } from '../domain/rever.ts'
 import { spotsSemBorda } from '../domain/sorteio.ts'
+import type { Preferencias } from '../storage/preferencias.ts'
 import { Menu, type Destino } from './componentes/Menu.tsx'
 import { spotPorId, spots } from './dados.ts'
 import { irPara, trocarPor, useRota } from './rota.ts'
@@ -21,6 +23,16 @@ import { useProgresso } from './useProgresso.ts'
 /** Um toque curto no acerto, dois no erro. Onde o aparelho não vibra, não faz nada. */
 const vibrar = (d: Decisao) => navigator.vibrate?.(d.nota === 'erro' ? [25, 60, 25] : 12)
 
+/** O treino de uma sessão de outro dia. Sem os spots dela, ou sem a borda que ele pedia, não há como repetir. */
+function treinoDe(salva: SessaoSalva, prefs: Preferencias): Configuracao | undefined {
+  const jogados = spots.filter((s) => salva.decisoes.some((d) => d.spot === s.id))
+  const comBorda = spotsSemBorda(jogados).length === 0
+  if (jogados.length === 0) return undefined
+  if (salva.modo === 'estudo') return estudoDe(jogados, comBorda ? prefs : { ...prefs, tipo: 'facil' })
+  const n = dificuldadeDe(salva)
+  return comBorda || n === 0 ? { modo: 'desafio', spots: jogados, total: salva.total ?? prefs.totalDesafio, n } : undefined
+}
+
 export function App() {
   const [tela, id] = useRota()
   const progresso = useProgresso()
@@ -28,12 +40,12 @@ export function App() {
   const [sessao, setSessao] = useState<Sessao | null>(recuperarSessao)
   // Junto com a tela, e não um instante depois: recarregar logo após encerrar não pode trazer a sessão de volta.
   useLayoutEffect(() => guardarSessao(sessao), [sessao])
-  /** Os spots escolhidos em cada sessão jogada, para "Novo desafio" repetir a escolha. */
-  const escolhidos = useRef(new Map<string, Configuracao['spots']>())
+  /** O treino de cada sessão jogada, para "Treinar de novo". Estudar os erros guarda o treino em que eles saíram. */
+  const treinos = useRef(new Map<string, Configuracao>())
 
-  const iniciar = (c: Configuracao) => {
+  const iniciar = (c: Configuracao, treino = c) => {
     const nova = comecar(c)
-    escolhidos.current.set(nova.id, c.spots)
+    treinos.current.set(nova.id, treino)
     setSessao(nova)
   }
   const treinar = (c: Configuracao) => {
@@ -73,13 +85,10 @@ export function App() {
 
   // Sem menu: treino e resultado.
   if (salva) {
-    const jogados = escolhidos.current.get(salva.id) ?? spots.filter((s) => salva.decisoes.some((d) => d.spot === s.id))
     const erros = maosParaRever(salva.decisoes).filter((m) => spotPorId.has(m.spot))
-    // Outro igual, para dar para comparar; depois de um estudo, o que está escolhido no início.
-    const desafio =
-      salva.modo === 'desafio' ? { total: salva.total ?? prefs.totalDesafio, n: dificuldadeDe(salva) } : { total: prefs.totalDesafio, n: prefs.nDesafio }
+    const treino = treinos.current.get(salva.id) ?? treinoDe(salva, prefs)
     const seguirCom = (c: Configuracao) => () => {
-      iniciar(c)
+      iniciar(c, treino ?? c)
       trocarPor('treino')
       irPara('treino/jogo')
     }
@@ -91,12 +100,10 @@ export function App() {
         aviso={progresso.aviso}
         aoEstudarErros={
           erros.length > 0
-            ? seguirCom({ modo: 'estudo', spots: jogados, sorteio: { tipo: 'rever', maos: erros }, total: null })
+            ? seguirCom({ modo: 'estudo', spots: spots.filter((s) => erros.some((m) => m.spot === s.id)), sorteio: { tipo: 'rever', maos: erros }, total: null })
             : undefined
         }
-        aoDesafiar={
-          jogados.length > 0 && (desafio.n === 0 || spotsSemBorda(jogados).length === 0) ? seguirCom({ modo: 'desafio', spots: jogados, ...desafio }) : undefined
-        }
+        aoTreinarDeNovo={treino && seguirCom(treino)}
       />
     )
   }

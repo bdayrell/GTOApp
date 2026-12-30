@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { lerDados } from '../../build/ler-dados.ts'
 import { lerConfig } from '../../src/domain/config.ts'
+import { lerOrdem, naOrdem } from '../../src/domain/ordem.ts'
 import { chegadaDe, prepararSpot } from '../../src/domain/spot-de-treino.ts'
 import { carregarSpots, rotuloDaAcao } from '../../src/domain/spot.ts'
 import { comPreferencias, iniciar, semSobraNaLargura } from './apoio.ts'
@@ -30,10 +31,14 @@ for (const spot of SPOTS) {
   })
 }
 
-test('a lista separa os spots por tipo', async ({ page }) => {
+test('a lista de spots, as páginas do Início e as da Evolução seguem a mesma ordem: BTN, UTG, BB vs BTN, BTN vs UTG...', async ({ page }) => {
+  const ordem = naOrdem(SPOTS, lerOrdem(dados.jornada)).map((s) => s.name)
   await page.goto('/#/spots')
-  await expect(page.locator('.item-spot')).toHaveCount(SPOTS.length)
-  await expect(page.getByRole('heading', { level: 2 })).toContainText(['Open', 'Contra open', 'Contra 3bet'])
+  await expect(page.locator('.item-spot b')).toHaveText(ordem)
+  await page.goto('/#/')
+  await expect(page.locator('.slide h1')).toHaveText(['Todos os spots', ...ordem])
+  await page.goto('/#/evolucao')
+  await expect(page.locator('.nomes h1')).toHaveText(['Todos os spots', ...ordem])
 })
 
 test('contra o 3bet, a mão que o UTG não abre aparece apagada', async ({ page }) => {

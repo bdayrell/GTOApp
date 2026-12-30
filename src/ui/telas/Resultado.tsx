@@ -23,12 +23,12 @@ interface Props {
   aviso?: string | undefined
   /** Ausente quando não houve erro. */
   aoEstudarErros?: (() => void) | undefined
-  /** Ausente quando o range não tem borda. */
-  aoDesafiar?: (() => void) | undefined
+  /** O mesmo treino outra vez. Ausente quando o range não tem mais como repetir. */
+  aoTreinarDeNovo?: (() => void) | undefined
 }
 
 /** Fim do desafio e fim do estudo: quanto acertou, o erro mais comum, onde errou e o próximo passo. */
-export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }: Props) {
+export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoTreinarDeNovo }: Props) {
   const r = resultadoDaSessao(sessao, sessoes, spots)
   const desafio = sessao.modo === 'desafio'
   const umSpot = r.spots.length === 1 ? r.spots[0]! : null
@@ -39,16 +39,16 @@ export function Resultado({ sessao, sessoes, aviso, aoEstudarErros, aoDesafiar }
   const ficha = fichaDoJogador(sessao.decisoes, desafio ? r.hoje : null)
 
   const botoes = (classe: string) =>
-    (aoEstudarErros || aoDesafiar) && (
+    (aoEstudarErros || aoTreinarDeNovo) && (
       <div class={`pe ${classe}`}>
         {aoEstudarErros && (
           <button type="button" class="principal" onClick={aoEstudarErros}>
             Estudar os erros
           </button>
         )}
-        {aoDesafiar && (
-          <button type="button" class={aoEstudarErros ? 'secundario' : 'principal'} onClick={aoDesafiar}>
-            {desafio ? 'Novo desafio' : 'Fazer desafio'}
+        {aoTreinarDeNovo && (
+          <button type="button" class={aoEstudarErros ? 'secundario' : 'principal'} onClick={aoTreinarDeNovo}>
+            Treinar de novo
           </button>
         )}
       </div>

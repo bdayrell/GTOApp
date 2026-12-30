@@ -1,7 +1,6 @@
 import { desafiosRecentes } from '../../domain/inicio.ts'
 import type { SessaoSalva } from '../../domain/progresso.ts'
 import { larguraDoRange } from '../../domain/range-em-texto.ts'
-import { gruposDeSpots } from '../../domain/selecao.ts'
 import type { SpotDeTreino } from '../../domain/spot-de-treino.ts'
 import { DetalheDoSpot } from '../componentes/DetalheDoSpot.tsx'
 import { IconeDoSpot } from '../componentes/MiniGrade.tsx'
@@ -9,8 +8,6 @@ import { Topo } from '../componentes/Topo.tsx'
 import { spots } from '../dados.ts'
 import { plural, porcento } from '../formato.ts'
 import { useLargo } from '../useLargo.ts'
-
-const GRUPOS = gruposDeSpots(spots)
 
 interface Props {
   sessoes: SessaoSalva[]
@@ -22,7 +19,7 @@ interface Props {
 /** No celular, a lista e o spot são duas telas. No desktop ficam lado a lado, e a lista já abre no primeiro. */
 export function Spots({ sessoes, aberto, aoEstudar }: Props) {
   const largo = useLargo()
-  const spot = aberto ?? (largo ? GRUPOS[0]!.spots[0] : undefined)
+  const spot = aberto ?? (largo ? spots[0] : undefined)
   const detalhe = spot && <DetalheDoSpot key={spot.id} spot={spot} sessoes={sessoes} aoEstudar={() => aoEstudar(spot)} />
   if (detalhe && !largo) {
     return (
@@ -36,18 +33,11 @@ export function Spots({ sessoes, aberto, aoEstudar }: Props) {
     <main class="spots">
       <Topo titulo="Spots" />
       <div class="lado-a-lado">
-        <div>
-          {GRUPOS.map((g) => (
-            <section key={g.nome}>
-              {g.nome && <h2>{g.nome}</h2>}
-              <ul class="lista-spots">
-                {g.spots.map((s) => (
-                  <Item key={s.id} spot={s} sessoes={sessoes} aberto={s === spot} />
-                ))}
-              </ul>
-            </section>
+        <ul class="lista-spots">
+          {spots.map((s) => (
+            <Item key={s.id} spot={s} sessoes={sessoes} aberto={s === spot} />
           ))}
-        </div>
+        </ul>
         {detalhe}
       </div>
     </main>

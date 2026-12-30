@@ -3,6 +3,7 @@ import { lerDados } from '../../build/ler-dados.ts'
 import { lerConfig } from '../../src/domain/config.ts'
 import { TODAS_AS_MAOS } from '../../src/domain/maos.ts'
 import { lerRange } from '../../src/domain/notacao.ts'
+import { lerOrdem } from '../../src/domain/ordem.ts'
 import { rangeEmTexto } from '../../src/domain/range-em-texto.ts'
 import { FOLGA, carregarSpots, montarSpot } from '../../src/domain/spot.ts'
 
@@ -26,6 +27,8 @@ describe('arquivos reais em data/', () => {
   test('nenhum id se repete', () => {
     expect(carregarSpots(dados.spots)).toHaveLength(dados.spots.length)
   })
+  test('todo spot tem o seu lugar em jornada.yaml, e lá não há spot que não existe', () =>
+    expect([...lerOrdem(dados.jornada)].sort()).toEqual(carregarSpots(dados.spots).map((s) => s.id).sort()))
   test('config.yaml é válido', () => {
     lerConfig(dados.config)
   })

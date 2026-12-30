@@ -103,7 +103,7 @@ for (const tela of TELAS) {
       await expect(page.locator('.moeda')).toBeInViewport({ ratio: 1 })
       await expect(page.locator('.leitura-do-jogador')).toBeInViewport({ ratio: 1 })
       await semSobraNaLargura(page)
-      for (const nome of ['Estudar os erros', 'Novo desafio']) {
+      for (const nome of ['Estudar os erros', 'Treinar de novo']) {
         const botao = page.getByRole('button', { name: nome })
         await expect(botao).toBeInViewport({ ratio: 1 })
         expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(48)
@@ -242,11 +242,11 @@ test('do resultado do desafio, um toque leva ao estudo dos erros: só as mãos e
   expect(new Set(estudo.decisoes.map((d) => d.mao))).toEqual(erradas)
 })
 
-test('"Novo desafio" começa outro desafio no mesmo spot, e voltar não cai no resultado antigo', async ({ page }) => {
+test('"Treinar de novo" começa outro desafio igual, e voltar não cai no resultado antigo', async ({ page }) => {
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
   await page.goto('/#/relatorio/e')
-  await page.getByRole('button', { name: 'Novo desafio' }).click()
+  await page.getByRole('button', { name: 'Treinar de novo' }).click()
   await expect(contador(page)).toHaveText('1/30')
   await page.goBack()
   await expect(page.locator('.onde')).toContainText(nomeDe(BTN))
@@ -255,7 +255,7 @@ test('"Novo desafio" começa outro desafio no mesmo spot, e voltar não cai no r
   await expect(nomeDaPagina(page)).toHaveText('Todos os spots')
 })
 
-test('Todos os spots: um cartão por spot, do que mais erra ao que menos erra; tocar abre o mapa dele, e dá para voltar', async ({ page }) => {
+test('Todos os spots: um cartão por spot, na ordem de aprender; tocar abre o mapa dele, e dá para voltar', async ({ page }) => {
   await comHistorico(page, HISTORICO)
   await page.goto('/#/evolucao')
   const cartoes = pagina(page, 'Todos os spots').locator('.mapas a')
@@ -339,7 +339,7 @@ test.describe('com pouca coisa para mostrar', () => {
     await expect(page.getByRole('heading', { name: 'Colado no range' })).toBeVisible()
     await expect(page.locator('.grosseiro, .marginal')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Estudar os erros' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Novo desafio' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Treinar de novo' })).toBeInViewport({ ratio: 1 })
     await page.goto(`/#/evolucao/${BTN}`)
     await expect(pagina(page, nomeDe(BTN))).toContainText('Nenhum leak.')
   })
@@ -415,7 +415,7 @@ test.describe('computador (1440x840)', () => {
     }
     // Com mais de 13 mãos para rever, a lista rola; os botões continuam à vista.
     await page.goto('/#/relatorio/e')
-    await expect(page.getByRole('button', { name: 'Novo desafio' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('button', { name: 'Treinar de novo' })).toBeInViewport({ ratio: 1 })
     await semSobraNaLargura(page)
   })
   test('teclado: as setas andam de mão em mão no mapa', async ({ page }) => {

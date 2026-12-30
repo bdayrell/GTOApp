@@ -119,7 +119,7 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .trilha .feita { background: var(--suave); }
 .trilha .agora { background: var(--texto); }
 
-/* O range cresce do botão ao lado das cartas, sobre a mesa fora de foco. --p vai de 0 (guardado) a 1 (aberto). */
+/* O range vem da esquerda, sobre a mesa fora de foco. --p vai de 0 (guardado) a 1 (aberto). */
 .arena {
   --p: 0; --v: 0;
   container: arena / size; position: relative; min-height: 0; overflow-x: clip; touch-action: none;
@@ -163,6 +163,13 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .ficha-3 { left: 50%; top: calc(9% + 40px); }
 .ficha-4 { left: 71%; top: 28%; }
 .ficha-5 { left: 72%; top: 77%; }
+/* A sua aposta sai das cartas: uma ficha no call, uma pilha no raise. */
+.ficha.posta { animation: poe 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+.ficha.raise.posta::before { box-shadow: 0 -5px 0 -1px color-mix(in oklab, var(--cor) 70%, #000), 0 -7px 0 -1px var(--cor), 0 -12px 0 -1px color-mix(in oklab, var(--cor) 70%, #000), 0 -14px 0 -1px var(--cor); }
+.pausado .ficha.posta { animation: none; }
+@keyframes poe { from { translate: 0 84px; scale: 1.5; opacity: 0; } 40% { opacity: 1; } }
+.foldadas { display: flex; gap: 4px; animation: assenta 0.25s 0.2s ease-out backwards; }
+.foldadas b { padding: 3px 5px; border-radius: 5px; background: #fdf9f1; font-size: 0.95rem; line-height: 1; }
 .meio { position: absolute; inset: 36% 13% auto; display: grid; align-content: center; justify-items: center; gap: 8px; height: 32%; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
 .meio.nota { font-size: 1.2rem; font-weight: 750; }
 .meio.melhor { color: var(--certo); }
@@ -185,8 +192,13 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
   from { translate: 0 -42cqh; rotate: y 180deg; scale: 0.2; }
   55% { translate: 0 0; rotate: y 150deg; scale: 1; }
 }
-.saindo .leva { animation: sai 0.16s ease-in calc(var(--sai) - 160ms) forwards; }
-@keyframes sai { to { opacity: 0; transform: translateY(-30cqh) scale(0.5); } }
+/* As cartas seguem para o lado da ação: o fold vai embora virado para baixo; no call e no raise elas ficam com você. */
+.foi-fold .leva { transform: translateX(-64cqw) rotate(-15deg); opacity: 0; transition: transform 0.4s cubic-bezier(0.3, 0.2, 0.6, 1), opacity 0.16s 0.22s; }
+.foi-fold .carta { rotate: y 180deg; transition: rotate 0.24s ease-in; }
+.foi-call .leva { transform: translateX(16px) rotate(1.5deg); transition-duration: 0.26s; }
+.foi-raise .leva { transform: translateY(-10px) scale(1.03); transition-duration: 0.26s; }
+.saindo:not(.foi-fold) .leva { animation: sai 0.16s ease-in calc(var(--sai) - 160ms) forwards; }
+@keyframes sai { to { opacity: 0; } }
 .naipe-s { color: #17211f; }
 .naipe-h { color: #c5201f; }
 .naipe-d { color: #1c5fc0; }
@@ -194,28 +206,30 @@ main.treino.pausado { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .destino { position: absolute; z-index: 2; left: 50%; top: calc((100% - var(--base)) * 0.52); transform: translate(-50%, -50%); padding: 10px 22px; border-radius: 99px; color: #fff; font-size: 1.25rem; font-weight: 750; opacity: 0; pointer-events: none; }
 .destino.pronto { box-shadow: 0 0 0 3px #fff; }
 
-/* Embaixo do range, botão e cartas ficam onde estavam. */
+/* Embaixo do range, puxador e cartas ficam onde estavam. */
 .arena > * { --topo-das-cartas: calc(var(--a) + 14px); --lado: round(down, min(100cqw - 24px, 100cqh - var(--topo-das-cartas) - 8px), 13px); }
-.painel-range { position: absolute; z-index: 4; top: 8px; left: 50%; width: var(--lado); transform-origin: 6% calc(100% + 60px); transform: translateX(-50%) scale(calc(0.12 + var(--p) * 0.88)); opacity: min(1, var(--p) * 2.5); pointer-events: none; }
+.painel-range { position: absolute; z-index: 4; top: 8px; left: 50%; width: var(--lado); transform: translateX(calc(-50% - (1 - var(--p)) * (50cqw + var(--lado) / 2 + 40px))); pointer-events: none; }
 .aberta .painel-range { pointer-events: auto; }
 .painel-range .grade { width: var(--lado); background: var(--fold); box-shadow: 0 14px 44px #0009; }
 .painel-range .celula { font-size: clamp(min(10.5px, var(--lado) / 24), var(--lado) / 32, 17px); }
 .painel-range .celula.destaque { scale: 1.25; color: #fff; font-weight: 700; }
-.botao-range, .seguir { position: absolute; z-index: 5; bottom: max(42px, var(--a) / 2 - 28px); width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--selecao); }
-.botao-range { left: calc(50% - var(--a) * 0.71 - (50cqw - var(--a) * 0.71) / 2); translate: -50% 0; display: grid; justify-items: center; align-content: center; gap: 1px; }
-.botao-range .icone-traco { width: 20px; height: 20px; }
-.botao-range b { font-size: 0.72rem; font-weight: 650; line-height: 1; }
-.aberta .botao-range { background: var(--texto); color: var(--noite); }
+.puxador { position: absolute; z-index: 5; left: 0; bottom: max(30px, var(--a) / 2 - 42px); width: min(84px, 50cqw - var(--a) * 0.71 - 4px); height: 84px; padding: 0; border: 0; background: none; touch-action: none; }
+/* A aba aparece menor que a área de toque, que avança para dentro da tela. */
+.puxador i { display: grid; place-items: center; width: 34px; height: 64px; border-radius: 0 17px 17px 0; background: var(--selecao); box-shadow: 0 4px 14px #0006; }
+.puxador:active i { background: #365a65; }
+.puxador .icone-traco { width: 26px; height: 26px; stroke-width: 2.4; scale: calc(1 - var(--p) * 2) 1; }
+.seguir { position: absolute; z-index: 5; bottom: max(42px, var(--a) / 2 - 28px); width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; }
 .seguir { left: calc(50% + var(--a) * 0.71 + (50cqw - var(--a) * 0.71) / 2); translate: -50% 0; display: grid; place-items: center; background: var(--sol); color: var(--sobre-sol); }
 /* A linha da mão mora no pé das cartas, que recuam para ela caber. */
 .arena > .vizinhas { position: absolute; z-index: 3; inset: auto 16px 2px; max-width: 560px; margin: 0 auto; opacity: calc(1 - var(--p)); animation: assenta 0.2s ease-out; }
 .cartas { transform-origin: 50% 0; transition: transform 0.2s ease-out; }
 .arena:has(> .vizinhas) .cartas { transform: translate(-50%, calc(max(0px, 42px - var(--a) * 0.24) * -1)) scale(0.76); }
-.arena:has(> .vizinhas) :is(.botao-range, .seguir) { bottom: max(46px, var(--a) / 2 - 10px); }
+.arena:has(> .vizinhas) .seguir { bottom: max(46px, var(--a) / 2 - 10px); }
+.arena:has(> .vizinhas) .puxador { bottom: max(40px, var(--a) / 2 - 24px); }
 @keyframes assenta { from { opacity: 0; translate: 0 10px; } }
 @container arena (min-width: 860px) {
-  .botao-range, .seguir { width: 64px; height: 64px; }
-  .botao-range { left: calc(50% - var(--a) * 0.71 - 90px); }
+  .seguir { width: 64px; height: 64px; }
+  .puxador i { width: 42px; height: 84px; }
   .seguir { left: calc(50% + var(--a) * 0.71 + 90px); }
 }
 .pausado .carta { animation: none; }
@@ -524,7 +538,6 @@ main.inicio { position: relative; display: flex; flex-direction: column; max-wid
 
 /* Spots */
 .lista-spots { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.lado-a-lado section:first-child h2 { margin-top: 0; }
 .item-spot { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: var(--raio); background: var(--painel); text-decoration: none; }
 .item-spot > span:nth-child(2) { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
 .item-spot b { text-wrap: balance; }
